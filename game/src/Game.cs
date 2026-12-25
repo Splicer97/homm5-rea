@@ -49,6 +49,8 @@ public partial class Game : Node
         // Debug builds: a state hashed with an unnumbered army stack is reported, not thrown (AdvState.ComputeHash).
         H5.Adventure.State.AdvState.OnUnnumberedStacks = m => GD.PushError("[H5] " + m);
         Instance = this;
+        // Personal expansion build name (keeps the internal project name, and with it the profile/save folder).
+        DisplayServer.WindowSetTitle("HoMM5: Crown of the Deep");
         // The H5Lit globals exist before any screen (effect / model viewers included) builds a material against them;
         // otherwise every material warns once per parameter until a scene's lighting registers them.
         Render.H5Lighting.EnsureRegistered();
@@ -70,6 +72,9 @@ public partial class Game : Node
     {
         Install = GameInstall.At(root);
         Fs = PakFileSystem.OpenInstall(Install);
+        string? lang = null;
+        try { lang = Options.OptionsStore.Get("h5r_language", "auto"); } catch { }
+        if (H5.Core.Localization.RussianTexts.EnabledForOption(lang)) H5.Core.Localization.RussianTexts.Enable(Fs);
         Xdb = new XdbLoader(Fs);
         Target = target;
         GD.Print($"[H5] Mounted {Fs.Paths.Count} entries from {Install.Root} (target {GameTargets.Name(target)})");

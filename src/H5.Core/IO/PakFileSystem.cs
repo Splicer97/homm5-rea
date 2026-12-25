@@ -34,25 +34,35 @@ public sealed class PakFileSystem : IDisposable
     readonly ConcurrentDictionary<string, byte[]> _prefetched = new(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> _misses = new(StringComparer.OrdinalIgnoreCase);
 
+    readonly HashSet<PakArchive> _overlays = new();
+
     public void Mount(string pakPath) => Add(new PakArchive(pakPath));
 
     /// <summary>Mounts an archive over a sync-readable source (takes ownership).</summary>
     public void Mount(IRandomAccessSource source) => Add(new PakArchive(source));
 
+    /// <summary>
+    /// Mounts an overlay archive (a localisation pack, for example): its entries replace the install's own
+    /// for every path they contain, regardless of the zip timestamps, and no later normal mount displaces them.
+    /// </summary>
+    public void MountOverride(IRandomAccessSource source) => Add(new PakArchive(source), overlay: true);
+
     /// <summary>Mounts an archive over any source, reading its directory asynchronously (takes ownership).</summary>
     public async Task MountAsync(IRandomAccessSource source, CancellationToken ct = default) =>
         Add(await PakArchive.OpenAsync(source, ct).ConfigureAwait(false));
 
-    void Add(PakArchive archive)
+    void Add(PakArchive archive, bool overlay = false)
     {
         _archives.Add(archive);
+        if (overlay) _overlays.Add(archive);
         foreach (var e in archive.Entries)
         {
             if (e.Name.EndsWith('/')) continue;
             // H5_Game.exe FUN_009def50: when two archives hold the same path, the entry with the strictly
             // newer DOS date/time wins; on a tie the one mounted first stays (see PakLoadOrder).
+            // Overlay archives (localisation) win unconditionally and cannot be displaced.
             var key = Normalize(e.Name);
-            if (_index.TryGetValue(key, out var old) && e.DosTime <= old.Entry.DosTime) continue;
+            if (!overlay && _index.TryGetValue(key, out var old) && (_overlays.Contains(old.Archive) || e.DosTime <= old.Entry.DosTime)) continue;
             _index[key] = (archive, e);
         }
     }
@@ -196,6 +206,7 @@ public sealed class PakFileSystem : IDisposable
     {
         foreach (var a in _archives) a.Dispose();
         _archives.Clear();
+        _overlays.Clear();
         _index.Clear();
         _prefetched.Clear();
     }
