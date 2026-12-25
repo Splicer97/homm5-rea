@@ -15,8 +15,12 @@ public class HonorIntegrationTests
     {
         var install = GameInstall.Locate();
         using var fs = PakFileSystem.OpenInstall(install);
-        fs.MountOverride(new FileRandomAccessSource(Path.Combine(AppContext.BaseDirectory,
-            "../../../../../game/mods/CrownOfTheDeep-Naga.pak")));
+        var mods = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../game/mods"));
+        var parts = Directory.GetFiles(mods, "CrownOfTheDeep-Naga-*.pak").OrderBy(p => p, StringComparer.Ordinal).ToList();
+        if (parts.Count == 0 && File.Exists(Path.Combine(mods, "CrownOfTheDeep-Naga.pak")))
+            parts.Add(Path.Combine(mods, "CrownOfTheDeep-Naga.pak"));
+        Assert.NotEmpty(parts);
+        foreach (var part in parts) fs.MountOverride(new FileRandomAccessSource(part));
         var core = GameDatabase.Load(fs);
         var db = AdventureDb.Load(core, fs);
         var map = new MapLoader(core, fs).Load(MapCatalog.Find(fs, install, "A2M1")!);

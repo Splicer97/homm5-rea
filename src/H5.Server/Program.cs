@@ -92,8 +92,10 @@ public static class SessionFactories
     {
         var fs = PakFileSystem.OpenInstall(install);
         // Load the same Sanctuary rules as the Godot client before constructing any databases.
-        var sanctuary = Path.Combine(AppContext.BaseDirectory, "mods", "CrownOfTheDeep-Naga.pak");
-        if (File.Exists(sanctuary)) fs.MountOverride(new FileRandomAccessSource(sanctuary));
+        var modsDir = Path.Combine(AppContext.BaseDirectory, "mods");
+        if (Directory.Exists(modsDir))
+            foreach (var sanctuary in Directory.GetFiles(modsDir, "CrownOfTheDeep-Naga*.pak").OrderBy(p => p, StringComparer.Ordinal))
+                fs.MountOverride(new FileRandomAccessSource(sanctuary));
         var db = H5.Core.Data.GameDatabase.Load(fs);
         var advDb = new Lazy<H5.Adventure.Data.AdventureDb>(() => H5.Adventure.Data.AdventureDb.Load(db, fs));
         yield return new H5.Duel.DuelSessionFactory(db, (a, b, seed) => H5.Adventure.Engine.Adventure.DuelHeroes(advDb.Value, a, b, seed));

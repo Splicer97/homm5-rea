@@ -9,7 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="../../game/mods/CrownOfTheDeep-Naga.pak" Link="mods/CrownOfTheDeep-Naga.pak" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../game/mods/CrownOfTheDeep-Naga-*.pak" Link="mods/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -2,10 +2,11 @@
 """Translate the Naga faction texts (English, from the mod) into Russian and add them to the embedded
 Russian localisation overlay src/H5.Core/Localization/ru.pak. Uses the public translate.googleapis.com endpoint."""
 import honor
+import pak_parts
 import io, json, os, sys, time, urllib.parse, urllib.request, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-NAGA_PAK = os.path.join(ROOT, "game/mods/CrownOfTheDeep-Naga.pak")
+NAGA_DIR = os.path.join(ROOT, "game/mods")
 RU_PAK = os.path.join(ROOT, "src/H5.Core/Localization/ru.pak")
 
 def dec(b):
@@ -28,13 +29,22 @@ def translate(text):
             time.sleep(2 * (attempt + 1))
 
 def main():
-    zn = zipfile.ZipFile(NAGA_PAK)
+    paths = pak_parts.read_paths(NAGA_DIR)
+    if not paths: raise SystemExit('no CrownOfTheDeep-Naga pak parts found in ' + NAGA_DIR)
+    zips = [zipfile.ZipFile(p) for p in paths]
+    def read_entry(n):
+        for z in zips:
+            try: return z.read(n)
+            except KeyError: pass
+        raise KeyError(n)
     keys = []
-    for n in zn.namelist():
-        low = n.lower()
-        if not low.endswith('.txt'): continue
-        if n.startswith('Text/') or n.startswith('new_creatures/') or n.startswith('UI/MPWait/PlayersList/Item/race_'):
-            keys.append(n)
+    seen = set()
+    for zn in zips:
+        for n in zn.namelist():
+            low = n.lower()
+            if n in seen or not low.endswith('.txt'): continue
+            if n.startswith('Text/') or n.startswith('new_creatures/') or n.startswith('UI/MPWait/PlayersList/Item/race_'):
+                seen.add(n); keys.append(n)
     print(f'{len(keys)} Naga text files to translate')
     # cache existing translations so reruns are cheap
     cache_path = os.path.join(ROOT, 'tools/naga/ru_cache.json')
@@ -45,13 +55,14 @@ def main():
     custom = honor.texts(ru=True)
     for i, n in enumerate(keys):
         if n in custom: continue
-        src = dec(zn.read(n))
+        src = dec(read_entry(n))
         ck = n
         if ck not in cache or cache[ck][0] != src:
             ru = translate(src)
             cache[ck] = [src, ru]
             if i % 10 == 0: json.dump(cache, open(cache_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
         out[n] = cache[ck][1]
+    for z in zips: z.close()
     json.dump(cache, open(cache_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     # read existing ru.pak entries into memory
     zr = zipfile.ZipFile(RU_PAK)

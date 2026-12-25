@@ -40,3 +40,7 @@ tools/re/audit_skills_g/out/
 tools/re/audit_spells_r/out/
 tools/re/audit_spells_s/out/
 tools/simul/out/
+
+# Legacy single-file Naga pak (the mod ships as CrownOfTheDeep-Naga-NN.pak parts)
+game/mods/CrownOfTheDeep-Naga.pak
+tools/naga/__pycache__/

@@ -8,9 +8,11 @@ Inputs (outside the repo, see the README in this folder):
   --alt     [Sanctuary]T2&T3alt.pak (optional)
   --eng     Sanktuarium ENG.pak (optional, English texts)
 Output:
-  mods/CrownOfTheDeep-Naga.pak
+  mods/CrownOfTheDeep-Naga-01.pak, -02.pak, ... (parts under GitHub's 100 MB limit;
+  H5Reborn mounts all of them as overlays)
 """
 import honor
+import pak_parts
 import argparse, io, os, re, zipfile
 
 CREATURE_MAP = {
@@ -304,7 +306,8 @@ def main():
     ap.add_argument('--mod', required=True)
     ap.add_argument('--alt')
     ap.add_argument('--eng')
-    ap.add_argument('--out', default='game/mods/CrownOfTheDeep-Naga.pak')
+    ap.add_argument('--out', default='game/mods/CrownOfTheDeep-Naga.pak',
+                    help='output base path; parts are written next to it as <base>-NN.pak')
     a = ap.parse_args()
 
     global STOCK_DIR
@@ -617,14 +620,16 @@ def main():
             if fixed is not out[name] and fixed != out[name]:
                 out[name] = fixed; fixed_tex += 1
     print('fixed model textures:', fixed_tex)
-    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-    with zipfile.ZipFile(a.out, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-        for name in sorted(out):
-            zi = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
-            zi.compress_type = zipfile.ZIP_DEFLATED
-            zi.external_attr = 0o644 << 16
-            z.writestr(zi, out[name])
-    print(f'wrote {a.out}: {len(out)} entries, {os.path.getsize(a.out)/1e6:.1f} MB')
+    out_dir = os.path.dirname(os.path.abspath(a.out))
+    base = os.path.basename(a.out)
+    if base.endswith('.pak'):
+        base = base[:-4]
+    pak_parts.write_split_parts(out.items(), out_dir, base=base)
+    # The old single-file pak would duplicate every entry when mounted with the parts.
+    legacy = os.path.join(out_dir, base + '.pak')
+    if os.path.exists(legacy):
+        os.remove(legacy)
+        print('removed legacy single pak', legacy)
 
 if __name__ == '__main__':
     main()

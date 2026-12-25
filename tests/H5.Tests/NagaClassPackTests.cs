@@ -17,7 +17,23 @@ public class NagaClassPackTests
         return root;
     }
 
-    static ZipArchive NagaPak() => ZipFile.OpenRead(Path.Combine(RepoRoot(), "game", "mods", "CrownOfTheDeep-Naga.pak"));
+    sealed class NagaPakReader : IDisposable
+    {
+        readonly List<ZipArchive> _zips = new();
+        public NagaPakReader(string dir)
+        {
+            var parts = Directory.GetFiles(dir, "CrownOfTheDeep-Naga-*.pak").OrderBy(p => p, StringComparer.Ordinal).ToList();
+            if (parts.Count == 0 && File.Exists(Path.Combine(dir, "CrownOfTheDeep-Naga.pak")))
+                parts.Add(Path.Combine(dir, "CrownOfTheDeep-Naga.pak"));
+            Assert.NotEmpty(parts);
+            foreach (var p in parts) _zips.Add(ZipFile.OpenRead(p));
+        }
+        public IEnumerable<ZipArchiveEntry> Entries => _zips.SelectMany(z => z.Entries);
+        public ZipArchiveEntry? GetEntry(string name) => _zips.Select(z => z.GetEntry(name)).FirstOrDefault(e => e != null);
+        public void Dispose() { foreach (var z in _zips) z.Dispose(); }
+    }
+
+    static NagaPakReader NagaPak() => new(Path.Combine(RepoRoot(), "game", "mods"));
 
     static string Decode(byte[] bytes)
     {

@@ -81,17 +81,42 @@ public partial class Game : Node
         GD.Print($"[H5] Mounted {Fs.Paths.Count} entries from {Install.Root} (target {GameTargets.Name(target)})");
     }
 
-    /// <summary>The bundled Crown of the Deep Naga faction pak (game/mods/CrownOfTheDeep-Naga.pak): mounted as an
-    /// overlay so it never touches the install folder or the stock races.</summary>
+    /// <summary>
+    /// The bundled Crown of the Deep Naga faction pak, split into CrownOfTheDeep-Naga-01.pak ... parts
+    /// (each below GitHub's file-size limit; game/mods/CrownOfTheDeep-Naga-*.pak): all are mounted as
+    /// overlays so the mod never touches the install folder or the stock races.
+    /// </summary>
     static void MountNagaMod(PakFileSystem fs)
     {
-        const string path = "res://mods/CrownOfTheDeep-Naga.pak";
         try
         {
-            if (!Godot.FileAccess.FileExists(path)) return;
-            var bytes = Godot.FileAccess.GetFileAsBytes(path);
-            fs.MountOverride(new MemoryRandomAccessSource(bytes, "CrownOfTheDeep-Naga.pak"));
-            GD.Print($"[H5] Crown of the Deep: Naga faction pak mounted ({bytes.Length / 1048576} MB)");
+            var names = new List<string>();
+            void Add(string name)
+            {
+                if (names.Contains(name, StringComparer.OrdinalIgnoreCase)) return;
+                if (Godot.FileAccess.FileExists("res://mods/" + name)) names.Add(name);
+            }
+            using (var dir = DirAccess.Open("res://mods"))
+            {
+                if (dir != null)
+                    foreach (var f in dir.GetFiles())
+                        if (f.StartsWith("CrownOfTheDeep-Naga", StringComparison.OrdinalIgnoreCase)
+                            && f.EndsWith(".pak", StringComparison.OrdinalIgnoreCase))
+                            Add(f);
+            }
+            // Exported builds may not expose a res:// directory listing; the fixed numbered names cover that.
+            for (int i = 1; i <= 32; i++) Add($"CrownOfTheDeep-Naga-{i:00}.pak");
+            Add("CrownOfTheDeep-Naga.pak"); // legacy single-file layout, if only that one is present
+            names.Sort(StringComparer.Ordinal);
+            if (names.Count == 0) return;
+            long total = 0;
+            foreach (var name in names)
+            {
+                var bytes = Godot.FileAccess.GetFileAsBytes("res://mods/" + name);
+                fs.MountOverride(new MemoryRandomAccessSource(bytes, name));
+                total += bytes.Length;
+            }
+            GD.Print($"[H5] Crown of the Deep: Naga faction pak mounted ({names.Count} part(s), {total / 1048576} MB)");
         }
         catch (Exception e) { GD.PushError($"[H5] Naga pak: {e.Message}"); }
     }
