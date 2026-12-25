@@ -61,6 +61,10 @@ public partial class EffectPlayer : Node3D
             }
         foreach (var m in Def.Models)
         {
+            // Bone-glued models (hero heads, shoulders, chest, tail, weapon) are permanent attachments built by
+            // CharacterBuilder from the character's animation effects; spawning them here would place a copy at the
+            // effect root (the old bug that made attached heads float at their feet).
+            if (!string.IsNullOrEmpty(m.GlueToNamedBone)) continue;
             var node = ModelInstanceNode.Create(m);
             if (node == null) continue;
             AddChild(node);
@@ -340,7 +344,12 @@ internal partial class ModelInstanceNode : Node3D, EffectPlayer.IEffectInstance
     static AnimSetLoader? _anims;
     static AnimSetLoader Anims => _anims ??= new AnimSetLoader(Game.Instance.Xdb);
 
-    public static ModelInstanceNode? Create(ModelInstanceDef def)
+    public static ModelInstanceNode? Create(ModelInstanceDef def) => Create(def, attachment: false);
+
+    /// <summary>A permanent model instance glued to a character bone (head, shoulder, chest, tail, weapon).</summary>
+    public static ModelInstanceNode? CreateAttachment(ModelInstanceDef def) => Create(def, attachment: true);
+
+    static ModelInstanceNode? Create(ModelInstanceDef def, bool attachment)
     {
         if (string.IsNullOrEmpty(def.ModelPath) || !Game.Instance.Fs.Exists(def.ModelPath)) return null;
         ModelAsset asset;
@@ -353,7 +362,8 @@ internal partial class ModelInstanceNode : Node3D, EffectPlayer.IEffectInstance
 
         var skeleton = Anims.LoadSkeletonForModel(def.ModelPath);
         AnimationClip? clip = null;
-        if (def.SkelAnimPath != null && Game.Instance.Xdb.Load(def.SkelAnimPath).Root?.Element("uid")?.Value?.Trim() is { Length: > 0 } uid)
+        if (def.SkelAnimPath != null && Game.Instance.Fs.Exists(def.SkelAnimPath)
+            && Game.Instance.Xdb.Load(def.SkelAnimPath).Root?.Element("uid")?.Value?.Trim() is { Length: > 0 } uid)
             clip = Anims.LoadClipByUid(uid);
 
         var materials = EffectMaterials.ForModel(asset);
@@ -372,7 +382,8 @@ internal partial class ModelInstanceNode : Node3D, EffectPlayer.IEffectInstance
             node.AddChild(skel);
             var skin = new Skin();
             for (int i = 0; i < skeleton.Bones.Count; i++) skin.AddNamedBind(names[i], ModelBuilder.ToGodot(skeleton.Bones[i].InverseBind));
-            var mesh = new MeshInstance3D { Name = "Mesh", Mesh = ModelBuilder.BuildMesh(asset, skinned: true), Skin = skin, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            var mesh = new MeshInstance3D { Name = "Mesh", Mesh = ModelBuilder.BuildMesh(asset, skinned: true), Skin = skin,
+                CastShadow = attachment ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off };
             EffectMaterials.Apply(mesh, asset, materials);
             skel.AddChild(mesh);
             mesh.Skeleton = new NodePath("..");
@@ -384,18 +395,28 @@ internal partial class ModelInstanceNode : Node3D, EffectPlayer.IEffectInstance
             var lib = new AnimationLibrary();
             lib.AddAnimation("fx", node._anim);
             node._player.AddAnimationLibrary("", lib);
-            // Driven manually from Update so timing follows the effect clock exactly.
-            node._player.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
-            node._player.Play("fx");
+            if (attachment)
+            {
+                // A worn part's idle clip loops for as long as the character lives.
+                node._anim.LoopMode = Animation.LoopModeEnum.Linear;
+                node._player.Play("fx");
+            }
+            else
+            {
+                // Driven manually from Update so timing follows the effect clock exactly.
+                node._player.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+                node._player.Play("fx");
+            }
             node.SetupOpacity(asset, mesh, clip);
         }
         else
         {
-            var mesh = new MeshInstance3D { Name = "Mesh", Mesh = ModelBuilder.BuildMesh(asset, skinned: false), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            var mesh = new MeshInstance3D { Name = "Mesh", Mesh = ModelBuilder.BuildMesh(asset, skinned: false),
+                CastShadow = attachment ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off };
             EffectMaterials.Apply(mesh, asset, materials);
             node.AddChild(mesh);
         }
-        node.Visible = false;
+        node.Visible = attachment;
         return node;
     }
 

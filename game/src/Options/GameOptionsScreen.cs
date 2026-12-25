@@ -346,6 +346,7 @@ public partial class GameOptionsScreen : UiScreen
 
     void AddGameExtensions(PageCursor cursor)
     {
+        AddLanguageRow(cursor);
         var row = cursor.Add("CheckBoxPanelTemplate");
         Child(row, "DescView")?.SetText("<body>Uninterrupted simultaneous turns");
         bool mmh = Game.Instance.Target == H5.Core.IO.GameTarget.Mmh55;
@@ -367,7 +368,6 @@ public partial class GameOptionsScreen : UiScreen
             box.Enabled = !mmh;
         });
         if (mmh) AddMmh55ScriptsRow(cursor);
-        AddLanguageRow(cursor);
     }
 
     /// <summary>Language of the interface: Auto (the system language: Russian → built-in Russian translation, otherwise English), Russian or English. Applied on the next launch.</summary>
@@ -375,15 +375,22 @@ public partial class GameOptionsScreen : UiScreen
 
     void AddLanguageRow(PageCursor cursor)
     {
+        var current = OptionsStore.Get(LanguageVar, "auto");
+        // When the English overlay is active the stock fonts have no Cyrillic glyphs: use Latin labels so the Russian
+        // choice never turns into an invisible/blank entry in an English menu (and stays reachable after a restart).
+        bool russianUi = H5.Core.Localization.RussianTexts.EnabledForOption(current);
+        bool systemRussian = H5.Core.Localization.RussianTexts.SystemIsRussian;
         var row = cursor.Add("ComboBoxPanelTemplate");
-        Child(row, "DescView")?.SetText("<body>Язык игры / Language");
-        row.TooltipText = H5.Core.Localization.RussianTexts.SystemIsRussian
+        Child(row, "DescView")?.SetText(russianUi ? "<body>Язык игры / Language" : "<body>Language");
+        row.TooltipText = russianUi
             ? "Язык текста и шрифтов игры. «Системный» — русский, если язык системы русский, иначе английский. Применяется после перезапуска игры."
-            : "Language of the game text and fonts. Auto follows the system language (Russian when the system is Russian, otherwise English). Applied after restarting the game.";
+            : "Language of the game text and fonts. System follows the system language (Russian when the system is Russian, otherwise English). Applied after restarting the game.";
         if (Child(row, "ComboBox") is not UiComboBox combo) return;
         var values = new[] { "auto", "ru", "en" };
-        var autoLabel = H5.Core.Localization.RussianTexts.SystemIsRussian ? "Системный (Русский)" : "System (English)";
-        var labels = new[] { autoLabel, "Русский", "English" };
+        var autoLabel = russianUi
+            ? (systemRussian ? "Системный (Русский)" : "Системный (English)")
+            : (systemRussian ? "System (Russian)" : "System (English)");
+        var labels = russianUi ? new[] { autoLabel, "Русский", "English" } : new[] { autoLabel, "Russian", "English" };
         combo.SelectionChanged += i =>
         {
             if (i < 0 || i >= values.Length) return;

@@ -160,6 +160,10 @@ public sealed class AnimSetLoader
             var uid = Uid(bsa);
             if (uid == null) continue;
             var descriptor = string.IsNullOrEmpty(href) || href.StartsWith('#') ? animSetPath : XdbRef.Parse(href, animSetPath).Path;
+            var effectHref = Href(bsa!.Element("Effect"));
+            string? effectPath = effectHref == null ? null
+                : effectHref.StartsWith("#n:inline", StringComparison.Ordinal) ? null
+                : XdbRef.Parse(effectHref, descriptor).Path is { Length: > 0 } ep ? ep : null;
             list.Add(new AnimSetEntry
             {
                 Kind = (string?)item.Element("Kind") ?? "",
@@ -168,7 +172,7 @@ public sealed class AnimSetLoader
                 MovementSpeed = ParseFloat(bsa!.Element("MovementSpeed")),
                 SpeedFactor = bsa.Element("SpeedFactor") is { } sf ? ParseFloat(sf) : 1f,
                 SoundHref = Href(bsa.Element("Sound")),
-                EffectHref = Href(bsa.Element("Effect")),
+                EffectHref = effectPath,
             });
         }
         return list;

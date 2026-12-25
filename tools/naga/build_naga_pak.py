@@ -520,6 +520,22 @@ def main():
     add('Text/Game/Towns/Naga/Name.txt', 'Sanctuary City'.encode('utf-8'))
     add('Text/Game/Towns/Types/naga.txt', 'Sanctuary'.encode('utf-8'))
 
+    # A few Sanctuary hero folders ship a truncated 32x32 Duncan-DunkanMetall_DS instead of the stock 256x256 metal
+    # atlas (sword, shield, armour plates). Use the stock texture for those, as the model expects.
+    import struct as _struct
+    stock_metall = zs_data.read('Characters/Heroes/DS/Duncan-DunkanMetall_DS.(Texture).dds')
+    stock_metall_xdb = zs_data.read('Characters/Heroes/DS/Duncan-DunkanMetall_DS.(Texture).xdb')
+    replaced_metal = 0
+    for n in list(out):
+        if n.startswith('Characters/Heroes/Sanktuarium/') and n.endswith('/Duncan-DunkanMetall_DS.(Texture).dds'):
+            b = out[n]
+            if len(b) >= 128 and b[:4] == b'DDS ' and (_struct.unpack_from('<II', b, 12)[1] < 128):
+                out[n] = stock_metall
+                xdb_n = n[:-4] + '.xdb'
+                if xdb_n in out: out[xdb_n] = stock_metall_xdb
+                replaced_metal += 1
+    if replaced_metal: print('restored stock metal textures:', replaced_metal)
+
     # ---- write output (repair model textures with an empty alpha channel first)
     fixed_tex = 0
     for name in list(out):

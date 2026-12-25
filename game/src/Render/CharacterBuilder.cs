@@ -177,6 +177,8 @@ public static class CharacterBuilder
         public Skin? Skin;
         public readonly List<(string Kind, ClipVariants Anim, float SpeedFactor, float? GroundSpeed, List<(string Name, float Time)> Events)> Clips = new();
         public readonly Dictionary<string, ClipVariants> ByKind = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Bone-glued model instances from the clips' (BasicSkelAnim) Effect refs (head, shoulders, chest, tail, weapon).</summary>
+        public readonly List<H5.Assets.Effects.ModelInstanceDef> Attachments = new();
     }
 
     /// <summary>A converted clip as built (loop mode None) and, made on first use, its looping copy. Neither is changed afterwards.</summary>
@@ -231,6 +233,18 @@ public static class CharacterBuilder
             return new Template { SetPath = setPath, Mesh = ModelBuilder.BuildMesh(asset, skinned: false) };
 
         var t = new Template { SetPath = setPath, Skeleton = skeleton, Mesh = ModelBuilder.BuildMesh(asset, skinned: true) };
+        // The clips' Effect refs carry the worn model instances (Effects/Global.xdb): in the original engine the
+        // animation attaches them to named skeleton bones (GlueToNamedBone), e.g. the Sanctuary heroes' heads, chest,
+        // shoulders, tails and weapons. Keep one of each for the whole character.
+        foreach (var effectPath in animations.Values.Select(a => a.Entry.EffectHref)
+                     .Where(h => !string.IsNullOrEmpty(h)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (Effects.EffectAssets.Loader.LoadEffect(effectPath!) is not { } effect) continue;
+            foreach (var m in effect.Models)
+                if (!string.IsNullOrEmpty(m.GlueToNamedBone)
+                    && !t.Attachments.Any(x => x.ModelPath == m.ModelPath && x.GlueToNamedBone == m.GlueToNamedBone))
+                    t.Attachments.Add(m);
+        }
         // Skinning uses Granny's stored inverse bind matrices (not the inverse of the rest
         // pose, which differs for some skeletons — see docs/formats/granny.md).
         t.Skin = new Skin();
@@ -278,6 +292,20 @@ public static class CharacterBuilder
         var mesh = new MeshInstance3D { Name = "Mesh", Mesh = t.Mesh, Skin = t.Skin };
         skel.AddChild(mesh);
         mesh.Skeleton = new NodePath("..");
+
+        foreach (var m in t.Attachments)
+        {
+            if (m.GlueToNamedBone is not { Length: > 0 } boneName) continue;
+            int bone = -1;
+            for (int i = 0; i < skel.GetBoneCount(); i++)
+                if (string.Equals(skel.GetBoneName(i).ToString(), boneName, StringComparison.OrdinalIgnoreCase)) { bone = i; break; }
+            if (bone < 0) continue;
+            if (Effects.ModelInstanceNode.CreateAttachment(m) is not { } attachment) continue;
+            var holder = new BoneAttachment3D { Name = "Attach_" + attachment.Name };
+            holder.BoneIdx = bone;
+            skel.AddChild(holder);
+            holder.AddChild(attachment);
+        }
 
         var player = new AnimationPlayer { Name = "AnimationPlayer" };
         node.AddChild(player);
