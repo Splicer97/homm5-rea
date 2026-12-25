@@ -253,9 +253,56 @@ public partial class TownScreen
     }
 
     /// <summary>
-    /// Space (input_swap_heroes 00619790): one town hero command (00435cc0 / 004f58e0) — the visiting hero into the
-    /// garrison, a garrison hero out as the visitor; when it fails, a message box with the town screen texts
-    /// T_NOT_ENOUGH_ROOM and T_MSGBOX_TITLE.
+    /// A town hero portrait (UI/TownScreen List_0): double click opens the hero screen; dragging one portrait onto
+    /// the other (when both a visiting and a garrison hero are present) swaps the two heroes, like Space does.
+    /// </summary>
+    void HookHeroPortrait(Control portrait)
+    {
+        portrait.MouseFilter = MouseFilterEnum.Stop;
+        portrait.GuiInput += e =>
+        {
+            if (e is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb) return;
+            if (mb.DoubleClick) { EndHeroPortraitSwap(); OpenTownHeroes(); return; }
+            if (VisitingHero() != null && GarrisonHero() != null) BeginHeroPortraitSwap(portrait);
+        };
+    }
+
+    Ui.DragTracker? _portraitSwapTracker;
+    Control? _portraitSwapFrom;
+
+    void BeginHeroPortraitSwap(Control portrait)
+    {
+        EndHeroPortraitSwap();
+        _portraitSwapFrom = portrait;
+        _portraitSwapTracker = new Ui.DragTracker { Name = "HeroPortraitSwap", OnInput = OnHeroPortraitSwapInput };
+        AddChild(_portraitSwapTracker);
+    }
+
+    void OnHeroPortraitSwapInput(InputEvent e)
+    {
+        if (e is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } up) return;
+        var from = _portraitSwapFrom;
+        EndHeroPortraitSwap();
+        if (from == null) return;
+        var garrison = _hud.Find("ListBase/List_0/HeroContainer/Hero") as Control;
+        var visiting = _hud.Find("ListBase/List_0/TownContainer/Town") as Control;
+        if (from != garrison && from != visiting) return;
+        var other = from == garrison ? visiting : garrison;
+        if (other != null && other.GetGlobalRect().HasPoint(up.Position)) SwapHeroes();
+    }
+
+    void EndHeroPortraitSwap()
+    {
+        _portraitSwapFrom = null;
+        var tracker = _portraitSwapTracker;
+        _portraitSwapTracker = null;
+        if (tracker != null && GodotObject.IsInstanceValid(tracker)) { tracker.OnInput = null; tracker.QueueFree(); }
+    }
+
+    /// <summary>
+    /// Space (input_swap_heroes 00619790) or a portrait drag: one town hero command (00435cc0 / 004f58e0) — the
+    /// visiting hero into the garrison, a garrison hero out as the visitor; when it fails, a message box with the
+    /// town screen texts T_NOT_ENOUGH_ROOM and T_MSGBOX_TITLE.
     /// </summary>
     void SwapHeroes()
     {

@@ -47,8 +47,8 @@ public sealed partial class OriginalAdventureAI
     }
 
     /// <summary>
-    /// FUN_009c3930(town) with the hero: when the town has ability 10 or 11 (Preserve / Naga TB_SPECIAL_0, the Avenger's
-    /// Guild, level 1 / 2), the hero's town type is TOWN_PRESERVE or TOWN_NAGA and it has favoured enemies to fill (IAvenger
+    /// FUN_009c3930(town) with the hero: when the town has ability 10 or 11 (Preserve TB_SPECIAL_0, the Avenger's
+    /// Guild, level 1 / 2), the hero's town type is TOWN_PRESERVE and it has favoured enemies to fill (IAvenger
     /// vf 0x25c, maximum vf 0x14 = Avenger mastery &gt; 0): the <see cref="AvengerEnemyTable"/> entries are merge-sorted
     /// (009c8060, stable) by value descending (009c2fc0: a.value &gt; b.value), then taken in that order — numbers whose
     /// creature the guild allows (IAvenger vf 0x10 = 009a8be0) — until the list holds the maximum or the table ends;
@@ -57,7 +57,7 @@ public sealed partial class OriginalAdventureAI
     /// </summary>
     public static List<string>? AvengerChoice(Engine.Adventure g, AdventureAiStats st, AdventureDifficulty diff, HeroState h, TownState t)
     {
-        if (t.Type is not ("TOWN_PRESERVE" or "TOWN_NAGA") || t.Level(Engine.Adventure.AvengersGuild) <= 0
+        if (t.Type != "TOWN_PRESERVE" || t.Level(Engine.Adventure.AvengersGuild) <= 0
             || h.Town != t.Type) return null;
         int max = Engine.Adventure.FavoriteEnemiesMax(h);
         if (max <= 0) return null;

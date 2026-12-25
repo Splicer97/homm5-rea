@@ -29,7 +29,7 @@ public sealed partial class OriginalAdventureAI
         (0, 3, 17, 1), (1, 3, 18, 1), (2, 3, 19, 1), (3, 3, 20, 1), (4, 3, 21, 1),
         (5, 8, 17, 1), (6, 8, 18, 1), (7, 8, 19, 1), (8, 8, 20, 1), (9, 8, 21, 1),
         (10, 4, 16, 1), (11, 4, 16, 2), (12, 4, 18, 1), (13, 4, 18, 2), (14, 4, 20, 1), (15, 4, 21, 1),
-        // Crown of the Deep: the Naga faction copies Sylvan's special buildings (Avenger's Guild/Brotherhood, Mystic Pond/
+        // Crown of the Deep: the Naga faction uses the same building slots (Hall of Honor/Temple of Valor, Mystic Pond/
         // Sparkling Fountain, Reef Bastion, Statue of the Master Duelist), so abilities 10..15 have town type 11 rows.
         (10, 11, 16, 1), (11, 11, 16, 2), (12, 11, 18, 1), (13, 11, 18, 2), (14, 11, 20, 1), (15, 11, 21, 1),
         (16, 7, 17, 1), (17, 7, 19, 1), (18, 7, 18, 1), (19, 7, 20, 1), (20, 7, 21, 1),

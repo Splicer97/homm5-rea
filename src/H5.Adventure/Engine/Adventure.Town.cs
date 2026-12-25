@@ -11,6 +11,12 @@ public sealed partial class Adventure
     public const int HeroHireCost = 2500;
     public const int MaxHeroesPerPlayer = 8; // 0098de60: 8 (AUDIT_ADVENTURE "Hero limit")
 
+    public static void VisitHonorHall(HeroState h, TownState t)
+    {
+        if (t.Type == H5.Combat.Towns.Naga && h.Town == t.Type && h.MasteryOf(H5.Combat.Honor.Skill) != Mastery.None)
+            h.NextBattleHonor = Math.Max(h.NextBattleHonor, 10 * Math.Min(2, t.Level("TB_SPECIAL_0")));
+    }
+
     void VisitTown(HeroState h, TownState t)
     {
         if (t.Owner == h.Owner || Allied(t.Owner, h.Owner))
@@ -18,6 +24,7 @@ public sealed partial class Adventure
             h.InTown = t.Object;
             // IAdvMapTown vf 0x14 = 00cd2680 (the hero put into the town): Stables 00cd2230, the guild 00cced80, the
             // Arcane Forge 00cd2310. No mana here: the refill is the hero's new day (00b50470, ResetHeroDay).
+            VisitHonorHall(h, t);
             TownStables(h, t);
             LearnFromGuild(h, t);
             UpgradeMicroArtifacts(h, t);
@@ -45,6 +52,7 @@ public sealed partial class Adventure
         t.Owner = h.Owner;
         t.OwnedSinceDay = S.Day;
         h.InTown = t.Object;
+        VisitHonorHall(h, t);
         Emit(new ObjectCaptured(t.Object, h.Owner));
         // Conquering a town gives its 500 experience only through a battle: the battle experience's second +500 (exe
         // 00af34e4, BattleExperience). The town's hero visit 00cd1010 (flagged vtable 00e959c0 +0x3c) with no defenders
@@ -115,6 +123,7 @@ public sealed partial class Adventure
             || (building == "TB_SPECIAL_1" && t.Type is H5.Combat.Towns.Academy or H5.Combat.Towns.Fortress or H5.Combat.Towns.Stronghold);
         foreach (var h in heroes)
         {
+            if (building == "TB_SPECIAL_0") VisitHonorHall(h, t);
             if (learn) LearnFromGuild(h, t);
             if (building == StablesBuilding && t.Type == H5.Combat.Towns.Haven) TownStables(h, t);
             if (building == ArcaneForgeBuilding) UpgradeMicroArtifacts(h, t);
@@ -152,7 +161,8 @@ public sealed partial class Adventure
     /// </summary>
     public TownBuildState BuildState(TownState t)
     {
-        var purse = PlayerByIndex(t.Owner)?.Purse;
+        // With no owner record the town cannot afford anything (don't let a missing purse count as free building).
+        var purse = PlayerByIndex(t.Owner)?.Purse ?? new Purse();
         bool noMoney = false;
         foreach (var building in t.MaxLevel.Keys)
         {

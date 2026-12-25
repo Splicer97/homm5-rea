@@ -12,7 +12,7 @@ namespace H5Reborn.Combat;
 /// path, and the result is checked: the click submits the planned command, the engine accepts it, the played events
 /// equal a dry run of the same command on a copy of the battle, something happened, and playback finishes (no freeze).
 /// The targeting scan compares, cell by cell, what the cursor accepts with what the engine accepts.
-/// SET = abilities | heroabilities | spells | creaturespells | all; `--combat-e2e-only=ID,…`, `--combat-e2e-range=FROM,COUNT`,
+/// SET = honor | abilities | heroabilities | spells | creaturespells | all; `--combat-e2e-only=ID,…`, `--combat-e2e-range=FROM,COUNT`,
 /// `--combat-e2e-out=DIR` (results.tsv + before/after screenshots). Results also go to stdout as `[E2E] RESULT` lines.
 /// </summary>
 public partial class CombatE2E : Node
@@ -137,6 +137,13 @@ public partial class CombatE2E : Node
             c.Theirs.Add(("CREATURE_FOOTMAN", 20));
             c.Theirs.Add(("CREATURE_ARCHER", 20));
             return c;
+        }
+        if (sets.Contains("honor") || (all && db.Creatures.ContainsKey("CREATURE_NAGA_PIXIE")))
+        {
+            var honor = Base("honor", "HONOR", null);
+            honor.Mine[0] = ("CREATURE_NAGA_PIXIE", 40);
+            honor.Skills.Add(new SkillEntry(Honor.Skill, Mastery.Expert));
+            list.Add(honor);
         }
         if (all || sets.Contains("abilities"))
         {
@@ -276,6 +283,8 @@ public partial class CombatE2E : Node
         int presetA = PresetFor(c.Town), presetB = PresetFor(null, avoid: presetA);
         ulong seed = 12345;
         var (ha, hb) = H5.Adventure.Engine.Adventure.DuelHeroes(H5Reborn.Adventure.AdventureSession.SharedDb, presetA, presetB, seed);
+        if (c.Kind == "honor")
+            ha = new HeroInstance { Shared = db.Heroes.Values.First(h => h.Town == Towns.Naga), Level = 10 };
         ha.Army = c.Mine.Select(m => new ArmySlot(m.C, m.N)).ToList();
         if (c.Corpse != null) ha.Army.Add(new ArmySlot(c.Corpse, c.CorpseCount));
         hb.Army = c.Theirs.Select(m => new ArmySlot(m.C, m.N)).ToList();
@@ -283,6 +292,7 @@ public partial class CombatE2E : Node
         hb.Ballista = c.EnemyBallista; hb.AmmoCart = hb.FirstAidTent = false;
         var st = BattleSetup.Create(db, ArmySetup.FromHero(ha), ArmySetup.FromHero(hb), seed, skipTactics: true, siege: c.Siege);
         var h0 = st.Heroes[0];
+        if (c.Kind == "honor") h0.HonorPoints = 75;
         h0.Book = null;
         h0.Spells = c.Spells.ToList();
         h0.Wands.Clear();
@@ -333,6 +343,34 @@ public partial class CombatE2E : Node
             await Frames(2);
         }
         if (lact == null) return ("SKIP", "set-up: the actor never got a turn");
+
+        if (c.Kind == "honor")
+        {
+            // Exercise the same lookup as the hero screen, including unlearned perks.
+            var icons = new HashSet<Texture2D>();
+            foreach (string id in new[] { Honor.Skill, Honor.Code, Honor.Spirit, Honor.Harmony, Honor.Empire })
+            {
+                int first = id == Honor.Skill ? 1 : 0;
+                int last = id == Honor.Skill ? 4 : 1;
+                for (int level = first; level <= last; level++)
+                {
+                    var icon = H5Reborn.Adventure.AdvDialogs.SkillIcon(id, level);
+                    if (icon == null || icon.GetWidth() != 64 || icon.GetHeight() != 64 || !icons.Add(icon))
+                        return ("FAIL", $"Missing, repeated or wrong size Honor texture: {id} [{level}]");
+                }
+            }
+            await Frames(3);
+            if (_screen.Hud.GetNodeOrNull<Button>("Honor") is not { Disabled: false } button || !button.IsVisibleInTree())
+                return ("FAIL", "Honor is not available on the hero turn");
+            var expected = new Battle(db, b.State.Clone());
+            if (!expected.Apply(new ActivateHonorCmd { Side = 0 }).Ok) return ("FAIL", "Honor rejected");
+            if (DisplayServer.GetName() != "headless") Shot(tag + "_pre");
+            await Click(button.GetGlobalRect().GetCenter());
+            if (!await Idle(10000) || b.State.ComputeHash() != expected.State.ComputeHash())
+                return ("FAIL", "Honor click or playback diverged");
+            if (DisplayServer.GetName() != "headless") Shot(tag + "_post");
+            return ("PASS", "Honor III activated without ending the hero turn");
+        }
 
         // Engine side: is the ability / spell offered at all?
         bool isSpell = c.Kind is "spell" or "creaturespell";

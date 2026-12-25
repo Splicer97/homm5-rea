@@ -23,6 +23,8 @@ public partial class AdvHud : Control
     int _heroScroll, _townScroll;
     readonly List<TextureRect> _heroIcons = new(), _townIcons = new();
     readonly List<Control> _mpBars = new(), _manaBars = new();
+    /// <summary>The movement points each hero's bar currently shows (used to drain the bar while he walks).</summary>
+    readonly Dictionary<int, double> _shownMp = new();
     TextureRect? _minimap;
     /// <summary>The 172×172 icon layer (minimap +0x12c, cleared by 00c1c4f0 and filled by 005acd80) drawn over the terrain.</summary>
     TextureRect? _minimapIcons;
@@ -260,6 +262,28 @@ public partial class AdvHud : Control
         bar.Size = new Vector2(host.Size.X * Math.Clamp(fraction, 0, 1), host.Size.Y);
     }
 
+    /// <summary>The movement points the hero's HUD bar currently shows (the state value until the next move).</summary>
+    public double DisplayedMovePoints(int heroId, double fallback) =>
+        _shownMp.TryGetValue(heroId, out var shown) ? shown : fallback;
+
+    /// <summary>
+    /// Updates only one hero's movement-points bar while his walk animation drains it, without rebuilding the HUD
+    /// (the state already holds the final value of the move; the bar catches up as he walks).
+    /// </summary>
+    public void SetHeroMovePoints(int heroId, double movePoints)
+    {
+        movePoints = Math.Max(0, movePoints);
+        _shownMp[heroId] = movePoints;
+        var heroes = _screen.MyHeroes();
+        for (int i = 0; i < Columns; i++)
+        {
+            var hero = _heroScroll + i < heroes.Count ? heroes[_heroScroll + i] : null;
+            if (hero == null || hero.Id != heroId) continue;
+            SetBar(_mpBars[i], hero.MaxMovePoints > 0 ? (float)(movePoints / hero.MaxMovePoints) : 0);
+            return;
+        }
+    }
+
     // ---------------------------------------------------------------- refresh
 
     public void Refresh()
@@ -285,6 +309,7 @@ public partial class AdvHud : Control
             var town = _townScroll + i < towns.Count ? towns[_townScroll + i] : null;
             _heroIcons[i].Texture = hero != null ? HeroFace(hero) : null;
             _townIcons[i].Texture = town != null ? TownIcon(town) : null;
+            if (hero != null) _shownMp[hero.Id] = hero.MovePoints;
             SetBar(_mpBars[i], hero != null && hero.MaxMovePoints > 0 ? (float)hero.MovePoints / hero.MaxMovePoints : 0);
             SetBar(_manaBars[i], hero != null ? (float)hero.Mana / Math.Max(1, hero.Knowledge * 10) : 0);
             Show(col, "HeroSelect", hero != null && hero.Id == _screen.SelectedHeroId);

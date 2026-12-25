@@ -108,6 +108,72 @@ public class ArmySplitTests(Fixture f)
         Assert.Equal(2, t.Garrison[2]!.Count);
     }
 
+    /// <summary>HotA-style modifier clicks: Shift+click halves a stack into the first empty slot (10 → 5 + 5).</summary>
+    [Fact]
+    public void QuickHalfSplitsAStackIntoTwoEqualStacks()
+    {
+        var (g, h, _) = HeroAtTown(f);
+        h.Army[0] = new Stack("CREATURE_PEASANT", 10);
+        var empties = Enumerable.Range(1, 6).Select(i => HeroSide(h, i)).ToList();
+        var cmds = ArmySplit.QuickSplitCommands(HeroSide(h, 0), empties, ArmySplit.QuickSplit.Half);
+        var cmd = Assert.Single(cmds);
+        Send(g, cmd);
+        Assert.Equal(5, h.Army[0]!.Count);
+        Assert.Equal(5, h.Army[1]!.Count);
+        Assert.Null(h.Army[2]);
+    }
+
+    /// <summary>Ctrl+click splits one unit off into the first empty slot.</summary>
+    [Fact]
+    public void QuickOneSplitsASingleCreature()
+    {
+        var (g, h, _) = HeroAtTown(f);
+        h.Army[0] = new Stack("CREATURE_PEASANT", 7);
+        var empties = Enumerable.Range(1, 6).Select(i => HeroSide(h, i)).ToList();
+        foreach (var cmd in ArmySplit.QuickSplitCommands(HeroSide(h, 0), empties, ArmySplit.QuickSplit.One)) Send(g, cmd);
+        Assert.Equal(6, h.Army[0]!.Count);
+        Assert.Equal(1, h.Army[1]!.Count);
+        Assert.Null(h.Army[2]);
+    }
+
+    /// <summary>Ctrl+Shift+click puts one creature in every empty slot while keeping one in the source.</summary>
+    [Fact]
+    public void QuickFillOnesPutsOneInEveryEmptySlotAndKeepsOne()
+    {
+        var (g, h, _) = HeroAtTown(f);
+        h.Army[0] = new Stack("CREATURE_PEASANT", 4);
+        var empties = Enumerable.Range(1, 6).Select(i => HeroSide(h, i)).ToList();
+        foreach (var cmd in ArmySplit.QuickSplitCommands(HeroSide(h, 0), empties, ArmySplit.QuickSplit.FillOnes)) Send(g, cmd);
+        Assert.Equal(1, h.Army[0]!.Count);
+        Assert.Equal(1, h.Army[1]!.Count);
+        Assert.Equal(1, h.Army[2]!.Count);
+        Assert.Equal(1, h.Army[3]!.Count);
+        Assert.Null(h.Army[4]);
+    }
+
+    /// <summary>Ctrl+Alt+Shift+click spreads the stack evenly over itself and every empty slot.</summary>
+    [Fact]
+    public void QuickDistributeSpreadsTheStackEvenlyAcrossEmptySlots()
+    {
+        var (g, h, _) = HeroAtTown(f);
+        h.Army[0] = new Stack("CREATURE_PEASANT", 10);
+        var empties = new[] { HeroSide(h, 1), HeroSide(h, 2) };
+        foreach (var cmd in ArmySplit.QuickSplitCommands(HeroSide(h, 0), empties, ArmySplit.QuickSplit.Distribute)) Send(g, cmd);
+        Assert.Equal(4, h.Army[0]!.Count);
+        Assert.Equal(3, h.Army[1]!.Count);
+        Assert.Equal(3, h.Army[2]!.Count);
+        // With one empty slot 10 becomes 5 + 5, matching the user-facing example.
+        h.Army[0] = new Stack("CREATURE_PEASANT", 10);
+        h.Army[1] = null;
+        h.Army[2] = null;
+        foreach (var cmd in ArmySplit.QuickSplitCommands(HeroSide(h, 0), new[] { HeroSide(h, 1) }, ArmySplit.QuickSplit.Distribute)) Send(g, cmd);
+        Assert.Equal(5, h.Army[0]!.Count);
+        Assert.Equal(5, h.Army[1]!.Count);
+        // A single creature cannot be split.
+        h.Army[0] = new Stack("CREATURE_PEASANT", 1);
+        Assert.Empty(ArmySplit.QuickSplitCommands(HeroSide(h, 0), new[] { HeroSide(h, 1) }, ArmySplit.QuickSplit.Half));
+    }
+
     [Fact]
     public void SplitKeepsAHerosLastCreatureAndRefusesOtherCreatures()
     {

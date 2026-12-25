@@ -204,9 +204,9 @@ public static class TownLauncher
         }
         // `--town-dev-hero=garrison`: the hero sits in the garrison (empty visiting row checks).
         if (what == "garrison") { Array.Fill(town.Garrison, null); h.Garrisoned = true; }
-        if (what == "avenger")
+        if (what == "avenger" && town.Type == "TOWN_PRESERVE")
         {
-            string avengerSkill = town.Type == "TOWN_NAGA" ? "HERO_SKILL_DEPTHS_HUNTER" : "HERO_SKILL_AVENGER";
+            string avengerSkill = "HERO_SKILL_AVENGER";
             h.Skills.RemoveAll(s => s.SkillId == avengerSkill);
             h.Skills.Add(new H5.Core.Data.SkillEntry(avengerSkill, H5.Core.Data.Mastery.Expert));
             foreach (var c in adv.Session.Game.Core.Creatures.Values.Where(c => c.Stock && c.Tier <= 3 && !c.Upgrade))

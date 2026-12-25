@@ -318,8 +318,95 @@ public partial class CombatHud : Control
         Refresh();
     }
 
+    Button? _honor;
+    ColorRect? _honorFill;
+    readonly List<ColorRect> _honorMarks = new();
+    static readonly string[] HonorRanks = { "", "I", "II", "III", "IV" };
+    (int Points, int Capacity, int Tier, bool Ready, int Rank) _lastHonor;
+    bool _honorRu;
+    internal bool HonorAvailable => _honor is { Visible: true, Disabled: false } && !EscMenuOpen;
+    internal string HonorLogLine() => _honorRu ? "Честь: благословение Шалассы" : "Honor: Shalassa’s blessing";
+
+    internal void UpdateHonor()
+    {
+        var battle = _screen.Session.Battle;
+        int side = battle.SideToAct ?? -1;
+        if (battle.State.Phase != BattlePhase.Combat || EscMenuOpen || _screen.Session is ReplayCombatSession
+            || _spellPanel is { Visible: true } || _infoPanel is { Visible: true } || _resultsPanel is { Visible: true })
+            side = -1;
+        else if (!_screen.Session.LocalSides.Contains(side) || Honor.Capacity(battle.State.Heroes[side]) == 0)
+            side = _screen.Session.LocalSides.FirstOrDefault(i => Honor.Capacity(battle.State.Heroes[i]) > 0, -1);
+        if (side < 0)
+        {
+            if (_honor != null) _honor.Visible = false;
+            return;
+        }
+
+        if (_honor == null)
+        {
+            _honorRu = H5.Core.Localization.RussianTexts.EnabledForOption(Options.OptionsStore.Get("h5r_language", "auto"));
+            _honor = new Button { Name = "Honor", FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(260, 42), ExpandIcon = true };
+            _honor.AddThemeConstantOverride("icon_max_width", 26);
+            static StyleBoxFlat Frame(string fill, string rim) => new()
+            {
+                BgColor = new Color(fill), BorderColor = new Color(rim),
+                BorderWidthLeft = 2, BorderWidthRight = 2, BorderWidthTop = 2, BorderWidthBottom = 2,
+                CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6,
+                ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginBottom = 6, ShadowSize = 3
+            };
+            _honor.AddThemeStyleboxOverride("normal", Frame("10252afa", "bd9957"));
+            _honor.AddThemeStyleboxOverride("hover", Frame("184145", "f9d992"));
+            _honor.AddThemeStyleboxOverride("pressed", Frame("081619", "b99754"));
+            _honor.AddThemeStyleboxOverride("disabled", Frame("0e1c20ee", "73603e"));
+            _honor.AddThemeColorOverride("font_color", new Color("ffe6a1"));
+            _honor.AddThemeColorOverride("font_disabled_color", new Color("a6dbd5"));
+            _honor.TooltipText = _honorRu
+                ? "Атакуйте разные отряды за раунд. В ход героя нажмите H: тратится вся Честь, ход сохраняется.\n25: +2 защиты. 50: +3 защиты и +5% здоровья.\n75: +4 защиты, +10% здоровья и морозный щит (10%).\n100: +5 защиты, +10% здоровья, щит и −15% инициативы врагу."
+                : "Attack different stacks per round. Press H on your hero’s turn to spend all Honor as a free action.\n25: +2 defense. 50: +3 defense and +5% health.\n75: +4 defense, +10% health and frost shield (10%).\n100: +5 defense, +10% health, shield and −15% enemy initiative.";
+            var track = new ColorRect
+            {
+                Position = new Vector2(10, 33), Size = new Vector2(240, 4),
+                Color = new Color("20383e"), MouseFilter = MouseFilterEnum.Ignore
+            };
+            _honorFill = new ColorRect { Color = new Color("55d9c8"), MouseFilter = MouseFilterEnum.Ignore };
+            track.AddChild(_honorFill);
+            for (int i = 1; i < 4; i++)
+            {
+                var mark = new ColorRect { Color = new Color("b59556"), MouseFilter = MouseFilterEnum.Ignore, Size = new Vector2(2, 6) };
+                track.AddChild(mark);
+                _honorMarks.Add(mark);
+            }
+            _honor.AddChild(track);
+            _honor.Pressed += _screen.CmdHonor;
+            AddChild(_honor);
+        }
+        var hero = battle.State.Heroes[side];
+        _honor.Visible = true;
+        _honor.Position = new Vector2((Size.X - _honor.Size.X) / 2, 10);
+        int cap = Honor.Capacity(hero);
+        int rank = (int)hero.SkillLevel(Honor.Skill);
+        var status = (hero.HonorPoints, cap, hero.HonorTier, _screen.HonorReady(side), rank);
+        if (status == _lastHonor) return;
+        if (rank != _lastHonor.Rank) _honor.Icon = Adventure.AdvDialogs.SkillIcon(Honor.Skill, rank);
+        _lastHonor = status;
+        _honorFill!.Size = new Vector2(240f * hero.HonorPoints / cap, 4);
+        for (int i = 0; i < _honorMarks.Count; i++)
+        {
+            int threshold = (i + 1) * 25;
+            _honorMarks[i].Visible = threshold < cap;
+            _honorMarks[i].Position = new Vector2(240f * threshold / cap - 1, -1);
+        }
+        _honor.Disabled = !_lastHonor.Ready;
+        string label = _honorRu ? "Честь" : "Honor";
+        string suffix = hero.HonorTier > 0
+            ? (_honorRu ? "  • действует " : "  • active ") + HonorRanks[hero.HonorTier]
+            : _honor.Disabled ? "" : "  [H]";
+        _honor.Text = $"{label}  {hero.HonorPoints} / {cap}{suffix}";
+    }
+
     public bool IsOverHud(Vector2 mouse)
     {
+        if (_honor is { Visible: true } && _honor.GetGlobalRect().HasPoint(mouse)) return true;
         foreach (var name in new[] { "Jogdial", "ATBBar", "PlacementBar", "PredictionBox", "LogWindow" })
             if (Screen.Find(name) is { } n && n.IsVisibleInTree() && n.GetGlobalRect().HasPoint(mouse)) return true;
         foreach (var p in new[] { _spellPanel, _infoPanel, _resultsPanel })

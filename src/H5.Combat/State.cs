@@ -82,6 +82,10 @@ public sealed class Unit
     public double Atb;
     public int RetaliationsLeft = 1;
     public bool Defending;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int HonorRound;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HonorSlowed;
     public bool Summoned;
     public bool IsClone;
     /// <summary>
@@ -223,6 +227,12 @@ public sealed class HeroState
     /// <summary>The adventure hero's book entries (HeroInstance.Book); null without an adventure hero.</summary>
     public List<H5.Core.Data.BookEntry>? Book;
     public List<string> Artifacts = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int HonorPoints;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int HonorTier;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double? HonorUntil;
     public List<string> FavoriteEnemies = new();
     /// <summary>Equipped pieces per artifact set effect id.</summary>
     public Dictionary<string, int> SetPieces = new();

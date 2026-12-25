@@ -93,4 +93,63 @@ public static class ArmySplit
             list.Add(new TransferStackCmd(to.Hero, to.Town, to.Slot, from.Hero, from.Town, from.Slot, -diff) { FromCaravan = to.Caravan, ToCaravan = from.Caravan, Split = true });
         return list;
     }
+
+    /// <summary>Heroes 3 HotA-style quick army clicks on one stack (same army's empty slots are the targets).</summary>
+    public enum QuickSplit
+    {
+        /// <summary>Shift+click: move half (rounded up) to the first empty slot (10 → 5 + 5).</summary>
+        Half,
+        /// <summary>Ctrl+click: move one creature to the first empty slot.</summary>
+        One,
+        /// <summary>Ctrl+Shift+click: put one creature into every empty slot (the hero keeps at least one).</summary>
+        FillOnes,
+        /// <summary>Ctrl+Alt+Shift+click: spread the stack evenly over itself and every empty slot.</summary>
+        Distribute,
+    }
+
+    /// <summary>
+    /// The commands for a HotA-style quick split. <paramref name="empties"/> are the empty slots of the same army;
+    /// the source slot always keeps at least one creature. Empty when there is nothing to do.
+    /// </summary>
+    public static List<AdvCommand> QuickSplitCommands(Side from, IReadOnlyList<Side> empties, QuickSplit mode)
+    {
+        var list = new List<AdvCommand>();
+        var src = from.Stack;
+        if (src == null || src.Count <= 1 || empties.Count == 0) return list;
+        var slots = empties.Where(e => !(e.SameArmy(from) && e.Slot == from.Slot))
+            .Where(e => e.Stack == null).ToList();
+        if (slots.Count == 0) return list;
+        int total = src.Count;
+        int move = mode switch
+        {
+            QuickSplit.Half => (total + 1) / 2,
+            QuickSplit.One => 1,
+            QuickSplit.FillOnes => Math.Min(slots.Count, total - 1),
+            QuickSplit.Distribute => total / (slots.Count + 1),
+            _ => 0,
+        };
+        if (mode == QuickSplit.Distribute)
+        {
+            // Equal shares to every empty slot; the remainder stays in the source slot.
+            int share = total / (slots.Count + 1);
+            if (share < 1) return list;
+            foreach (var to in slots)
+                list.Add(Move(from, to, share));
+            return list;
+        }
+        if (move < 1) return list;
+        if (mode == QuickSplit.FillOnes)
+        {
+            for (int i = 0; i < move; i++) list.Add(Move(from, slots[i], 1));
+            return list;
+        }
+        list.Add(Move(from, slots[0], Math.Min(move, total - 1)));
+        return list;
+    }
+
+    static TransferStackCmd Move(Side from, Side to, int count) =>
+        new(from.Hero, from.Town, from.Slot, to.Hero, to.Town, to.Slot, count)
+        {
+            FromCaravan = from.Caravan, ToCaravan = to.Caravan, Split = true,
+        };
 }

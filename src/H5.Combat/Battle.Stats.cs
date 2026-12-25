@@ -103,6 +103,8 @@ public sealed partial class Battle
         // Hold Ground multiplies it by the matching HoldGround_* multiplier.
         if (u.Defending || u.HasEffect(H5.Combat.Fx.TakeRoots)) d += DefendPostureBonus(u, h, Math.Floor(d));
         if (u.Possessed) d *= 2;   // exe 008a22f0: Ghost Mode possession (+0xe4) doubles the sum so far
+        int honor = HonorLevel(u);
+        if (honor > 0) d += honor + 1;
         d += Fx(u, "SPELL_STONESKIN");
         d += RageBonus(u, "DEMON_RAGE_BONUS_DEFENCE");
         if (u.Has(Ab.PreparedPosition) && !u.HasMovedFromStart) d += Stats.Get("combat/Creatures/Fortress/PreparedPosition_DefenceBonus", 5);
@@ -207,6 +209,7 @@ public sealed partial class Battle
             mult *= 1 - Stats.Get("combat/HeroSkills/Ranger/FogVeil_InitiativePenalty", 0.1);
         // Staff of Vexings of the enemy hero: × (1 − 0.2 · staffs) (exe 008a4619..008a4647).
         if (eh.Present) mult *= 1 - 0.2f * eh.Artifacts.Count(a => a == "STAFF_OF_VEXINGS");
+        if (u.HonorSlowed) mult *= 0.85;
         double init = u.BaseInitiative * Math.Max(0.1, mult);
         init += Fx(u, H5.Combat.Fx.BattleRage) > 0 ? Stats.Get("combat/Creatures/Fortress/BattleRage_InitiativeBonus", 2) : 0;
         if (u.HasEffect(H5.Combat.Fx.RageOfForest)) init += Stats.Get("combat/Creatures/Sylvan/RageOfTheForestInitiativeInc", 5);
@@ -312,6 +315,8 @@ public sealed partial class Battle
         if (u.HasEffect(H5.Combat.Fx.BearRoar)) hp = BearRoarHealth((int)hp, Stats.Get("combat/Creatures/Fortress/BearRoar_HealthBonus", 0.1));   // exe 008a2130
         // vf 0x1a8 = 008a0f30: FILD vf 0x50, · chop(1.0 − penalty) (the stack's float, kept in [0, 0.99] by its writer
         // 008a8390), FADD 0.5 (00e0ab70), FISTP under OR AH,0xc, at least 1.
+        int honor = HonorLevel(u);
+        if (honor >= 2) hp = Math.Floor(hp * (honor == 2 ? 1.05 : 1.10) + 0.5);
         if (u.GetEffect(H5.Combat.Fx.ResurrectionPenalty) is { } rp)
             return Math.Max(1, (int)X87.Add(X87.Mul((int)hp, X87.Sub(1f, (float)rp.Value)), 0.5f));
         return Math.Max(1, (int)hp);
@@ -494,6 +499,7 @@ public sealed partial class Battle
         if (target.HasEffect(H5.Combat.Fx.RuneDragonform)) m *= 1 - Stats.Get("combat/Spells/Runic/DragonFormSpellPercent", 0.5);
         if (spell.Element == Elements.Fire && target.Has(Ab.FireProof50)) m *= 0.5;
         var th = HeroOf(target);
+        if (HonorLevel(target) > 0 && th.HasPerk(Honor.Spirit)) m *= 0.9;
         if (th.HasPerk(Sk.Protection)) m *= 0.85;                                                // p.112
         if (Specials.Pieces(th, Specials.Dwarven) >= 2) m *= 1 - Stats.Get("ArtifactsSetsEffectsConsts/Dwarven_2_Creature_MagicProofPercents", 40) / 100.0;
         if (th.HasPerk(Sk.SapMagic) && casterIsHero && spell.School == "MAGIC_SCHOOL_DESTRUCTIVE") m *= 0.8;   // exe 0097b009

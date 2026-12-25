@@ -461,6 +461,7 @@ public partial class CombatScreen : Control
         if (_build != null) { StepBuild(BuildBudgetMs); return; }
         // The cover goes a few frames after the last piece, once the renderer has drawn the whole scene.
         if (_cover != null && ++_coverFrames >= 3) { _cover.QueueFree(); _cover = null; }
+        Hud.UpdateHonor();
         AiThinking.Frame();
         _camera.Process(delta, GetViewport().GuiGetFocusOwner() is not LineEdit);
         _cine.Process(delta);
@@ -1248,6 +1249,9 @@ public partial class CombatScreen : Control
                 GatingArrived(av);
                 break;
 
+            case AbilityTriggered { Ability: Honor.Skill }:
+                Hud.Log.AddLine(Hud.HonorLogLine());
+                break;
             case AbilityTriggered { Ability: Battle.GatingFailed }:
                 break;
 
@@ -2933,6 +2937,7 @@ public partial class CombatScreen : Control
             case Key.Enter or Key.KpEnter or Key.Space when tactics: CmdEndTactics(); return true;
             case Key.A or Key.V when tactics: CmdAutoplace(); return true;   // input_autoplace_army
             case Key.Enter or Key.KpEnter or Key.Space or Key.D when !tactics: CmdDefend(); return true;
+            case Key.H when !tactics: CmdHonor(); return true;
             case Key.W when !tactics: CmdWait(); return true;
             case Key.A or Key.V when !tactics: CmdAutoCombat(); return true;
             case Key.R when !tactics: CmdSurrender(); return true;
@@ -3151,6 +3156,14 @@ public partial class CombatScreen : Control
     }
 
     // ---------------------------------------------------------------- HUD commands
+
+    internal bool HonorReady(int side) => !_playing && MySideToAct() == side && Session.Battle.CanActivateHonor(side);
+
+    internal void CmdHonor()
+    {
+        if (MySideToAct() is int side && HonorReady(side) && Hud.HonorAvailable)
+            Submit(new ActivateHonorCmd { Side = side });
+    }
 
     internal void CmdWait()
     {

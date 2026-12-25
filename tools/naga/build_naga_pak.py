@@ -10,6 +10,7 @@ Inputs (outside the repo, see the README in this folder):
 Output:
   mods/CrownOfTheDeep-Naga.pak
 """
+import honor
 import argparse, io, os, re, zipfile
 
 CREATURE_MAP = {
@@ -84,13 +85,7 @@ def naga_hero_class_xdb(stock_xdb):
     return stock_xdb
 
 
-NAGA_DEPTHS_HUNTER = 'HERO_SKILL_DEPTHS_HUNTER'
-NAGA_SKILL_TEXTS = {
-    1: ('Basic Depths Hunter', 'Unique Sanctuary skill. Allows a Sanctuary hero to choose 1 favored enemy in any Sanctuary town (selecting an initial creature will cover its upgrades as well). All Sanctuary troops will receive a 40% chance to inflict a critical hit upon that creature, giving double damage to it. Before choosing a creature as a favored enemy, the hero must kill two whole populations of those creatures.'),
-    2: ('Advanced Depths Hunter', 'Unique Sanctuary skill. Allows a Sanctuary hero to choose 2 favored enemies in any Sanctuary town (selecting an initial creature will cover its upgrades as well). All Sanctuary troops will receive a 40% chance to inflict a critical hit upon that creature, giving double damage to it. Before choosing a creature as a favored enemy, the hero must kill two whole populations of those creatures.'),
-    3: ('Expert Depths Hunter', 'Unique Sanctuary skill. Allows a Sanctuary hero to choose 3 favored enemies in any Sanctuary town (selecting an initial creature will cover its upgrades as well). All Sanctuary troops will receive a 40% chance to inflict a critical hit upon that creature, giving double damage to it. Before choosing a creature as a favored enemy, the hero must kill two whole populations of those creatures.'),
-    4: ('Ultimate Depths Hunter', 'Unique Sanctuary skill. Allows a Sanctuary hero to choose 4 favored enemies in any Sanctuary town (selecting an initial creature will cover its upgrades as well). All Sanctuary troops will receive a 40% chance to inflict a critical hit upon that creature, giving double damage to it. Before choosing a creature as a favored enemy, the hero must kill two whole populations of those creatures.'),
-}
+NAGA_DEPTHS_HUNTER = honor.SKILL
 
 
 def naga_skills_xdb(stock_xdb):
@@ -100,7 +95,8 @@ def naga_skills_xdb(stock_xdb):
     item = item.replace('<ID>HERO_SKILL_AVENGER</ID>', f'<ID>{NAGA_DEPTHS_HUNTER}</ID>', 1)
     item = item.replace('/Text/Game/Skills/Unique/Avenger/', '/Text/Game/Skills/Unique/DepthsHunter/')
     item = item.replace('<HeroClass>HERO_CLASS_RANGER</HeroClass>', '<HeroClass>HERO_CLASS_TIDEWARDEN</HeroClass>')
-    return stock_xdb.replace('</objects>', item + '\n\t</objects>')
+    item = honor.icon_refs(item, (None, *honor.RANKS))
+    return stock_xdb.replace('</objects>', item + '\n' + honor.perk_rows(stock_xdb, extract_item) + '\n\t</objects>')
 
 
 def repair_xdb(data):
@@ -429,12 +425,6 @@ def main():
         add('GameMechanics/RefTables/' + rel, b'\xff\xfe' + en.encode('utf-16-le'))
     add('GameMechanics/RefTables/Skills.xdb',
         naga_skills_xdb(zs_data.read('GameMechanics/RefTables/Skills.xdb').decode('utf-8')).encode('utf-8'))
-    for i, (name, desc) in NAGA_SKILL_TEXTS.items():
-        add(f'Text/Game/Skills/Unique/DepthsHunter/{i}/Name.txt', b'\xff\xfe' + name.encode('utf-16-le'))
-        add(f'Text/Game/Skills/Unique/DepthsHunter/{i}/Description.txt', b'\xff\xfe' + desc.encode('utf-16-le'))
-    add('Text/Game/Skills/Unique/DepthsHunter/Common/Description.txt',
-        b'\xff\xfe' + 'Unique Sanctuary skill: chosen favored enemies take double damage from Sanctuary troops.'.encode('utf-16-le'))
-
     # ---- 5. UI: town build definition, town hall icons, race icon/texts
     raw = zmod.read('UI/TownBuildNew/Towns/preserve.(TownBuildDefinition).xdb')
     add('UI/TownBuildNew/Towns/naga.(TownBuildDefinition).xdb', raw)
@@ -598,11 +588,10 @@ def main():
     # Sanctuary-flavoured class/specialization labels instead of the Preserve ones the mod inherited.
     add('Text/Game/Heroes/Specializations/Naga/Elven_Volley/Name.txt', b'\xff\xfe' + 'Volley of the Depths'.encode('utf-16-le'))
     add('Text/Game/Heroes/Specializations/Naga/Talented_Warrior/Name.txt', b'\xff\xfe' + 'Battle-Hardened'.encode('utf-16-le'))
-    add('UI/FavoredEnemy/NagaCaption.txt', b'Altar of the Depths')
-    add('UI/FavoredEnemy/NagaDesc.txt', b'The Altar of the Depths lets a Sanctuary hero choose a favored enemy. But first the hero has to defeat two full populations of those creatures.')
-    add('UI/FavoredEnemy/NagaChooseEnemy.txt', b'Choose your favored enemy')
-    add('Text/Game/TownBuildings/Naga/Special_0/Description.txt', b'Supports the Depths Hunter ability. Allows selecting favored enemies.')
-    add('Text/Game/TownBuildings/Naga/Special_1/Description.txt', b'<color_default>An upgrade of the Altar of the Depths.<br>\r\n\r\n<color_bright>Supports the Depths Hunter ability and lets a Sanctuary hero choose more favored enemies.')
+    for path, data in honor.icon_files():
+        add(path, data)
+    for path, text in honor.texts().items():
+        add(path, text.encode('utf-8'))
 
     # A few Sanctuary hero folders ship a truncated 32x32 Duncan-DunkanMetall_DS instead of the stock 256x256 metal
     # atlas (sword, shield, armour plates). Use the stock texture for those, as the model expects.

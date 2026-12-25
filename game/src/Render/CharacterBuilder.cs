@@ -224,6 +224,14 @@ public static class CharacterBuilder
     static Template BuildTemplate(string modelPath, string? setPath)
     {
         var asset = new ModelLoader(Game.Instance.Xdb).Load(modelPath);
+        // Crown of the Deep: the Sanctuary heroes reuse the stock Duncan mount/rider model, whose own
+        // Sword_mesh1_meshShape is still in its geometry, and the mod glues its Naga sword to the Sword_joint
+        // bone as well — that put two swords in the hero's hand (Eiji and the other Naga heroes). Keep the
+        // bone-glued Naga sword and drop the stock base sword for the Sanktuarium characters.
+        bool sanktuarium = modelPath.Contains("Sanktuarium/", StringComparison.OrdinalIgnoreCase)
+            || (setPath?.Contains("Sanktuarium/", StringComparison.OrdinalIgnoreCase) ?? false);
+        if (sanktuarium && asset.Mesh.Parts.Any(p => p.Name.StartsWith("Sword_mesh1_meshShape", StringComparison.OrdinalIgnoreCase)))
+            asset.Mesh.Parts.RemoveAll(p => p.Name.StartsWith("Sword_mesh1_meshShape", StringComparison.OrdinalIgnoreCase));
         SkeletonData? skeleton;
         using (Dev.LoadTrace.Time("ch skeleton")) skeleton = Anims.LoadSkeletonForModel(modelPath);
         Dictionary<string, LoadedAnimation> animations;

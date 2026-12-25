@@ -40,6 +40,7 @@ public sealed class GreedyBattleAI : IBattleAI
         var la = b.GetLegalActions();
         if (la == null || b.SideToAct != side) return new WaitCmd(Actor.Hero(side)) { Side = side };
 
+        if (b.CanActivateHonor(side)) return new ActivateHonorCmd { Side = side };
         var candidates = Candidates(b, la, side).Take(MaxCandidates).ToList();
         double baseline = Evaluate(b, side);
         BattleCommand? best = null;

@@ -77,6 +77,16 @@ public partial class AdventureScreen
             if (_modal > 0) return false;
             var actions = KeyBindings.Actions(AdvSection, k);
             if (actions.Count == 0) actions = KeyBindings.Actions(KeyBindings.Global, k);
+            // WASD pans the adventure camera, so the stock map shortcuts A / S (hero screen: Army / Skills) moved
+            // to the free R / F keys next to WASD. Inside the hero screen A / S still work as before.
+            Key physical = k.PhysicalKeycode != Key.None ? k.PhysicalKeycode : k.Keycode;
+            if (!k.CtrlPressed && !k.ShiftPressed && !k.AltPressed)
+            {
+                if (physical is Key.A or Key.S || k.Keycode is Key.A or Key.S)
+                    actions.RemoveAll(a => a is "hero_attributes" or "hero_skills");
+                if (physical == Key.R && !actions.Contains("hero_attributes")) actions.Add("hero_attributes");
+                if (physical == Key.F && !actions.Contains("hero_skills")) actions.Add("hero_skills");
+            }
             // One key event reaches the screen's observers in the order they were added (0059e770 walks the table
             // filled by 0059a210) and stops at the first whose handler returns 1: flip_floor (added at 0059a3a2,
             // 00597c10 always returns 1) comes before adv_show_town (0059ae70), so a key bound to both only flips.

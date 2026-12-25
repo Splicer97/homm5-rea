@@ -16,6 +16,7 @@ namespace H5.Combat;
 [JsonDerivedType(typeof(MoveCmd), "move")]
 [JsonDerivedType(typeof(AttackCmd), "attack")]
 [JsonDerivedType(typeof(ShootCmd), "shoot")]
+[JsonDerivedType(typeof(ActivateHonorCmd), "honor")]
 [JsonDerivedType(typeof(WaitCmd), "wait")]
 [JsonDerivedType(typeof(DefendCmd), "defend")]
 [JsonDerivedType(typeof(CastSpellCmd), "cast")]
@@ -53,6 +54,7 @@ public sealed record MoveCmd(int UnitId, Cell To) : BattleCommand;
 /// <summary>Melee attack; From is where the attacker stands to strike (null = attack from current position).</summary>
 public sealed record AttackCmd(int UnitId, int TargetId, Cell? From = null) : BattleCommand;
 public sealed record ShootCmd(int UnitId, int TargetId) : BattleCommand;
+public sealed record ActivateHonorCmd : BattleCommand;
 public sealed record WaitCmd(int ActorId) : BattleCommand;
 public sealed record DefendCmd(int ActorId) : BattleCommand;
 /// <summary>Spell cast by the active hero (ActorId = Actor.Hero(side)) or an active caster creature.</summary>

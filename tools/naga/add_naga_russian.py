@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Translate the Naga faction texts (English, from the mod) into Russian and add them to the embedded
 Russian localisation overlay src/H5.Core/Localization/ru.pak. Uses the public translate.googleapis.com endpoint."""
+import honor
 import io, json, os, sys, time, urllib.parse, urllib.request, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -41,7 +42,9 @@ def main():
     if os.path.exists(cache_path):
         cache = json.load(open(cache_path, encoding='utf-8'))
     out = {}
+    custom = honor.texts(ru=True)
     for i, n in enumerate(keys):
+        if n in custom: continue
         src = dec(zn.read(n))
         ck = n
         if ck not in cache or cache[ck][0] != src:
@@ -69,21 +72,11 @@ def main():
         'GameMechanics/RefTables/HeroClass/HeroClassWavesinger.txt': 'Песнопевец волн',
         'Text/Game/Heroes/Specializations/Naga/Elven_Volley/Name.txt': 'Залп глубин',
         'Text/Game/Heroes/Specializations/Naga/Talented_Warrior/Name.txt': 'Закалённый в боях',
-        'Text/Game/Skills/Unique/DepthsHunter/1/Name.txt': 'Охотник глубин (новичок)',
-        'Text/Game/Skills/Unique/DepthsHunter/1/Description.txt': 'Уникальный навык Святилища. Позволяет герою Святилища выбрать одного заклятого врага в любом городе Святилища (выбор базового существа распространяется и на его улучшения). Все войска Святилища получат 40%-ный шанс нанести этому существу критический удар с двойным уроном. Чтобы сделать существо заклятым врагом, герою нужно убить две недельные популяции таких существ.',
-        'Text/Game/Skills/Unique/DepthsHunter/2/Name.txt': 'Обученный охотник глубин',
-        'Text/Game/Skills/Unique/DepthsHunter/2/Description.txt': 'Уникальный навык Святилища. Позволяет герою Святилища выбрать двух заклятых врагов в любом городе Святилища (выбор базового существа распространяется и на его улучшения). Все войска Святилища получат 40%-ный шанс нанести этому существу критический удар с двойным уроном. Чтобы сделать существо заклятым врагом, герою нужно убить две недельные популяции таких существ.',
-        'Text/Game/Skills/Unique/DepthsHunter/3/Name.txt': 'Искусный охотник глубин',
-        'Text/Game/Skills/Unique/DepthsHunter/3/Description.txt': 'Уникальный навык Святилища. Позволяет герою Святилища выбрать трёх заклятых врагов в любом городе Святилища (выбор базового существа распространяется и на его улучшения). Все войска Святилища получат 40%-ный шанс нанести этому существу критический удар с двойным уроном. Чтобы сделать существо заклятым врагом, герою нужно убить две недельные популяции таких существ.',
-        'Text/Game/Skills/Unique/DepthsHunter/4/Name.txt': 'Безжалостный охотник глубин',
-        'Text/Game/Skills/Unique/DepthsHunter/4/Description.txt': 'Уникальный навык Святилища. Позволяет герою Святилища выбрать четырёх заклятых врагов в любом городе Святилища (выбор базового существа распространяется и на его улучшения). Все войска Святилища получат 40%-ный шанс нанести этому существу критический удар с двойным уроном. Чтобы сделать существо заклятым врагом, герою нужно убить две недельные популяции таких существ.',
-        'Text/Game/Skills/Unique/DepthsHunter/Common/Description.txt': 'Уникальный навык Святилища: выбранные заклятые враги получают двойной урон от войск Святилища.',
-        'UI/FavoredEnemy/NagaCaption.txt': 'Алтарь глубин',
-        'UI/FavoredEnemy/NagaDesc.txt': 'Алтарь глубин позволяет герою Святилища выбрать заклятого врага. Но сначала герою нужно победить две полные популяции этих существ.',
-        'UI/FavoredEnemy/NagaChooseEnemy.txt': 'Выбрать своего заклятого врага',
-        'Text/Game/TownBuildings/Naga/Special_0/Description.txt': 'Поддерживает способность «Охотник глубин». Позволяет выбирать заклятых врагов.',
-        'Text/Game/TownBuildings/Naga/Special_1/Description.txt': '<color_default>Улучшение Алтаря глубин.<br>\r\n\r\n<color_bright>Поддерживает способность «Охотник глубин» и позволяет герою Святилища выбирать больше заклятых врагов.',
+        **honor.texts(ru=True),
     }
+    for key in list(entries):
+        if key.startswith('UI/FavoredEnemy/Naga'):
+            del entries[key]
     for n, ru in manual.items(): entries[n] = ru.encode('utf-8')
     with zipfile.ZipFile(RU_PAK, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name in sorted(entries):

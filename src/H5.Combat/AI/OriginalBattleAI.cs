@@ -104,6 +104,8 @@ public sealed partial class OriginalBattleAI : ISteppedBattleAI
         var la = b.GetLegalActions();
         if (la == null || b.SideToAct != side) { yield return new WaitCmd(Actor.Hero(side)) { Side = side }; yield break; }
 
+        if (b.CanActivateHonor(side)) { yield return new ActivateHonorCmd { Side = side }; yield break; }
+
         // FUN_00c97930 runs the flee decision (FUN_00c972d0) before every think; the flag becomes a retreat (0054b650).
         // A unit that plays itself (unit vf 0xd8: a war machine without its perk, a siege tower) never reaches the army's
         // CCombatAI: the combat's turn loop (00af5930 → 00af2c60) runs FUN_00bbcb40's think for it, without the flee decision,

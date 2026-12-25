@@ -380,16 +380,7 @@ public partial class HeroScreen : Control
             // The "Experience:" caption sits directly above the experience bar in the original layout. Its authored
             // placement (HighEnd y=36) put it below the bar and over the next header; anchor it relative to the
             // bar's own LowEnd placement so a screen relayout keeps it there.
-            if (Find(panel, "HeroInfo/Description") is { } desc)
-            {
-                int x = (int)Math.Round(desc.Position.X);
-                int y = (int)Math.Round(bar.Position.Y - desc.Size.Y - 1);
-                desc.Window.Placement = desc.Window.Placement.MergedWith(new H5.Core.Ui.UiPlacement
-                {
-                    Position = (new H5.Core.Ui.Int2(x, y), true), VerAlign = (H5.Core.Ui.UiAlign.LowEnd, true),
-                });
-                desc.Position = new Vector2(x, y);
-            }
+            PlaceExperienceCaption(bar, Find(panel, "HeroInfo/Description"));
         }
 
         // 006c3220 → 006be820 over the record 00666b50 copies from the hero's tooltip info (00b584f0 / 00b582c0): the values
@@ -519,6 +510,22 @@ public partial class HeroScreen : Control
     /// it (drawn under it, the icon was hidden).
     /// </summary>
     static Control SlotPicture(UiNode slot) => slot.FindChild("Pic", false, false) as Control ?? slot;
+
+    /// <summary>
+    /// Places the "Experience:" caption directly above the experience bar (the shared HeroInfo layout also used by
+    /// the tavern hire page): its authored HighEnd y=36 puts it below the bar and over the following header.
+    /// </summary>
+    internal static void PlaceExperienceCaption(UiNode bar, UiNode? desc)
+    {
+        if (desc == null) return;
+        int x = (int)Math.Round(desc.Position.X);
+        int y = (int)Math.Round(bar.Position.Y - desc.Size.Y - 1);
+        desc.Window.Placement = desc.Window.Placement.MergedWith(new H5.Core.Ui.UiPlacement
+        {
+            Position = (new H5.Core.Ui.Int2(x, y), true), VerAlign = (H5.Core.Ui.UiAlign.LowEnd, true),
+        });
+        desc.Position = new Vector2(x, y);
+    }
 
     /// <summary>WindowProgressBar: its Forward texture (BackgroundSimpleScallingTexture) cropped to the fraction.</summary>
     internal static void SetProgress(UiNode bar, float fraction)

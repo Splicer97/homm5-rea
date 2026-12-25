@@ -65,6 +65,7 @@ public sealed partial class Battle
             MoveCmd c => DoMove(c),
             AttackCmd c => DoAttack(c),
             ShootCmd c => DoShoot(c),
+            ActivateHonorCmd c => DoHonor(c),
             WaitCmd c => DoWait(c),
             DefendCmd c => DoDefend(c),
             CastSpellCmd c => DoCast(c),
@@ -325,6 +326,7 @@ public sealed partial class Battle
             S.TurnArmy = Actor.IsHero(actor) ? Actor.HeroSide(actor) : S.Unit(actor)!.Side;   // exe CCombat +0x170 (FUN_00af5930)
             S.TurnCounter++;
             Emit(new TurnStarted(actor, S.Time));
+            if (!Actor.IsHero(actor)) S.Unit(actor)!.HonorSlowed = false;
             if (BeginTurn(actor)) return;      // needs a command
             if (S.Phase == BattlePhase.Finished) return;
         }

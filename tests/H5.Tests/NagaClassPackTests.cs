@@ -45,7 +45,7 @@ public class NagaClassPackTests
         Assert.Contains("HERO_CLASS_TIDEWARDEN", classes);
         Assert.Contains("HERO_CLASS_WAVESINGER", classes);
         Assert.DoesNotContain("HERO_CLASS_RANGER", classes);
-        // The heroes' primary skill is the Sanctuary Depths Hunter, not the Sylvan Avenger.
+        // The heroes' primary skill is the Sanctuary Honor, not the Sylvan Avenger.
         foreach (var e in heroEntries)
         {
             using var s = e.Open();
@@ -55,7 +55,7 @@ public class NagaClassPackTests
     }
 
     [Fact]
-    public void NagaPackDefinesDepthsHunterSkillAndKeepsSylvanAvenger()
+    public void NagaPackDefinesHonorSkillAndKeepsSylvanAvenger()
     {
         using var pak = NagaPak();
         var entry = pak.GetEntry("GameMechanics/RefTables/Skills.xdb");
@@ -71,8 +71,31 @@ public class NagaClassPackTests
         var names = obj.Element("NameFileRef")!.Elements("Item").Select(i => i.Attribute("href")!.Value).ToList();
         Assert.Equal(4, names.Count);
         Assert.All(names, n => Assert.Contains("/Unique/DepthsHunter/", n));
+        var perks = items.Where(i => i.Element("obj")?.Element("BasicSkillID")?.Value == "HERO_SKILL_DEPTHS_HUNTER").ToList();
+        Assert.Equal(4, perks.Count);
+        var seen = new HashSet<string>();
+        foreach (var row in perks.Append(depths))
+        {
+            var refs = row.Element("obj")!.Element("Texture")!.Elements("Item").ToList();
+            Assert.Equal(row == depths ? 5 : 2, refs.Count);
+            if (row == depths) Assert.Null(refs[0].Attribute("href"));
+            foreach (var texture in refs.Skip(row == depths ? 1 : 0))
+            {
+                var path = texture.Attribute("href")!.Value.Split('#')[0].TrimStart('/');
+                Assert.StartsWith("Textures/HeroScreen/Naga/Honor/", path);
+                Assert.True(seen.Add(path));
+                using var xml = pak.GetEntry(path)!.Open();
+                var dds = XDocument.Load(xml).Root!.Element("DestName")!.Attribute("href")!.Value;
+                var image = pak.GetEntry("Textures/HeroScreen/Naga/Honor/" + dds);
+                Assert.NotNull(image);
+                Assert.Equal(128 + 64 * 64 * 4, image.Length);
+            }
+        }
+        Assert.Equal(12, seen.Count);
+        Assert.Null(pak.GetEntry("UI/FavoredEnemy/NagaDesc.txt"));
         // The original Sylvan skill stays untouched for Preserve.
-        Assert.Contains(items, i => i.Element("ID")?.Value == "HERO_SKILL_AVENGER");
+        var sylvan = items.Single(i => i.Element("ID")?.Value == "HERO_SKILL_AVENGER");
+        Assert.Contains("Skills/Avenger_1.xdb", sylvan.Element("obj")!.Element("Texture")!.ToString());
     }
 
     [Fact]
@@ -97,7 +120,7 @@ public class NagaClassPackTests
             var obj = item.Element("obj")!;
             var skills = obj.Element("SkillsProbs")!.Elements("Item")
                 .Select(i => i.Element("SkillID")!.Value).ToList();
-            // The Naga racial skill (Depths Hunter, Sanctuary's own favoured-enemy skill) is in both class pools;
+            // The Naga racial skill (Honor, Sanctuary's own favoured-enemy skill) is in both class pools;
             // the Sylvan Avenger skill is not one of their class skills.
             Assert.Contains("HERO_SKILL_DEPTHS_HUNTER", skills);
             Assert.DoesNotContain("HERO_SKILL_AVENGER", skills);

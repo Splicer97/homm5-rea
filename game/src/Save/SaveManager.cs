@@ -67,8 +67,11 @@ public static class SaveManager
         }
     }
 
-    /// <summary>Saves the game under <paramref name="name"/> (overwriting a save of that name). Returns an error or null.</summary>
-    public static string? Save(AdventureScreen screen, string name, byte[]? thumbnail, bool beforeCombat = false)
+    /// <summary>
+    /// Saves the game under <paramref name="name"/> (overwriting a save of that name). Returns an error or null.
+    /// <paramref name="notify"/> shows the "Save completed" box only for player-requested saves, not automatic ones.
+    /// </summary>
+    public static string? Save(AdventureScreen screen, string name, byte[]? thumbnail, bool beforeCombat = false, bool notify = true)
     {
         if (CannotSave(screen, beforeCombat) is { } reason) return reason;
         var session = screen.Session;
@@ -116,7 +119,7 @@ public static class SaveManager
             });
             var file = SaveSlots.Write(Storage, save);
             GD.Print($"[H5] saved \"{name}\" to {file} (day {session.S.Day})");
-            ShowSaveComplete(screen);
+            if (notify) ShowSaveComplete(screen);
             return null;
         }
         catch (Exception e)
@@ -143,7 +146,7 @@ public static class SaveManager
         // with the autosave flag); it arrives as a "saved" notice with "auto" (AdventureNetSession.RunAutosave).
         if (screen.Session.IsRemote) return;
         if (CannotSave(screen) != null) return;
-        Save(screen, RotatingName(Storage, Text("UI/Common/autosavename.txt", "Autosave <value=id>")), CaptureThumbnail(screen.GetViewport()));
+        Save(screen, RotatingName(Storage, Text("UI/Common/autosavename.txt", "Autosave <value=id>")), CaptureThumbnail(screen.GetViewport()), notify: false);
     }
 
     /// <summary>
@@ -156,7 +159,7 @@ public static class SaveManager
         var s = screen.Session;
         if (s.IsRemote || s.S.Battle is not { } pb || !OptionsStore.GetBool("save_before_combat")) return;
         if (AdvNet.HotSeatBattles.HumanSides(s.S, pb).Length != 1) return;
-        Save(screen, RotatingName(Storage, Text("UI/Common/save_before_combat.txt", "Before Combat <value=id>")), CaptureThumbnail(screen.GetViewport()), beforeCombat: true);
+        Save(screen, RotatingName(Storage, Text("UI/Common/save_before_combat.txt", "Before Combat <value=id>")), CaptureThumbnail(screen.GetViewport()), beforeCombat: true, notify: false);
     }
 
     /// <summary>
@@ -182,7 +185,7 @@ public static class SaveManager
         if (!GodotObject.IsInstanceValid(screen)) return;
         if (n["ordered"] != null)
             ShowNotice(screen, Text("Text/Interface/FadedText/SaveGameOrdered.(Text).txt", "Save was ordered and will be done when every player will end the turn."), 4000);
-        else if (n["saved"] != null)
+        else if (n["saved"] != null && n["auto"] == null)
             ShowNotice(screen, Text("UI/ID_SAVE_COMPLETE.txt", "Save completed"), null);
         else if ((string?)n["error"] is { } error)
             screen.Message(Text("UI/SaveLoad/SaveErrorTitle.txt", "Cannot create a save"), error);
@@ -202,7 +205,16 @@ public static class SaveManager
         box.AnchorRight = 0;
         box.AnchorBottom = 0;
         box.Size = size;
-        box.Find("text")?.SetValue("text", text);
+        // Center the message vertically in the wait box: the stock Text window sits near the top (y=27 of 113),
+        // which left "Save completed" visibly above the middle.
+        if (box.Find("text") is { } textNode)
+        {
+            textNode.SetValue("text", text);
+            textNode.Window.Placement = textNode.Window.Placement.MergedWith(new H5.Core.Ui.UiPlacement
+            {
+                Position = (new H5.Core.Ui.Int2(20, 0), true), VerAlign = (H5.Core.Ui.UiAlign.Center, true),
+            });
+        }
         box.SetVisible("cancel", false);
         label.AddChild(box);
         void Center() => box.Position = ((label.Size - size * box.UiScale) * 0.5f).Floor(); // the box is drawn at the interface scale

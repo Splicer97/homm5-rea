@@ -62,6 +62,11 @@ public partial class InputTestDriver : Node
         switch (op)
         {
             case "click": Mouse(Pos(arg), MouseButton.Left, dbl: false); break;
+            // `clickmod:ctrl+shift@ui:Page/Window`: a left click carrying keyboard modifiers (army quick split).
+            case "clickmod":
+                var cm = arg.Split('@', 2);
+                Mouse(Pos(cm.Length > 1 ? cm[1] : ""), MouseButton.Left, dbl: false, cm[0]);
+                break;
             case "dbl":
                 Mouse(Pos(arg), MouseButton.Left, dbl: false);
                 Mouse(Pos(arg), MouseButton.Left, dbl: true);
@@ -192,12 +197,14 @@ public partial class InputTestDriver : Node
         }
     }
 
-    void Mouse(Vector2 pos, MouseButton button, bool dbl)
+    void Mouse(Vector2 pos, MouseButton button, bool dbl, string mods = "")
     {
-        var motion = new InputEventMouseMotion { Position = pos, GlobalPosition = pos };
+        string[] mp = mods.Split('+', StringSplitOptions.RemoveEmptyEntries);
+        bool ctrl = mp.Contains("ctrl"), shift = mp.Contains("shift"), alt = mp.Contains("alt");
+        var motion = new InputEventMouseMotion { Position = pos, GlobalPosition = pos, CtrlPressed = ctrl, ShiftPressed = shift, AltPressed = alt };
         Godot.Input.ParseInputEvent(motion);
-        Godot.Input.ParseInputEvent(new InputEventMouseButton { Position = pos, GlobalPosition = pos, ButtonIndex = button, Pressed = true, DoubleClick = dbl, ButtonMask = button == MouseButton.Left ? MouseButtonMask.Left : MouseButtonMask.Right });
-        Godot.Input.ParseInputEvent(new InputEventMouseButton { Position = pos, GlobalPosition = pos, ButtonIndex = button, Pressed = false });
+        Godot.Input.ParseInputEvent(new InputEventMouseButton { Position = pos, GlobalPosition = pos, ButtonIndex = button, Pressed = true, DoubleClick = dbl, ButtonMask = button == MouseButton.Left ? MouseButtonMask.Left : MouseButtonMask.Right, CtrlPressed = ctrl, ShiftPressed = shift, AltPressed = alt });
+        Godot.Input.ParseInputEvent(new InputEventMouseButton { Position = pos, GlobalPosition = pos, ButtonIndex = button, Pressed = false, CtrlPressed = ctrl, ShiftPressed = shift, AltPressed = alt });
     }
 
     void Key(string arg)
@@ -211,7 +218,10 @@ public partial class InputTestDriver : Node
                 case "ctrl": ev.CtrlPressed = true; break;
                 case "shift": ev.ShiftPressed = true; break;
                 case "alt": ev.AltPressed = true; break;
-                default: ev.Keycode = OS.FindKeycodeFromString(p.Length == 1 ? p.ToUpperInvariant() : char.ToUpperInvariant(p[0]) + p[1..]); break;
+                default:
+                    var code = OS.FindKeycodeFromString(p.Length == 1 ? p.ToUpperInvariant() : char.ToUpperInvariant(p[0]) + p[1..]);
+                    ev.Keycode = code; ev.PhysicalKeycode = code;
+                    break;
             }
         }
         // A lone character also types (edit lines read the event's Unicode).

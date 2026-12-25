@@ -434,10 +434,12 @@ public sealed partial class Adventure
         foreach (var (side, h) in new[] { (0, (HeroState?)att), (1, defHero) })
             if (h != null && h.Owner >= 0)
             {
+                var hero = state.Heroes[side];
+                hero.HonorPoints = Math.Min(Honor.Capacity(hero), hero.HonorPoints + h.NextBattleHonor);
                 state.Heroes[side].ElementalAltars = PrimalChaosAltars(h.Owner);
                 // Player record +0x18 / +0x24 (recount 004fcc70: += ability 5 / 0xb), read through the hero's player.
                 state.Heroes[side].InfernalLooms = TownsOf(h.Owner).Count(t => t.Type == Towns.Inferno && t.Level("TB_SPECIAL_1") > 0);
-                state.Heroes[side].AvengerBrotherhoods = TownsOf(h.Owner).Count(t => (t.Type is Towns.Sylvan or Towns.Naga) && t.Level("TB_SPECIAL_0") >= 2);
+                state.Heroes[side].AvengerBrotherhoods = TownsOf(h.Owner).Count(t => t.Type == Towns.Sylvan && t.Level("TB_SPECIAL_0") >= 2);
             }
         // What the combat AI's flee decision (00c972d0) reads from the adventure hero and its player.
         foreach (var (side, h) in new[] { (0, (HeroState?)att), (1, defHero) })
@@ -616,6 +618,7 @@ public sealed partial class Adventure
 
     static void ClearBattleBonuses(HeroState h)
     {
+        h.NextBattleHonor = 0;
         h.VisitedSinceBattle.Clear();
         h.NextBattleMorale = h.NextBattleLuck = 0;
         h.NextBattleAttack = h.NextBattleDefence = h.NextBattleHitPoints = h.NextBattleInitiative = h.NextBattleSpeed = 0;
@@ -644,7 +647,7 @@ public sealed partial class Adventure
             Wands = WandEntries(h).Select(w => new SpellCharge { Spell = w.Spell!, Charges = w.Charges }).ToList(),
             Book = BookEntries(h),
             Ballista = h.Ballista, FirstAidTent = h.FirstAidTent, AmmoCart = h.AmmoCart, Mana = h.Mana,
-            FavoriteEnemies = h.FavoriteEnemies.Where(e => e.Length > 0).ToList(),
+            FavoriteEnemies = h.Town == Towns.Naga ? new() : h.FavoriteEnemies.Where(e => e.Length > 0).ToList(),
             // Morale and luck ([0], [1]) are added to the combat heroes by CreatePendingBattle.
             BattleBonus = new[] { 0, 0, h.NextBattleAttack, h.NextBattleDefence, h.NextBattleHitPoints, h.NextBattleInitiative, h.NextBattleSpeed },
         };

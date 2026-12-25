@@ -251,7 +251,8 @@ public static class BattleSetup
         h.Book = hi.Book?.Select(e => new BookEntry { Spell = e.Spell, Artifact = e.Artifact, Sources = e.Sources.ToList() }).ToList();
         h.Artifacts = hi.Artifacts.ToList();
         SkillAuditH.ApplyPendantOfMastery(h);
-        h.FavoriteEnemies = hi.FavoriteEnemies.ToList();
+        if (h.Town != Towns.Naga) h.FavoriteEnemies = hi.FavoriteEnemies.ToList();
+        if (Honor.Capacity(h) > 0 && h.HasPerk(Honor.Empire)) h.HonorPoints = 50;
         foreach (var aid in hi.Artifacts)
             if (db.Artifacts.TryGetValue(aid, out var a))
             {

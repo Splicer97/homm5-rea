@@ -131,6 +131,7 @@ public sealed partial class Battle
             }
         }
         S.Time += dtE;
+        ExpireHonor();
         foreach (var u in S.Units)
             if (!ticked.Contains(u.Id)) TickEffects(u, dtE);
         foreach (var f in S.Fields)

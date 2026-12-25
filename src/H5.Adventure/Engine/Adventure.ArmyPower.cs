@@ -188,6 +188,7 @@ public sealed partial class Adventure
         hc.Add(g.S.MoonWeek); hc.Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(st));
         hc.Add(h.DefId); hc.Add(h.Level); hc.Add(h.InTown);
         hc.Add(h.InTown != -1 && g.S.Town(h.InTown) is { } t ? t.Level("TB_TAVERN") : 0);
+        if (h.NextBattleHonor != 0) hc.Add(h.NextBattleHonor);
         hc.Add(h.NextBattleAttack); hc.Add(h.NextBattleDefence); hc.Add(h.NextBattleHitPoints);
         hc.Add(h.NextBattleInitiative); hc.Add(h.NextBattleSpeed);
         hc.Add(h.Attack); hc.Add(h.Defence); hc.Add(h.SpellPower); hc.Add(h.Knowledge);

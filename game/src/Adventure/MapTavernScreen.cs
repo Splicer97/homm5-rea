@@ -271,6 +271,17 @@ public static class TavernHeroView
         ui.Find("HeroInfo/Name")?.SetValue("HeroName", def.Name);
         ui.Find("HeroInfo/Name")?.SetValue("HeroClass", H5Reborn.Hero.HeroScreen.ClassName(def.Class));
         ui.Find("HeroInfo/Name")?.SetValue("HeroLevel", "1");
+        // The tavern offer is a fresh level-1 hero (0 experience): fill the shared HeroInfo bar and put its
+        // "Experience:" caption above the bar, as the hero screen does.
+        long nextExp = db.Experience.For(2);
+        if (ui.Find("HeroInfo/Experience") is { } expBar)
+        {
+            H5Reborn.Hero.HeroScreen.SetProgress(expBar, 0f);
+            var tip = expBar.Window.TooltipPath is { } tp ? UiResources.Instance.Text(tp) : null;
+            expBar.TooltipText = string.IsNullOrEmpty(tip) ? $"0/{nextExp}"
+                : UiResources.StripMarkup(tip.Replace("<value=current>", "0").Replace("<value=next>", nextExp.ToString()));
+            H5Reborn.Hero.HeroScreen.PlaceExperienceCaption(expBar, ui.Find("HeroInfo/Description"));
+        }
         foreach (var (key, value) in new[] { ("Attack", def.Attack), ("Defence", def.Defence), ("SpellPower", def.SpellPower), ("Knowledge", def.Knowledge) })
             ui.Find($"HeroAttributes/{key}")?.SetValue("Attribute", value.ToString());
         ui.Find("HeroAttributes/Morale")?.SetValue("Attribute", "0");

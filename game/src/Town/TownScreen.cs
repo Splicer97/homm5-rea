@@ -187,11 +187,7 @@ public partial class TownScreen : Control
         // click_pointer (00613130) does nothing; dblclick_pointer (00619a30) over either portrait (+0x2a0 / +0x2a4)
         // opens the hero screen (00619320).
         foreach (var path in new[] { "ListBase/List_0/HeroContainer/Hero", "ListBase/List_0/TownContainer/Town" })
-            if (_hud.Find(path) is { } portrait)
-            {
-                portrait.MouseFilter = MouseFilterEnum.Stop;
-                portrait.GuiInput += e => { if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, DoubleClick: true }) OpenTownHeroes(); };
-            }
+            if (_hud.Find(path) is { } portrait) HookHeroPortrait(portrait);
         // The dndicon template is only used by the original drag code.
         _hud.SetVisible("dndicon", false);
 
@@ -412,7 +408,7 @@ public partial class TownScreen : Control
 
     /// <summary>
     /// EnterSpecial (00614e60, jump table 006151c8 on the town type 3..11): building and required skill — Haven
-    /// TB_SPECIAL_1 / Training (0xd), Preserve and Naga TB_SPECIAL_0 / Avenger (0x10), Academy TB_SPECIAL_2 / Artificer (0x11,
+    /// TB_SPECIAL_1 / Training (0xd), Preserve TB_SPECIAL_0 / Avenger (0x10), Academy TB_SPECIAL_2 / Artificer (0x11,
     /// the visiting hero only), Dungeon TB_SPECIAL_3, Necropolis TB_SPECIAL_2, Inferno and Stronghold TB_SPECIAL_5,
     /// Fortress town vf 0x4c(0x20) (ability 0x20's building, TB_SPECIAL_1). The tooltip's special value is the
     /// building's name (00cd3fc0(1)); 00614440 enables it when built; then, with a skill, the visiting hero (vf 0x18(0))
@@ -428,7 +424,6 @@ public partial class TownScreen : Control
         {
             "TOWN_HEAVEN" => ("TB_SPECIAL_1", "HERO_SKILL_TRAINING", true),
             "TOWN_PRESERVE" => ("TB_SPECIAL_0", "HERO_SKILL_AVENGER", true),
-            "TOWN_NAGA" => ("TB_SPECIAL_0", "HERO_SKILL_DEPTHS_HUNTER", true),
             "TOWN_ACADEMY" => ("TB_SPECIAL_2", "HERO_SKILL_ARTIFICIER", false),
             "TOWN_DUNGEON" => ("TB_SPECIAL_3", null, true),
             "TOWN_NECROMANCY" => ("TB_SPECIAL_2", null, true),
@@ -436,6 +431,7 @@ public partial class TownScreen : Control
             "TOWN_FORTRESS" => ("TB_SPECIAL_1", null, true),
             _ => ("", null, false),
         };
+        if (Town.Type == "TOWN_NAGA" && _hud.Find("EnterSpecial") is { } passive) passive.Visible = false;
         if (spec.Building.Length == 0 || _hud.Find("EnterSpecial") is not { } button) return;
         var name = Session.Db.Building(Town.Type, spec.Building, 1)?.Name ?? "";
         var tip = (UiResources.Instance.Text(button.Window.TooltipPath) ?? "").Replace("<value=special>", name, StringComparison.OrdinalIgnoreCase);
@@ -555,7 +551,7 @@ public partial class TownScreen : Control
     Control? SpecialScreen(string townType) => townType switch
     {
         "TOWN_HEAVEN" => HavenTrainingScreen.CanOpen(this) ? new HavenTrainingScreen(this) : null,
-        "TOWN_PRESERVE" or "TOWN_NAGA" => FavoredEnemyScreen.CanOpen(this) ? new FavoredEnemyScreen(this) : null,
+        "TOWN_PRESERVE" => FavoredEnemyScreen.CanOpen(this) ? new FavoredEnemyScreen(this) : null,
         "TOWN_NECROMANCY" => new NecropolisTransformScreen(this),
         "TOWN_INFERNO" => new SacrificeScreen(this, growth: false),
         "TOWN_DUNGEON" => new SacrificeScreen(this, growth: true),
@@ -578,7 +574,7 @@ public partial class TownScreen : Control
     static string? SpecialBuildingKey(string townType, string building) => (townType, building) switch
     {
         ("TOWN_HEAVEN", "TB_SPECIAL_1") => "training",
-        ("TOWN_PRESERVE" or "TOWN_NAGA", "TB_SPECIAL_0") => "special",
+        ("TOWN_PRESERVE", "TB_SPECIAL_0") => "special",
         ("TOWN_NECROMANCY", "TB_SPECIAL_2") => "special",
         ("TOWN_INFERNO", "TB_SPECIAL_5") => "special",
         ("TOWN_DUNGEON", "TB_SPECIAL_3") => "special",

@@ -941,9 +941,13 @@ public partial class AdventureScreen : Control
         if (tile is not { } t || HiddenCell(mouse, t)) { AdvCursors.Set(AdvCursor.CantGo); return; }
         var target = HoverTarget(mouse, t);
         bool lands = target.Path is { Count: > 0 } p && !Session.Game.IsWaterTile(p[^1]);
-        // Sending a selected hero into an own/allied town uses the USE family (the rearing horse, as over pickups);
-        // only without a selected hero does the own town show the town cursor (CURSOR_OWN_TOWN).
-        var cursor = target.Action == AdvAction.OwnTown && Selected != null
+        // Sending a selected hero into an own/allied town uses the USE family (the rearing horse) only over the
+        // town's gate (its active/entrance tile); over the town model itself the own-town fortress cursor stays.
+        bool onOwnTownGate = target.Action == AdvAction.OwnTown && Selected != null && target.Object >= 0
+            && target.Object < Session.Map.Objects.Count
+            && Session.Map.Objects[target.Object] is { Kind: H5.Adventure.Map.ObjectKind.Town } townObj
+            && townObj.ActiveTiles.Contains(t);
+        var cursor = onOwnTownGate
             ? AdvCursor.Use
             : CursorFor(CursorAction(target.Action, Selected?.InBoat == true, lands));
         AdvCursors.Set(cursor, target.Days + 1);
@@ -983,6 +987,9 @@ public partial class AdventureScreen : Control
     public override void _Process(double delta)
     {
         if (!IsLoaded) { StepBuild(); UpdateLoadingProgress(); return; }
+        // WASD types into text fields (chat, console, save names), and camera keys stay off behind modal screens.
+        World.Camera.KeyboardEnabled = _modal == 0 && GetNodeOrNull("MissionBox") == null && GetNodeOrNull("PuzzleMap") == null
+            && Chat?.InputActive != true && GetViewport().GuiGetFocusOwner() is not (LineEdit or UiEditLine);
         StepLoadingPicture();
         DevHoverStep();
         UpdateHover();
@@ -1897,6 +1904,12 @@ public partial class AdventureScreen : Control
         bool visible = m.Path.Any(World.IsExplored) || HumanCaused(player);
         if (!visible) return;
         var h = Session.S.Hero(m.HeroId);
+        // The state already holds the move's final movement points; drain the HUD bar from what it showed before
+        // the move to that value while the hero walks (otherwise it only jumped once the walk had finished).
+        double fromMp = Hud.DisplayedMovePoints(m.HeroId, h?.MovePoints ?? m.MovePointsLeft);
+        double toMp = m.MovePointsLeft;
+        if (fromMp < toMp) fromMp = toMp;
+        Hud.SetHeroMovePoints(m.HeroId, fromMp);
         if (h != null && m.Path[0].Floor != World.Floor && HumanCaused(player)) World.SetFloor(m.Path[0].Floor);
         bool human = HumanCaused(player);
         // adventure_speed_human / adventure_speed_ai (defaults 1 and 2) scale the walk; the exe reads
@@ -1991,6 +2004,8 @@ public partial class AdventureScreen : Control
             if (!IsInstanceValid(hero)) return;
             if (own) Pass();
             float d = (Time.GetTicksMsec() - legStart) * msSpeed;
+            float progress = total > 0 ? Math.Clamp(d / total, 0f, 1f) : 1f;
+            Hud.SetHeroMovePoints(m.HeroId, fromMp + (toMp - fromMp) * progress);
             if (d >= total) break;
             int leg = 0;
             while (leg < chord.Length - 1 && d >= chord[leg]) d -= chord[leg++];
@@ -2011,6 +2026,7 @@ public partial class AdventureScreen : Control
             DevWalkFrame?.Invoke();
         }
         hero.Position = pts[^1];
+        Hud.SetHeroMovePoints(m.HeroId, toMp);
         if (human) World.Camera.StopFollow();
         // 004b66f0 then turns the hero on the spot (008b8e40 type 6, clip "idle00") to the final facing 008df7e0: for a plain
         // walk atan2(stop − previous tile), the last leg — what the curve's end tangent above already gives. Its other cases

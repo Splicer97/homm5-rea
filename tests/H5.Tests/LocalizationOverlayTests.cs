@@ -56,7 +56,7 @@ public class LocalizationOverlayTests
         Assert.Equal("Песнопевец волн", ReadText(pak, "GameMechanics/RefTables/HeroClass/HeroClassWavesinger.txt").Trim());
         Assert.Equal("Залп глубин", ReadText(pak, "Text/Game/Heroes/Specializations/Naga/Elven_Volley/Name.txt").Trim());
         Assert.Equal("Закалённый в боях", ReadText(pak, "Text/Game/Heroes/Specializations/Naga/Talented_Warrior/Name.txt").Trim());
-        Assert.Equal("Охотник глубин (новичок)", ReadText(pak, "Text/Game/Skills/Unique/DepthsHunter/1/Name.txt").Trim());
+        Assert.Equal("Базовая Честь", ReadText(pak, "Text/Game/Skills/Unique/DepthsHunter/1/Name.txt").Trim());
         Assert.Contains("Святилища", ReadText(pak, "Text/Game/Skills/Unique/DepthsHunter/1/Description.txt"));
         Assert.DoesNotContain("Лесного Союза", ReadText(pak, "Text/Game/Skills/Unique/DepthsHunter/1/Description.txt"));
     }

@@ -197,8 +197,37 @@ public sealed class ArmySlots
                 H5Reborn.Interaction.CreatureInfoWindow.Show(_overlay, st.Creature, st.Count, v.Snapshot ?? (v.Hero >= 0 ? _infoState.Hero(v.Hero) : null), ctx);
                 return;
             }
+            if (mb.Pressed && !_dndActive && !ReadOnly && QuickSplit(v, mb)) return;
             if (mb.Pressed) Dnd.Press(v);
         }
+    }
+
+    bool _dndActive => _dnd is { Active: true };
+
+    /// <summary>
+    /// Heroes 3 HotA-style quick splitting by a modifier click on a stack: Shift+click half, Ctrl+click one,
+    /// Ctrl+Shift+click one into every empty slot, Ctrl+Alt+Shift+click spread evenly over itself and every empty slot.
+    /// Runs before the pickup drag so a modifier click does not pick the stack up; dragging still works without it.
+    /// </summary>
+    bool QuickSplit(ArmySlotView v, InputEventMouseButton mb)
+    {
+        bool ctrl = mb.CtrlPressed, shift = mb.ShiftPressed, alt = mb.AltPressed;
+        H5.Adventure.Engine.ArmySplit.QuickSplit? mode =
+            ctrl && shift && alt ? H5.Adventure.Engine.ArmySplit.QuickSplit.Distribute
+            : ctrl && shift ? H5.Adventure.Engine.ArmySplit.QuickSplit.FillOnes
+            : ctrl && !alt ? H5.Adventure.Engine.ArmySplit.QuickSplit.One
+            : shift && !ctrl && !alt ? H5.Adventure.Engine.ArmySplit.QuickSplit.Half
+            : null;
+        if (mode == null || v.Snapshot != null || StackOf(v) is not { Count: > 0 }) return false;
+        if (IsForeignHero?.Invoke(v.Hero) == true) return true;
+        var from = SideOf(v);
+        var empties = _slots.Where(s => s != v && s.Snapshot == null && s.Hero == v.Hero && s.Town == v.Town && StackOf(s) == null)
+            .OrderBy(s => s.Slot).Select(SideOf).ToList();
+        var commands = H5.Adventure.Engine.ArmySplit.QuickSplitCommands(from, empties, mode.Value);
+        var sink = _sink();
+        foreach (var cmd in commands) sink(cmd);
+        if (commands.Count > 0) Changed?.Invoke();
+        return true;
     }
 
     /// <summary>The screen's dragger for the army slots (<see cref="DragNDrop{T}"/>): a press on a slot holding a stack

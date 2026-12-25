@@ -39,6 +39,8 @@ public sealed class DragNDrop<T> where T : class
     public T? Source { get; private set; }
     /// <summary>The drag has begun: the source shows empty and the drag window follows the cursor.</summary>
     public bool Dragging => _phase == Phase.Drag;
+    /// <summary>A press on a slot is waiting to become a drag (the stock one-click pickup starts on release).</summary>
+    public bool Active => _phase != Phase.Ready;
 
     /// <param name="host">A node of the screen: the mouse is followed while it is in the tree.</param>
     /// <param name="accept">Client vf 8: may this slot be dragged.</param>

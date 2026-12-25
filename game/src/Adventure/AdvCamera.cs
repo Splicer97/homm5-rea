@@ -9,9 +9,9 @@ namespace H5Reborn.Adventure;
 /// configurator and the profiles/autoexec_a2.cfg values, modelled by <see cref="MissionCamera"/>
 /// (docs/rules/CAMERA.md, "Adventure camera"). The target pose integrates input and the soft/hard
 /// limits; the rendered pose glides to it (007cccb0). Controls follow input_a2.cfg (adventure
-/// section): wheel and PgUp/PgDn zoom, arrows pan, Ctrl+arrows pitch/rotate, Insert/Delete rotate,
-/// right-drag (MOUSE_BUTTON1) rotates and pitches, middle-drag or Ctrl+right-drag pans, Home resets,
-/// and the screen edge scrolls. The FOV is horizontal up to 4:3-tall screens (00cf7c30).
+/// section): wheel and PgUp/PgDn zoom, arrows or WASD pan, Ctrl+arrows pitch/rotate, Insert/Delete
+/// rotate, right-drag (MOUSE_BUTTON1) rotates and pitches, middle-drag or Ctrl+right-drag pans,
+/// Home resets, and the screen edge scrolls. The FOV is horizontal up to 4:3-tall screens (00cf7c30).
 /// </summary>
 public partial class AdvCamera : Camera3D
 {
@@ -34,6 +34,8 @@ public partial class AdvCamera : Camera3D
 
     /// <summary>When false, edge scrolling and keys are ignored (e.g. while a dialog is open).</summary>
     public bool InputEnabled { get; set; } = true;
+    /// <summary>When false, keyboard camera controls are ignored (modal screens, chat/text input).</summary>
+    public bool KeyboardEnabled { get; set; } = true;
     /// <summary>Screen-edge scroll direction this frame (for the Scroll_* cursors), zero if none.</summary>
     public Vector2I EdgeScroll { get; private set; }
 
@@ -168,24 +170,31 @@ public partial class AdvCamera : Camera3D
         var edge = Vector2I.Zero;
         if (InputEnabled)
         {
-            if (Input.IsKeyPressed(Key.Ctrl))
+            if (KeyboardEnabled)
             {
-                if (Input.IsKeyPressed(Key.Up)) keyPitch -= 1;      // -camera_pitch CTRL+UP
-                if (Input.IsKeyPressed(Key.Down)) keyPitch += 1;    // +camera_pitch CTRL+DOWN
-                if (Input.IsKeyPressed(Key.Right)) keyRotate += 1;  // +camera_rotate CTRL+RIGHT
-                if (Input.IsKeyPressed(Key.Left)) keyRotate -= 1;
+                // WASD pans like the arrow keys (physical keys so any keyboard layout works). Arrows stay
+                // supported as well; Ctrl+arrows keep their stock pitch/rotate role.
+                static bool Pan(Key arrow, Key physical) =>
+                    Input.IsKeyPressed(arrow) || Input.IsPhysicalKeyPressed(physical);
+                if (Input.IsKeyPressed(Key.Ctrl))
+                {
+                    if (Input.IsKeyPressed(Key.Up)) keyPitch -= 1;      // -camera_pitch CTRL+UP
+                    if (Input.IsKeyPressed(Key.Down)) keyPitch += 1;    // +camera_pitch CTRL+DOWN
+                    if (Input.IsKeyPressed(Key.Right)) keyRotate += 1;  // +camera_rotate CTRL+RIGHT
+                    if (Input.IsKeyPressed(Key.Left)) keyRotate -= 1;
+                }
+                else
+                {
+                    if (Pan(Key.Up, Key.W)) keyFwd += 1;        // +camera_forward UP / W
+                    if (Pan(Key.Down, Key.S)) keyFwd -= 1;
+                    if (Pan(Key.Right, Key.D)) keyStrafe += 1;  // +camera_strafe RIGHT / D
+                    if (Pan(Key.Left, Key.A)) keyStrafe -= 1;
+                }
+                if (Input.IsKeyPressed(Key.Delete)) keyRotate += 1;     // adventure: +camera_rotate DELETE
+                if (Input.IsKeyPressed(Key.Insert)) keyRotate -= 1;     // -camera_rotate INSERT
+                if (Input.IsKeyPressed(Key.Pagedown)) keyZoom += 1;     // +camera_zoom PG_DOWN
+                if (Input.IsKeyPressed(Key.Pageup)) keyZoom -= 1;
             }
-            else
-            {
-                if (Input.IsKeyPressed(Key.Up)) keyFwd += 1;        // +camera_forward UP
-                if (Input.IsKeyPressed(Key.Down)) keyFwd -= 1;
-                if (Input.IsKeyPressed(Key.Right)) keyStrafe += 1;  // +camera_strafe RIGHT
-                if (Input.IsKeyPressed(Key.Left)) keyStrafe -= 1;
-            }
-            if (Input.IsKeyPressed(Key.Delete)) keyRotate += 1;     // adventure: +camera_rotate DELETE
-            if (Input.IsKeyPressed(Key.Insert)) keyRotate -= 1;     // -camera_rotate INSERT
-            if (Input.IsKeyPressed(Key.Pagedown)) keyZoom += 1;     // +camera_zoom PG_DOWN
-            if (Input.IsKeyPressed(Key.Pageup)) keyZoom -= 1;
             if (!_rightDown && !_middleDown) edge = EdgeDirection();
         }
         else { _mouseRotPitch = Vector2.Zero; _mousePan = Vector2.Zero; _mouseZoom = 0; }

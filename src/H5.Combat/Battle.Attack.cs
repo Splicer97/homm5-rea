@@ -418,6 +418,9 @@ public sealed partial class Battle
             }
             else
                 killed = DealDamage(target, dmg, a.Id, ranged ? AttackKind.Ranged : hit.Kind, null);
+            if (ti == 0 && primary && !hit.Secondary && hit.FixedRoll == null)
+                EarnHonor(a, target, hit.Kind == AttackKind.Retaliation);
+            if (!ranged) HonorShield(a, target, hpBefore - target.TotalHealth);
             a.Frags += killed * target.Tier;
             if (primary) { primaryDamage = dmg; primaryKilled = killed; }
             AfterHitOnTarget(a, target, hit, ranged, dmg, basis, killed, primary, hpBefore, targetHpBefore, ref stunned, primary ? Math.Min(blow, hpBefore) : 0);
@@ -691,7 +694,7 @@ public sealed partial class Battle
         M(luckMult);
         // Forest Guardian (exe 00a59340, 00a59408): Sylvan creatures vs the hero's favoured enemies;
         // FILD level * per (+0x10) + base (+0xc), FSTP float, clamp [0, 10], FADD 1.
-        if (ah.Present && ah.Specialization == "HERO_SPEC_FOREST_GUARDIAN" && (a.Town is Towns.Sylvan or Towns.Naga) && IsFavoredEnemy(ah, t))
+        if (ah.Present && ah.Specialization == "HERO_SPEC_FOREST_GUARDIAN" && (a.Town == Towns.Sylvan && IsFavoredEnemy(ah, t) || a.Town == Towns.Naga && HonorLevel(a) > 0))
             M(X87.Add(Math.Clamp(X87.Add(X87.Mul(ah.Level, F("combat/HeroSpecializations/Ranger/ForestGuardian_DamageBonusPerHeroLevel", 0.02)),
                                          F("combat/HeroSpecializations/Ranger/ForestGuardian_DamageBonus", 0)), 0f, 10f), 1f));
 
@@ -733,6 +736,7 @@ public sealed partial class Battle
 
     bool IsFavoredEnemy(HeroState h, Unit t)
     {
+        if (h.Town == Towns.Naga) return false;
         if (!Db.Creatures.TryGetValue(t.CreatureId, out var c)) return false;
         string baseId = c.Upgrade && c.BaseCreature is { Length: > 0 } b && b != "CREATURE_UNKNOWN" ? b : c.Id;
         return h.FavoriteEnemies.Contains(c.Id) || h.FavoriteEnemies.Contains(baseId);
