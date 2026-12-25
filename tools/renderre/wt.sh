@@ -1,7 +1,7 @@
 #!/bin/sh
 # Private test worktree under the scratchpad: HEAD + this workstream's changed files, so other
 # agents' unfinished files can't break the build. Run Godot with an explicit exe path:
-#   G:/H5Reborn/tools/godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe --path "$WT/game"
+#   G:/H5Reborn/tools/godot/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe --path "$WT/game"
 ROOT=G:/H5Reborn
 WT=${H5_RENDER_WT:-C:/Users/rghth/AppData/Local/Temp/claude/G--HoMM-5---Tribes-of-the-East/e85be553-54d1-4853-aa98-82c8dd346b0f/scratchpad/render/wt}
 cd "$ROOT" || exit 1

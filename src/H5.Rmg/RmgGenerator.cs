@@ -384,7 +384,7 @@ public sealed partial class RmgGenerator
     {
         "RACE_SPECIAL" => 0, "RACE_RANDOM_TYPE" => 1, "RACE_NO_TYPE" => 2, "RACE_HEAVEN" => 3, "RACE_PRESERVE" => 4,
         "RACE_ACADEMY" => 5, "RACE_DUNGEON" => 6, "RACE_NECROMANCY" => 7, "RACE_INFERNO" => 8, "RACE_DWARF" => 9,
-        "RACE_STRONGHOLD" => 10, _ => 1,
+        "RACE_STRONGHOLD" => 10, "RACE_NAGA" => 11, _ => 1,
     };
 
     void BuildZones()
@@ -395,6 +395,7 @@ public sealed partial class RmgGenerator
         recs = StridedMergeSort(recs, (l, r) => r.Size < l.Size);
         var surface = SurfaceRaces.ToList();
         var under = UndergroundRaces.ToList();
+        if (_db.Races.Count > 11 && _db.Races[11].Id == "RACE_NAGA") { surface.Add(11); under.Add(11); }   // Crown of the Deep: Naga zones when the faction pak is mounted
         if (!HasUnderground) surface.Add(6);
         if (HasUnderground)
         {

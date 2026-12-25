@@ -1,7 +1,7 @@
 # H5Reborn beta
 
 H5Reborn is a from-scratch reimplementation of *Heroes of Might and Magic V: Tribes of the East*
-on the Godot 4 engine (C#/.NET 8). This is an early, testable beta: expect missing features and bugs.
+on the Godot 4 engine (C#/.NET 10). This is an early, testable beta: expect missing features and bugs.
 
 **No original game assets are included.** H5Reborn reads the data (`data/*.pak`, music, video,
 maps, cursors…) directly from **your own installed copy of Heroes V: Tribes of the East, version 3.1**
@@ -45,7 +45,7 @@ Earlier in this beta:
 
 `H5Reborn-beta-windows-x64.zip`: Windows 10/11, 64-bit. (Linux builds are no longer provided.)
 
-The archive contains the game client, the dedicated server and launch scripts. The .NET 8 runtime
+The archive contains the game client, the dedicated server and launch scripts. The .NET 10 runtime
 is bundled (the server shares the client's copy, so it lives in the `data_H5Reborn_windows_x86_64`
 folder); nothing else needs installing.
 

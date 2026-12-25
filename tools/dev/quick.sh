@@ -106,7 +106,7 @@ declare -A SHARDS   # assembly -> "name1 name2 ..." (tests/shards.txt)
 if [ -f tests/shards.txt ]; then while read -r t n _; do case "$t" in ''|'#'*) ;; *) SHARDS[$t]+="$n ";; esac; done < tests/shards.txt; fi
 mkdir -p "$OUT/res"
 run_one() { # assembly, set, shard key ("" = whole assembly), shard filter
-  local t=$1 s=$2 k=$3 f=$4 dll="tests/$1/bin/Debug/net8.0/$1.dll" log="$OUT/$1.$2${3:+.$3}.log" s0 rc line st secs
+  local t=$1 s=$2 k=$3 f=$4 dll="tests/$1/bin/Debug/net10.0/$1.dll" log="$OUT/$1.$2${3:+.$3}.log" s0 rc line st secs
   if [ -n "$FILTER" ]; then if [ -n "$f" ]; then f="($f)&($FILTER)"; else f=$FILTER; fi; fi
   s0=$(date +%s)
   ( [ "$s" = mmh ] && export H5_GAME_DIR="$MMH_DIR" || unset H5_GAME_DIR

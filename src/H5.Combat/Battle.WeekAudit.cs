@@ -34,11 +34,11 @@ public static class MoonWeek
         Ether = "WEEK_OF_ETHER",                // 0x52
         Toughness = "WEEK_OF_TOUGHNESS";        // 0x53
 
-    /// <summary>Exe FUN_0045a0e0: creature town → week group (1 Haven/Sylvan/Academy/Fortress, 2 Dungeon/
+    /// <summary>Exe FUN_0045a0e0: creature town → week group (1 Haven/Sylvan/Academy/Fortress/Naga, 2 Dungeon/
     /// Necropolis/Inferno/Stronghold, 0 otherwise — neutrals are never affected).</summary>
     public static int Group(string town) => town switch
     {
-        Towns.Haven or Towns.Sylvan or Towns.Academy or Towns.Fortress => 1,
+        Towns.Haven or Towns.Sylvan or Towns.Academy or Towns.Fortress or Towns.Naga => 1,
         "TOWN_DUNGEON" or "TOWN_NECROMANCY" or "TOWN_INFERNO" or "TOWN_STRONGHOLD" => 2,
         _ => 0,
     };

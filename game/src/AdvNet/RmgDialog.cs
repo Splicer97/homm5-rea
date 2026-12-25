@@ -195,7 +195,7 @@ public partial class RmgDialog : UiScreen
     /// 0x00799230: the screen state as the generator's InitialParams. Unchecked rows are random (size, underground,
     /// players, water, monsters); a value outside the list falls back to 1 (size, monsters), 0 (water: item 1 is 2),
     /// 2 (resources, experience); players = item + 2; PlayersInfo only with fixed players and True Random Towns off,
-    /// race = the row's item + 2 whether or not it is checked (3..10, else 1 random).
+    /// race = the row's item + 2 whether or not it is checked (3..11, else 1 random; 11 = Naga when the faction pak is mounted).
     /// </summary>
     RmgOptions InitialParams()
     {
@@ -217,7 +217,7 @@ public partial class RmgDialog : UiScreen
             for (int i = 0; i < o.Players; i++)
             {
                 int race = (Get(Race1 + i)?.Value ?? 0) + 2;
-                o.PlayerRaces.Add(race is < 3 or > 10 ? 1 : race);
+                o.PlayerRaces.Add(race is < 3 or > 11 ? 1 : race);
             }
         return o;
     }

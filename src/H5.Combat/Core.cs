@@ -106,9 +106,9 @@ public static class Towns
 {
     public const string Haven = "TOWN_HEAVEN", Sylvan = "TOWN_PRESERVE", Academy = "TOWN_ACADEMY", Fortress = "TOWN_FORTRESS",
         Dungeon = "TOWN_DUNGEON", Inferno = "TOWN_INFERNO", Necropolis = "TOWN_NECROMANCY", Stronghold = "TOWN_STRONGHOLD",
-        Neutral = "TOWN_NO_TYPE";
+        Naga = "TOWN_NAGA", Neutral = "TOWN_NO_TYPE";
 
-    public static bool IsGood(string t) => t is Haven or Sylvan or Academy or Fortress;
+    public static bool IsGood(string t) => t is Haven or Sylvan or Academy or Fortress or Naga;
     public static bool IsEvil(string t) => t is Dungeon or Inferno or Necropolis or Stronghold;
     public static bool IsNeutral(string t) => !IsGood(t) && !IsEvil(t);
 

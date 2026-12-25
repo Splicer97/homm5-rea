@@ -144,7 +144,7 @@ public partial class TownScreen
     /// </summary>
     Control? ResourceTooltip(BuildingView view)
     {
-        bool pond = Town.Type == H5.Combat.Towns.Sylvan && view.Def.Type == "TB_SPECIAL_2";
+        bool pond = (Town.Type is H5.Combat.Towns.Sylvan or H5.Combat.Towns.Naga) && view.Def.Type == "TB_SPECIAL_2";
         bool guild = Town.Type == H5.Combat.Towns.Dungeon && view.Def.Type == "TB_SPECIAL_4";
         if (!pond && !guild) return null;
         var p1 = new H5.Adventure.State.Purse();

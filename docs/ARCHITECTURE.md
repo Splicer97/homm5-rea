@@ -15,7 +15,7 @@ Derived caches (converted meshes/animations) go under `cache/` and are git-ignor
 | `src/H5.Server` | Headless authoritative multiplayer server | Core, Combat |
 | `src/H5.Tool` | `h5tool` dev CLI; add a command by adding a class implementing `ICommand` | all |
 | `tools/H5.GrannyHelper` | 32-bit helper that calls the install's `granny2.dll` to decode GR2 data | — |
-| `game/` | Godot 4.7 C# client | Core, Combat, Assets |
+| `game/` | Godot 4.8 C# client | Core, Combat, Assets |
 | `tests/*` | xUnit tests | — |
 
 ## Rules

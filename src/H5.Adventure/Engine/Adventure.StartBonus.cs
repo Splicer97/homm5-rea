@@ -78,7 +78,7 @@ public sealed partial class Adventure
                         p.Purse[Purse.Ore] += S.Rng.Next(4) + 3;
                         p.Purse[Purse.Wood] += S.Rng.Next(4) + 3;
                         break;
-                    case "TOWN_PRESERVE": p.Purse[Purse.Crystal] += S.Rng.Next(4) + 3; break;
+                    case "TOWN_PRESERVE" or "TOWN_NAGA": p.Purse[Purse.Crystal] += S.Rng.Next(4) + 3; break;
                     case "TOWN_ACADEMY" or "TOWN_FORTRESS": p.Purse[Purse.Gem] += S.Rng.Next(4) + 3; break;
                     case "TOWN_DUNGEON": p.Purse[Purse.Sulfur] += S.Rng.Next(4) + 3; break;
                     case "TOWN_INFERNO" or "TOWN_STRONGHOLD": p.Purse[Purse.Mercury] += S.Rng.Next(4) + 3; break;

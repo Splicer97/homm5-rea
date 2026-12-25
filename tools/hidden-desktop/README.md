@@ -9,7 +9,7 @@ screenshot is byte-identical to the same run on the visible desktop.
 tools/hidden-desktop/run.sh [--desktop NAME] [--timeout SECONDS] [--] COMMAND [ARGS...]
 ```
 
-`run.sh` builds the launcher (net8.0, Windows only) on first use into
+`run.sh` builds the launcher (net10.0, Windows only) on first use into
 `%LOCALAPPDATA%/H5Reborn/hidden-desktop/<source hash>/` (outside the repo, shared by every checkout) and then runs
 `hidden-desktop.exe` with the same arguments; from PowerShell call that exe directly.
 

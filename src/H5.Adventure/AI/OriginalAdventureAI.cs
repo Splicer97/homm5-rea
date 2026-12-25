@@ -974,13 +974,14 @@ public sealed partial class OriginalAdventureAI
     public static int SkillAiValue(Engine.Adventure g, string town, HeroRole role, string skill)
     {
         int r = Array.IndexOf(TownTypes, town);
-        if (r < 0 || !g.Core.Skills.TryGetValue(skill, out var sd)) return -1;
+        if (r == 8) r = 1;   // Naga uses the Sylvan AI skill table (the exe's AIRacesValues has no Naga entry)
+        if (r < 0 || r >= 8 || !g.Core.Skills.TryGetValue(skill, out var sd)) return -1;
         int slot = role switch { HeroRole.Commander => 0, HeroRole.Collector or HeroRole.Supplier => 1, _ => 2 };
         return sd.AiRaceValues[3 * r + slot];
     }
 
     static readonly string[] TownTypes =
-        { "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD" };
+        { "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD", "TOWN_NAGA" };
 
     void ResolvePending(Engine.Adventure g, ulong seed)
     {

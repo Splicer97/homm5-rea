@@ -8,7 +8,7 @@ set -uo pipefail
 cd /work || exit 3
 SETS="${H5CI_SETS:-mmh stock}"; JOBS="${H5CI_JOBS:-2}"
 MMH_SET="C1 C2 C3 C4 C5 C6 A1C1 A1C2 A1C3 A2C0 A2C1 A2C2 A2C3"; STOCK_SET="A2C0 A2C1 A2C2 A2C3"   # = tools/dev/campaign-sweep.sh
-[ -f global.json ] || printf '{ "sdk": { "version": "8.0.415", "rollForward": "latestPatch" } }\n' > global.json
+[ -f global.json ] || printf '{ "sdk": { "version": "10.0.100", "rollForward": "latestMinor" } }\n' > global.json
 t0=$(date +%s)
 dotnet build src/H5.Tool/H5.Tool.csproj -c Release -o /tmp/tool -nologo -v q -p:UseSharedCompilation=false >/out/build.log 2>&1 \
   || { tail -20 /out/build.log; echo "BUILD FAILED"; exit 3; }

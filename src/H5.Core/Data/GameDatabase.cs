@@ -155,13 +155,23 @@ public sealed class GameDatabase
 
     void LoadCreatures()
     {
+        // Extra tables (the Crown of the Deep Naga creatures) append entries to Creatures.xdb without adding them to
+        // the stock types.xml enum. Their stable number is the item index in Creatures.xdb (the same index the Lua
+        // IdTable uses for CreatureType), so tables keyed by creature number keep working beyond the stock 180.
+        var itemIndex = new Dictionary<string, int>(StringComparer.Ordinal);
+        int index = 0;
+        foreach (var item in _x.Load(CreatureTable).Root?.Element("objects")?.Elements("Item") ?? Enumerable.Empty<XElement>())
+        {
+            if (item.Str("ID") is { Length: > 0 } id0) itemIndex.TryAdd(id0, index);
+            index++;
+        }
         foreach (var (id, o, f) in ReadTable(CreatureTable, "Obj"))
         {
             if (id == "CREATURE_UNKNOWN") continue;
             var c = new CreatureDef
             {
                 Id = id, SourcePath = f, Stock = StockTables.Kept(_x.FileSystem, CreatureTable, id),
-                Number = StockTables.EnumValue(_x.FileSystem, "CreatureType", id) ?? -1,
+                Number = StockTables.EnumValue(_x.FileSystem, "CreatureType", id) ?? itemIndex.GetValueOrDefault(id, -1),
                 Attack = o.Int("AttackSkill"), Defence = o.Int("DefenceSkill"), Shots = o.Int("Shots"),
                 MinDamage = o.Int("MinDamage"), MaxDamage = o.Int("MaxDamage"), Speed = o.Int("Speed"),
                 Initiative = o.Int("Initiative"), Flying = o.Bool("Flying"), Health = o.Int("Health"),

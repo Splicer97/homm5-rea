@@ -1,0 +1,690 @@
+{
+"Text/Game/Creatures/Kirin/Ancient_Kirin.txt": [
+"Divine Kirin",
+"Божественный Кирин"
+],
+"Text/Game/Creatures/Kirin/Ancient_Kirin_desc.txt": [
+"Lore says that no one has ever seen them, and they appear once in a millenium. The Divine Kirins, unblemished and pure avatars of the Dragon of Water. They are capable of using a number of spells usefull in battle, and their mighty aura surrounding them provides nearby allies with immunity to enemy magic. As soon as they storm into combat, no enemy, be it human or deamon, stands a chance.",
+"Лор говорит, что их никто никогда не видел, а появляются они раз в тысячелетие. Божественные Кирины, безупречные и чистые аватары Дракона Воды. Они способны использовать множество заклинаний, полезных в бою, а их могучая аура, окружающая их, дает ближайшим союзникам иммунитет к вражеской магии. Как только они вступают в бой, ни у одного врага, будь то человек или демон, не останется шансов."
+],
+"Text/Game/Creatures/Kirin/Gold_Dragon.txt": [
+"Sacred Kirin",
+"Священный Кирин"
+],
+"Text/Game/Creatures/Kirin/Gold_Dragon_desc.txt": [
+"A Sacred Kirin is only to be found deep within the Spirit World, and rarely materializes on Ashan. The only way to commune with them is to bathe naked in the magical springs of Shalassa found on the highest island of Hashima. The petitioner must then take a literal leap of faith by jumping off the mist-shrouded rocks, praying for the spirit to hear them and interrupt their deadly fall.",
+"Священный Кирин можно найти только глубоко в Мире Духов, и он редко материализуется в Ашане. Единственный способ пообщаться с ними — искупаться обнаженным в волшебных источниках Шалассы, расположенных на самом высоком острове Хашима. Затем проситель должен совершить буквальный прыжок веры, спрыгнув с окутанных туманом скал и молясь, чтобы дух услышал их и прервал их смертельное падение."
+],
+"Text/Game/Creatures/Kirin/Kirin.txt": [
+"Kirin",
+"Кирин"
+],
+"Text/Game/Creatures/Kirin/Kirin_desc.txt": [
+"A powerful Water Spirit linked to the celestial waters in all their aspects (rain, hail, clouds, fog, mist...), the Kirin is known in the Naga culture as the bringer of wisdom and the chooser of lords. It is said that a warlord who brings a Kirin to battle is blessed by Shalassa and the whole army benefits from the spirit's heavenly aura. It is also said that one who rides the Kirin may travel faster than the wind, but at the cost of his own life.",
+"Могущественный Дух Воды, связанный с небесными водами во всех их аспектах (дождь, град, облака, туман, мгла...), Кирин известен в культуре нагов как несущий мудрость и выбирающий лордов. Говорят, что военачальник, который приводит Кирина в бой, благословляется Шалассой, и вся армия получает пользу от небесной ауры духа. Также говорят, что тот, кто едет на Кирине, может путешествовать быстрее ветра, но ценой своей жизни."
+],
+"Text/Game/Creatures/Sanctuary/Crystal_Specter/Crystal_Specter.txt": [
+"Crystal Specter",
+"Кристальный призрак"
+],
+"Text/Game/Creatures/Sanctuary/Crystal_Specter/Crystal_Specter_Desc.txt": [
+"When the necromancers fail to find a suitable body for tormented souls, they turn to Shalassa. The Dragon then offers help, in exchange for the vow of loyalty to her and her people, the Nagas. If the deal is sealed, said soul becomes a Crystal Scepter. Consisting mostly of souls of drowned maidens, seeking only the revenge on their murderers, the magical power they had been given is capable of wreaking a havoc in hostile armies, and their looks alone send a chill down one's spine...",
+"Когда некромантам не удается найти подходящее тело для измученных душ, они обращаются к Шалассе. Затем Дракон предлагает помощь в обмен на клятву верности ей и ее народу, Нагам. Если сделка заключена, указанная душа становится Хрустальным Скипетром. Состоящие в основном из душ утонувших девушек, жаждущих только мести своим убийцам, магическая сила, которой они были наделены, способна сеять хаос во враждебных армиях, и один только их вид вызывает холодок по спине..."
+],
+"Text/Game/Creatures/Sanctuary/Crystal_Witch/Crystal_Witch.txt": [
+"Crystal Priestess",
+"Кристальная жрица"
+],
+"Text/Game/Creatures/Sanctuary/Crystal_Witch/Crystal_Witch_Desc.txt": [
+"Ascetic to the brim, wholeheartedly devoted to their Eternal Queen - Crystal Priestesses never turn to fight. Only in the face of a great threat, they intervene, to protect the week ones with their faith and magic. Their attacks are stunning, and their admirable knowledge, of both curses and blessings, makes them perfect support units for every military campain.",
+"Аскетичные до краев, искренне преданные своей Вечной Королеве, Кристальные Жрицы никогда не вступают в бой. Лишь перед лицом большой угрозы они вмешиваются, чтобы защитить слабых своей верой и магией. Их атаки ошеломляют, а их замечательные знания как о проклятиях, так и о благословениях делают их идеальными подразделениями поддержки для любой военной кампании."
+],
+"Text/Game/Creatures/Sanctuary/Ice_Phantom/Ice_Phantom.txt": [
+"Ice Phantom",
+"Ледяной Фантом"
+],
+"Text/Game/Creatures/Sanctuary/Ice_Phantom/Ice_Phantom_Desc.txt": [
+"Ice Phantoms are mighty embodiments of Water Spirits, that can only be found on the very summits of the highest mountain glaciers. The lore says, that those creatures are born from the fearcest blizzards, and in combat, the powers of ice and snow are as obedient to them, as the sword is to a warrior.",
+"Ледяные Фантомы — могучие воплощения Духов Воды, которых можно встретить только на самых вершинах самых высоких горных ледников. Предания гласят, что эти существа рождаются из самых страшных вьюг, и в бою силы льда и снега им послушны, как меч воину."
+],
+"Text/Game/Creatures/Sanctuary/Myrmidon/Myrmidon.txt": [
+"Imperial Myrmidon",
+"Императорский Мирмидон"
+],
+"Text/Game/Creatures/Sanctuary/Myrmidon/Myrmidon_Desc.txt": [
+"Some of the Myrmidons become so expirienced in combat, that battles are nothing more than mere training for them. It is at this moment, that they are promoted to Imperial Myrmidons. Such warriors distinguish from other Myrmidons with their looks and fighting style. They are also often given the honor of serving as guards of the most important temples. Imperial Myrmidons are commonly respected in Naga armies, and their fighting spirit gives hope to fellow soldiers.",
+"Некоторые из Мирмидонцев становятся настолько опытными в бою, что сражения для них являются не чем иным, как простой тренировкой. Именно в этот момент их повышают до императорских мирмидонцев. Такие воины отличаются от других мирмидонцев своим внешним видом и стилем боя. Им также часто оказывается честь служить стражами самых важных храмов. Имперских мирмидонов обычно уважают в армиях наг, а их боевой дух дает надежду однополчанам."
+],
+"Text/Game/Creatures/Sanctuary/MyrmidonAlt/MyrmidonAlt.txt": [
+"Myrmidon Slayer",
+"Мирмидонский убийца"
+],
+"Text/Game/Creatures/Sanctuary/MyrmidonAlt/MyrmidonAlt_Desc.txt": [
+"-none-",
+"-никто-"
+],
+"Text/Game/Creatures/Sanctuary/Naga_Witch/Naga_Witch.txt": [
+"Coral Priestess",
+"Коралловая жрица"
+],
+"Text/Game/Creatures/Sanctuary/Naga_Witch/Naga_Witch_Desc.txt": [
+"Coral Priestesses are healers and diplomats within Naga society. They come from the Coral Nagas, the smallest of the three Naga species who dwell in the lagoons and on the shores of the Jade Sea islands. Their scales are bright and multi-coloured; their faces are almost human. One of the most unique features of the Coral Nagas is the fact their hair is made of living snakes. Said snakes mostly remain in deep slumber tied in topknots, but strong emotions or danger can wake them up.",
+"Коралловые жрицы — целители и дипломаты в обществе нагов. Они происходят от коралловых наг, самых маленьких из трёх видов наг, обитающих в лагунах и на берегах островов Нефритового моря. Их чешуя яркая и разноцветная; их лица почти человеческие. Одной из самых уникальных особенностей коралловых наг является то, что их волосы сделаны из живых змей. Указанные змеи в основном остаются в глубоком сне, завязанные в пучки, но сильные эмоции или опасность могут их разбудить."
+],
+"Text/Game/Creatures/Sanctuary/Pearl_Witch/Pearl_Witch.txt": [
+"Pearl Priestess",
+"Жемчужная жрица"
+],
+"Text/Game/Creatures/Sanctuary/Pearl_Witch/Pearl_Witch_Desc.txt": [
+"The Pearl Priestesses have learned to tame their serpentine hair, and in fact use it as a weapon. They can order the snakes of their topknot to perform a mesmerizing dance that evokes the deep currents of the oceans, causing an intense sensation of cold and lethargy for all enemies facing them in combat.",
+"Жемчужные жрицы научились укрощать свои змеиные волосы и фактически используют их как оружие. Они могут приказать змеям своего пучка исполнить завораживающий танец, напоминающий глубокие океанские течения, вызывающий сильное ощущение холода и вялости у всех врагов, сталкивающихся с ними в бою."
+],
+"Text/Game/Creatures/Sanctuary/Water_Ghost/Water_Ghost.txt": [
+"Spring Spirit",
+"Весенний дух"
+],
+"Text/Game/Creatures/Sanctuary/Water_Ghost/Water_Ghost_Desc.txt": [
+"Spring Spirits are major Water Spirits linked to the purest waters. As such, they are found in the springs and waterfalls that are close to Water Dragon veins or nexuses. Often summoned by the Naga priesthood to participate in one of their rites of cleansing, They also guard Naga warriors on the field of battle by melding with these allies and providing them with spiritual and magical protection.",
+"Весенние духи — это главные духи воды, связанные с чистейшими водами. Таким образом, их можно найти в источниках и водопадах, расположенных рядом с жилами или нексусами Водного Дракона. Часто вызываемые жречеством наг для участия в одном из обрядов очищения, они также охраняют воинов-наг на поле битвы, объединяясь с этими союзниками и обеспечивая им духовную и магическую защиту."
+],
+"Text/Game/Creatures/Sanctuary/Water_Horse/Water_Horse.txt": [
+"Myrmidon",
+"Мирмидон"
+],
+"Text/Game/Creatures/Sanctuary/Water_Horse/Water_Horse_Desc.txt": [
+"Keen eyed may notice Nagas, that are much shorter, yet otherwise similiar to their kin. Myrmidons, as they are called, serve mostly in character of bodyguards of lesser Naga lords, but it is in combat that they show their full potential. They regenerate surprisingly quick, and retaliate to every blow.",
+"Внимательный глаз может заметить нагов, которые намного ниже ростом, но во всем остальном похожи на своих собратьев. Мирмидоны, как их называют, служат в основном телохранителями младших лордов наг, но именно в бою они раскрывают весь свой потенциал. Они восстанавливаются на удивление быстро и отвечают на каждый удар."
+],
+"Text/Game/HeroStrings/Classes/Ranger.txt": [
+"Ocean Guardian",
+"Океанский страж"
+],
+"Text/Game/Heroes/Persons/Naga/Diraya/Bio.txt": [
+"Kayoko has spent many years in the cult of the Destroyer of Ships - depraved incarnation of Shalassa - before reaching the pinnacle of her career. Even though she is not a Naga, her perfection over water magic allowed her to outclass all of her competitors. Although no woman lacking serpentine hair can be promoted to Medusa, the cultists agreed that Kayoko deserves to be the titular Medusa.\r\nRealising, that she has reached her full potential as the cultist of the Destryer, she decided to return to Hashima. As the first human Medusa in history she was sensation. She was given an important role at the court of the Empress. As a diplomat she estabilished a link between the official church of Shalassa and the heresy of the Destroyer.\r\nFinding a healthy relation with the heretics beneficial, not only did the Empress present Kayoko with multiple riches, but also entrusted her with the title of arch priestess. Despite multiple protests and threats of rebellion at first, the priestesses soon took a liking to their new leader. Even though they know about her uncanny confession of faith, they remain obedient, knowing that in exchange they might aquire mastery over water magic.",
+"Кайоко провела много лет в культе Разрушителя Кораблей — развратного воплощения Шалассы — прежде чем достичь вершины своей карьеры. Несмотря на то, что она не нага, ее совершенство в магии воды позволило ей превзойти всех своих конкурентов. Хотя ни одна женщина без змеевидных волос не может быть повышена до Медузы, культисты согласились, что Кайоко заслуживает титула Медузы.\r\nПонимая, что она полностью раскрыла свой потенциал культиста Разрушителя, она решила вернуться в Хашиму. Как первая человеческая Медуза в истории, она произвела фурор. Ей отводилась важная роль при дворе императрицы. Как дипломат она установила связь между официальной церковью Шалассы и ересью Разрушителя.\r\nСчитая полезными здоровые отношения с еретиками, императрица не только подарила Кайоко многочисленные богатства, но и доверила ей титул архижрицы. Несмотря на многочисленные протесты и угрозы восстания поначалу, жрицы вскоре полюбили своего нового лидера. Хотя они знают о ее сверхъестественном исповедании веры, они остаются послушными, зная, что взамен могут овладеть магией воды."
+],
+"Text/Game/Heroes/Persons/Naga/Diraya/Name.txt": [
+"Kayoko",
+"Кайоко"
+],
+"Text/Game/Heroes/Persons/Naga/Elleshar/Bio.txt": [
+"Yukari was sole child of legendary Hashimian spymaster. Her father dedicatad most of his life to bringing an end to the giant criminal network of the Black Fang bandits, yet he passed away before he had a chance do so. Naturally, Yukari became resposible for finishing his job, and being given enormous resources form goverment she got right to work. It was then she finally entered the criminal underworld, that she realised she feels more at home amongst the Black Fang than in Naga special troops.\r\n\r\nShe used both her experience in spying and water magic to create enormous spying nerwork for the Black Fang group. Even the largest cargo was undetectable for sentries, while transported underwater by the water spirits summoned by Yukari. In addition to the cargo being undetectable, using her summons Yukari could personally see to it reaching the exact destination.\r\n\r\nThe double agent remained by the Empress's side, and soon started using her newly gained expirience in using water familiars to aid her in her duties, making them excellent spies. Bystander oblivious to her hidden identity, might think that Yukari is fully realizing her role as an inteligence agent, and at the same time master water magic, whose creations serve with extraordinary loyalty.",
+"Юкари был единственным ребенком легендарного мастера шпионажа Хашими. Ее отец посвятил большую часть своей жизни тому, чтобы положить конец гигантской преступной сети бандитов Черного Клыка, но скончался, прежде чем у него появился шанс сделать это. Естественно, Юкари взял на себя ответственность за завершение своей работы, и, получив от правительства огромные ресурсы, она приступила к работе. Именно тогда она наконец вошла в преступный мир и поняла, что чувствует себя более комфортно среди Черного Клыка, чем в спецназе Наг.\r\n\r\nОна использовала свой опыт в шпионаже и магии воды, чтобы создать огромную шпионскую сеть для группы «Черный Клык». Даже самый большой груз был незаметен для часовых, пока его перевозили под водой духи воды, вызванные Юкари. Помимо того, что груз был невидимым, Юкари, используя свой вызов, могла лично проследить за тем, чтобы он достиг точного пункта назначения.\r\n\r\nДвойной агент остался на стороне Императрицы и вскоре начал использовать свой недавно приобретенный опыт использования водных фамильяров, чтобы помочь ей в ее обязанностях, делая их отличными шпионами. Прохожий, не обращающий внимания на ее скрытую личность, может подумать, что Юкари полностью осознает свою роль агента разведки и в то же время владеет магией воды, чьи творения служат с необычайной преданностью."
+],
+"Text/Game/Heroes/Persons/Naga/Elleshar/Name.txt": [
+"Yukari",
+"Юкари"
+],
+"Text/Game/Heroes/Persons/Naga/Ergar/Bio.txt": [
+"First word that comes to mind when describing Ergar would be \"unyielding\". Be it in pursuit, in unraveling misteries or in hunting down an enemy, Ergar is tireless and can not be stopped. Member of the gang that Ergar had been pursuing for five weeks straight, taking the bandits down, one by one, described him as \"damnation incarnated wielding a bow\".",
+"Первое слово, которое приходит на ум при описании Эргара, — «непреклонный». Будь то погоня, разгадка тайн или выслеживание врага, Эргар неутомим и его невозможно остановить. Член банды, которую Эргар преследовал пять недель подряд, уничтожая бандитов одного за другим, описал его как «воплощение проклятия, владеющее луком»."
+],
+"Text/Game/Heroes/Persons/Naga/Ergar/Name.txt": [
+"Ergar",
+"Эргар"
+],
+"Text/Game/Heroes/Persons/Naga/Gillion/Bio.txt": [
+"Marco had lived a pretty interesting life, from the member of royality, through banditry, all the way to samurai title in the ranks of Eternal Empress's military. Originating from the Bull duchy, quickly became a raubritter, rogue-knight, and under the influence of ever-increasing moral decadence and poverty, he kept robbing trade routes, both the land connections with free cities and waterways connectong Imperium with Hashima. Although his loot was no match for those of the legendary pirates, like Crag Hack, the earnings were far more satisfactory than what he'd earn on the grange in Chiaroscuro.\r\n\r\nIn the end, he came to lead a decent pirate fleet that he used to terrorise the Jade Sea. His plundering came to an end the day he encountered a mighty Hashimian fleet sent, as it seemed, especially to capure him. Marco won, but soon realized that the Naga ships were in fact supposed to stop the invasion of the undead, led by Ludmila the vampire. The captain fought the undead equally bravely, but when he saw that his fleet stood no chance, he threw himself into the depths of the water, where the Pearl Pristesses saved him.\r\n\r\nHe was given another chance: should he lead another fleet and win, he would be named a new commander and will be plentifully rewarded. Marco accepted the offer and emmerged victorious, and naturally his career gained momentum. Currently all his past sins were forgiven because of his great skills, addidionally his ability to handle new situations made him not only a fleet captain, but also a guard of the trading routes, land general and logistics expert.\r\n",
+"Марко прожил довольно интересную жизнь: от члена королевской семьи через бандитизм до титула самурая в рядах армии Вечной Императрицы. Происходя из герцогства Булл, он быстро стал разбойником, рыцарем-изгоем и под влиянием постоянно растущего морального упадка и бедности продолжал грабить торговые пути, как сухопутные связи со свободными городами, так и водные пути, соединяющие Империум с Хашимой. Хотя его добыча не могла сравниться с добычей легендарных пиратов, таких как Крэг Хак, заработки были гораздо более удовлетворительными, чем те, которые он зарабатывал на усадьбе в Кьяроскуро.\r\n\r\nВ конце концов, он возглавил приличный пиратский флот, который терроризировал Нефритовое море. Его грабежи подошли к концу в тот день, когда он встретил могучий хашимиский флот, посланный, как казалось, специально для того, чтобы схватить его. Марко победил, но вскоре понял, что корабли Нагов на самом деле должны были остановить вторжение нежити во главе с вампиршей Людмилой. Капитан столь же храбро сражался с нежитью, но когда увидел, что у его флота нет шансов, он бросился в пучину воды, где его спасли Жемчужные жрицы.\r\n\r\nЕму дали еще один шанс: если он возглавит еще один флот и победит, его назовут новым командующим и будут щедро вознаграждены. Марко принял предложение и вышел победителем, и, естественно, его карьера пошла в гору. В настоящее время все его прошлые грехи были прощены благодаря его выдающимся навыкам, кроме того, его способность справляться с новыми ситуациями сделала его не только капитаном флота, но и стражем торговых путей, сухопутным генералом и экспертом по логистике."
+],
+"Text/Game/Heroes/Persons/Naga/Gillion/Name.txt": [
+"Marco",
+"Марко"
+],
+"Text/Game/Heroes/Persons/Naga/Heam/Bio.txt": [
+"Taking his training and tastes into consideration, he is more of a poet or a diplomat than he is a warrior. Findan does not feel as confident with the sword as most of his brothers, he definitely likes to strike fast and hard but preferably from a distance. His favorite tactic is to hound the enemy with consecutive long-range fire using bows.",
+"Принимая во внимание его образование и вкусы, он скорее поэт или дипломат, чем воин. Финдан не так уверенно чувствует себя с мечом, как большинство его братьев, он определенно любит наносить быстрые и сильные удары, но желательно с расстояния. Его любимая тактика — преследовать врага последовательным дальним огнем из луков."
+],
+"Text/Game/Heroes/Persons/Naga/Heam/Name.txt": [
+"Findan",
+"Финдан"
+],
+"Text/Game/Heroes/Persons/Naga/Ildar/Bio.txt": [
+"All of the Elves worship the idea of harmony, Alaron percieves even his worst enemies as respectable, vital part of the world. And while on the scale of the universe this may be quite a good philosophy, it causes quite a lot of trouble when the leader stats forgiving and showing mercy to each and every enemy. Fortunately, Alaron, understanding the political necessity of destroying his enemies to protect the kingdom, but tries to avoid such approach whenever possible.",
+"Все эльфы поклоняются идее гармонии, Аларон воспринимает даже своих злейших врагов как респектабельную и жизненно важную часть мира. И хотя в масштабах вселенной это, возможно, неплохая философия, она доставляет довольно много проблем, когда лидер прощает и проявляет милосердие ко всем врагам. К счастью, Аларон, понимая политическую необходимость уничтожения своих врагов для защиты королевства, но старается по возможности избегать такого подхода."
+],
+"Text/Game/Heroes/Persons/Naga/Ildar/Name.txt": [
+"Alaron",
+"Аларон"
+],
+"Text/Game/Heroes/Persons/Naga/Itil/Bio.txt": [
+"Masako was unlucky enough to be born on the east coast of Hashima when the Loyalte Faction was at the peak of their might. Directed by depraved Naga samurai, in its philosophy aimed to make Hashima a country inhabited solely by Naga and sea creatures - not humans. The organization was supported many landlords who embraced its ideology in life. Some did so in a more civilized way, by eviction into the continent of Thallan. Others prefered to simply slaughter all the humans. Masako was a military commander in the areas managed by the second type of supporters.\r\n\r\nHaving to witness numerous massacres done both on humans by the lords, and by the humans, in retaliation, on the Naga, took its toll on Masako. Although the rebellion of the Loyalte Faction was suppressed, memories remained. Ever since, whenever Masako bears witness to death, her mind overflows woth the visions of the civil war. Although she is socially alienated and treated as on eccentric, on the battlefield the fury overwhelming her spreads to her soldiers and makes the charge of Hashimian forces unstoppable.",
+"Масако не повезло родиться на восточном побережье Хашимы, когда фракция Лоялте была на пике своего могущества. Режиссер - развратный самурай-нага, его философия направлена ​​​​на то, чтобы сделать Хашиму страной, населенной исключительно нагами и морскими существами, а не людьми. Организацию поддержали многие помещики, принявшие ее идеологию в жизнь. Некоторые сделали это более цивилизованным путем, выселив их на континент Таллан. Другие предпочитали просто перерезать всех людей. Масако была военным командиром на территориях, находящихся под контролем сторонников второго типа.\r\n\r\nМасако пришлось стать свидетелем многочисленных массовых убийств, совершенных как лордами над людьми, так и людьми в отместку нагам. Хотя восстание фракции Лоялте было подавлено, воспоминания остались. С тех пор, когда Масако свидетельствует о смерти, ее разум переполняют видения гражданской войны. Хотя она социально отчуждена и к ней относятся как к эксцентричной, на поле битвы подавляющая ее ярость распространяется на ее солдат и делает неудержимой атаку сил Хашими."
+],
+"Text/Game/Heroes/Persons/Naga/Itil/Name.txt": [
+"Masako",
+"Масако"
+],
+"Text/Game/Heroes/Persons/Naga/Linaas/Bio.txt": [
+"Eiji is the younger son of an elvish family inhabiting Hashima, where - according to tradition - the first-born was sent to serve as honorary guard of the Eternal Empress. Unfortunately for him, Eiji's elder brother was a weak fencer, and at the same time morbidly ambitious one. Since he could not be dismissed, the closest associates of the Empress along with Eiji himself started plotting to poison the feeble swordsman.\r\n\r\nThe scheme, though successful, came to light, and most of the conspirators was either executed or commited suicide. Eiji survived by fleeing to Irollan. He spent his exile with his relative, elf Wyngaal, who tought him Irollan military tactics. The Hashimian was quick to embrace the art of strategy and soon became commander of King Alaron's troops.\r\n\r\nWhen a political thaw began in Hashima, the Eternal Empress contacted the Supreme King Alaron and with the approval of all involved Eiji returned to his homeland to take the position of the Royal Swordsman. At the same time he serves as the leader of Nagan armies, making good use of the tactics he learned from his irollian cousin.",
+"Эйдзи — младший сын эльфийской семьи, населяющей Хасиму, куда — по традиции — первенца отправили служить почётным стражем Вечной Императрицы. К несчастью для него, старший брат Эйдзи был слабым фехтовальщиком и в то же время болезненно амбициозным. Поскольку уволить его не удалось, ближайшие соратники императрицы вместе с самим Эйдзи задумали отравить слабого фехтовальщика.\r\n\r\nПлан, хотя и успешный, стал известен, и большинство заговорщиков были либо казнены, либо покончили жизнь самоубийством. Эйдзи выжил, сбежав в Ироллан. Свое изгнание он провел со своим родственником, эльфом Вингаалом, который научил его военной тактике Ироллана. Хашимиан быстро освоил искусство стратегии и вскоре стал командующим войсками короля Аларона.\r\n\r\nКогда в Хасиме началась политическая оттепель, Вечная Императрица связалась с Верховным Королём Алароном и с одобрения всех причастных Эйдзи вернулся на родину, чтобы занять должность Королевского Мечника. В то же время он служит лидером армий Нагана, эффективно используя тактику, которую он узнал от своего ироллианского кузена."
+],
+"Text/Game/Heroes/Persons/Naga/Linaas/Name.txt": [
+"Eiji",
+"Эйдзи"
+],
+"Text/Game/Heroes/Persons/Naga/Metlirn/Bio.txt": [
+"Akihiko was born (under another name) in the Free City of Karthal, and while he also took care of other monsters threatening the area, he was primarly raised to become a dragon slayer. During his career, he has killed many creatures, and the results of his work were always satistactory for his clients.\r\n\r\nEverything has changed during a memorable expedition to Shadow Mountains, when he tried eliminate one of the rarest beings dwelling Ashan: the Azure Dragon. The tracking took days, but in the end the dragon slayer caught the creature unaware in its own lair. However his attempt at dragon's life was interrupted by the legendary Hashimian hero, Ishum. After a honorable fight, won by the latter, the humiliated dragon slayer decided to get to know the philosophy guiding the stronger opponent.\r\n\r\nAcompaning Ishum in his countless travels in the Shadow Mountains opened his eyes, he got enlightened. Former slayer changed his name to Akihiko and took on a pilgrimage to Hashima. He joined an organisation known as the Lords of the Dragons and decided to devote his life to protecting the very creatures he had previously hunted for money.",
+"Акихико родился (под другим именем) в Свободном городе Картал, и хотя он также заботился о других монстрах, угрожающих этому региону, в первую очередь его воспитывали, чтобы стать убийцей драконов. За свою карьеру он убил множество существ, и результаты его работы всегда удовлетворяли его клиентов.\r\n\r\nВсе изменилось во время памятной экспедиции в Теневые горы, когда он попытался уничтожить одно из редчайших существ, населяющих Ашан: Лазурного Дракона. Выслеживание заняло несколько дней, но в конце концов убийца драконов застал существо врасплох в его собственном логове. Однако его попытка погубить драконью жизнь была прервана легендарным хашимским героем Ишумом. После честного боя, выигранного последним, униженный убийца драконов решил познать философию, которой руководствуется более сильный противник.\r\n\r\nСопровождая Ишума в его бесчисленных путешествиях по Теневым горам, он открыл ему глаза, просветлился. Бывший убийца сменил имя на Акихико и отправился в паломничество в Хашиму. Он присоединился к организации, известной как Повелители Драконов, и решил посвятить свою жизнь защите тех самых существ, на которых раньше охотился ради денег."
+],
+"Text/Game/Heroes/Persons/Naga/Metlirn/Name.txt": [
+"Akihiko",
+"Акихико"
+],
+"Text/Game/Heroes/Persons/Naga/Nadaur/Bio.txt": [
+"Ayattro spent years as the right-hand of daimyō Yunari, the governor of one of the most terminal islands of the Lotus Empire. Located away from important trading routes, it was free from major military conflicts and easily fell into a peaceful routine. This might have been what made Ayattro, the defense commander, less alert and allowed some pirate ships to land on the beach. In order to distrupt their preparations for assault, he carried out an operation in a tropical forest, however he got hit by a poison arrow and fell into a rushing river.\r\n\r\nOn the shore he was lucky enough to be found by kappas who cleansed him, removing the toxins. However, pirates have already took control over the rest of the island. Ayattro, having nothing to lose - and not willing to give up - tried to train wild kappas. Shortly after he counter-attacked, wiping down the bandits, weakened by previous battles they fought.\r\n\r\nWhen the forces of the Eternal Empress arrived to intervene, the island was already free from pirates, and Ayattro was appointed a new daimyō for this feat. He refused this honor however, and set out to more dangerous areas of the Empire. Although since he bacame an official commander, his armies consisted primarly of the Naga, he did not forget the kappas, wishing to find out just how usefull they can be in battle.",
+"Аятро долгие годы был правой рукой даймё Юнари, губернатора одного из самых отдаленных островов Империи Лотоса. Расположенная вдали от важных торговых путей, она была свободна от крупных военных конфликтов и легко впадала в мирную рутину. Возможно, именно это сделало Аяттро, командующего обороной, менее бдительным и позволило нескольким пиратским кораблям приземлиться на пляже. Чтобы сорвать их подготовку к штурму, он провел операцию в тропическом лесу, однако получил отравленную стрелу и упал в бурную реку.\r\n\r\nНа берегу его посчастливилось найти каппы, которые очистили его, выведя токсины. Однако пираты уже взяли под свой контроль остальную часть острова. Аятро, которому нечего было терять и не желая сдаваться, попытался дрессировать диких капп. Вскоре после этого он контратаковал, уничтожив бандитов, ослабленных предыдущими сражениями, с которыми они сражались.\r\n\r\nКогда силы Вечной Императрицы прибыли, чтобы вмешаться, остров уже был свободен от пиратов, и за этот подвиг Аяттро был назначен новым даймё. Однако он отказался от этой чести и отправился в более опасные районы Империи. Хотя с тех пор, как он стал официальным командующим, его армии состояли в основном из нагов, он не забывал капп, желая выяснить, насколько полезными они могут быть в бою."
+],
+"Text/Game/Heroes/Persons/Naga/Nadaur/Name.txt": [
+"Ayattro",
+"Аятро"
+],
+"Text/Game/Heroes/Persons/Naga/Ossir/Bio.txt": [
+"His name, \"Hamotto\", in the language of the Naga can be translated as \"the Hornet\". It is supposed to present him as a succesor of a martial arts cultivated by his parents, \"sting with your blade like a hornet\" being its primary rule. Hovever the symbolism of his name soon came to be interpreted in a different way, for Hamotto proved to be a better summoner than he was a swordsman. Living a life with a feeling of being a disappointment to his family, he did his best to be of use to Hashima, even if not in a way they primarly wanted him to be, and in addition to carrying on his magical studies he took on a military training. Despite all his efforts he was still frowned upon, since instead of summoning powerful beings like elementals or phoenixes, he specialized in conjuring swarms of lesser creatures like hornets or wasps, though great in numbers. Because of that he was condemned as \"the one who wasted his potential twofold\".\r\n\r\nHis time came the day the conspirators who plotted to coup on his daimyō surrounded the palace and took over the rest of the city. Hamotto quickly gathered loyal samurai and carried out an effective assault. Bees and hornets, summoned in huge numbers, paralyzed most of the traitors. After a successful retrieval of the city, disdain was replaced with admiration, and Hamotto was promoted to commander of Hashimian army. He decided to continue to use insect swarms on the battlefield, hoping that they would prove as useful against larger numbers of troops as they did against handful of rebellious samurai.",
+"Его имя «Хамотто» на языке нагов можно перевести как «Шершень». Предполагается, что он будет представлен как наследник боевого искусства, культивируемого его родителями, основным правилом которого является «жали клинком, как шершень». Однако вскоре символизм его имени стал интерпретироваться по-другому, поскольку Хамотто оказался лучшим призывателем, чем фехтовальщиком. Живя жизнью с чувством разочарования своей семьи, он делал все возможное, чтобы быть полезным Хашиме, даже если не так, как они изначально хотели от него, и в дополнение к продолжению магических исследований он прошел военную подготовку. Несмотря на все его усилия, его по-прежнему не одобряли, поскольку вместо того, чтобы вызывать могущественных существ, таких как элементали или фениксы, он специализировался на призыве стаи меньших существ, таких как шершни или осы, хотя и больших по численности. Из-за этого его осудили как «того, кто дважды растратил свой потенциал».\r\n\r\nЕго время пришло в тот день, когда заговорщики, замышлявшие переворот против его даймё, окружили дворец и захватили остальную часть города. Хамотто быстро собрал верных самураев и провел эффективный штурм. Пчелы и шершни, вызванные в огромном количестве, парализовали большинство предателей. После успешного возвращения города презрение сменилось восхищением, и Хамотто был назначен командующим армией Хашими. Он решил и дальше использовать стаи насекомых на поле боя, надеясь, что они окажутся столь же полезными против большего количества войск, как и против горстки мятежных самураев."
+],
+"Text/Game/Heroes/Persons/Naga/Ossir/Name.txt": [
+"Hamotto",
+"Хамотто"
+],
+"Text/Game/Heroes/Specializations/Naga/Blade_Master/Description.txt": [
+"Spring Spirits, Ice Pahntoms and Crystal Specters in hero's army recieve +1 bonus to their Attack and Defense per every two hero levels, starting at level 1.",
+"Весенние духи, ледяные призраки и кристальные призраки в армии героя получают +1 бонус к атаке и защите за каждые два уровня героя, начиная с уровня 1."
+],
+"Text/Game/Heroes/Specializations/Naga/Blade_Master/Name.txt": [
+"The Lady of Frost",
+"Леди Мороза"
+],
+"Text/Game/Heroes/Specializations/Naga/Blade_Master/ThisIsAName.txt": [
+"This ability is \"The Lady of Frost\".",
+"Эта способность — «Леди Леди»."
+],
+"Text/Game/Heroes/Specializations/Naga/Call_of_the_Wasp/Description.txt": [
+"Wasp Swarm spell is more effective depending on hero level.",
+"Заклинание Осиный рой более эффективно в зависимости от уровня героя."
+],
+"Text/Game/Heroes/Specializations/Naga/Call_of_the_Wasp/Name.txt": [
+"Swarm Queen",
+"Королева Роя"
+],
+"Text/Game/Heroes/Specializations/Naga/Elven_Fury/Description.txt": [
+"Spring Spirits, Kappas and Myrmidions in hero's army gain the \"Rage\" ability.",
+"Духи Весны, Каппы и Мирмидионы в армии героя получают способность «Ярость»."
+],
+"Text/Game/Heroes/Specializations/Naga/Elven_Fury/Name.txt": [
+"The Tide of Fury",
+"Прилив ярости"
+],
+"Text/Game/Heroes/Specializations/Naga/Elven_Fury/ThisIsAName.txt": [
+"This ability is \"The Tide of Fury\"",
+"Эта способность — «Прилив ярости»."
+],
+"Text/Game/Heroes/Specializations/Naga/Elven_Volley/Description.txt": [
+"Arrow barrage of the enemy ranks at the start of every battle, total damage depends on hero level.\r\n(Only applies to ranged Sylvan units)",
+"Обстрел противника производится в начале каждого боя, общий урон зависит от уровня героя.\r\n(Применяется только к отрядам Сильвана дальнего боя)"
+],
+"Text/Game/Heroes/Specializations/Naga/Elven_Volley/Name.txt": [
+"Elven Volley",
+"Эльфийский залп"
+],
+"Text/Game/Heroes/Specializations/Naga/Forest_Guardian/Description.txt": [
+"All Sanctuary creatures under hero's command inflict +2% more damage to favoured enemy for every hero's level.",
+"Все существа Святилища под командованием героя наносят на +2% больше урона избранному врагу за каждый уровень героя."
+],
+"Text/Game/Heroes/Specializations/Naga/Forest_Guardian/Name.txt": [
+"Blade Master",
+"Мастер клинка"
+],
+"Text/Game/Heroes/Specializations/Naga/Forest_Guardian/ThisIsAName.txt": [
+"This ability is \"The Blade Master\".",
+"Эта способность называется «Мастер клинка»."
+],
+"Text/Game/Heroes/Specializations/Naga/Hunter/Description.txt": [
+"Every Kappa, Kappa Shoya and Kappa Rojin in hero's army recieves +1 bonus to its Attack and Defense per every two hero levels, starting at level 1.",
+"Каждая Каппа, Каппа Сёя и Каппа Роджин в армии героя получает +1 бонус к атаке и защите за каждые два уровня героя, начиная с уровня 1."
+],
+"Text/Game/Heroes/Specializations/Naga/Hunter/Name.txt": [
+"Master of Kappas",
+"Мастер Каппы"
+],
+"Text/Game/Heroes/Specializations/Naga/Hunter/ThisIsAName.txt": [
+"This ability is \"The Master of Kappas\"",
+"Эта способность — «Мастер капп»."
+],
+"Text/Game/Heroes/Specializations/Naga/Infernal_Machine/Description.txt": [
+"TODO Infernal Machine (Tank) description.\r\nHero's defaule attack achieves fireball effect. Spell power of this fireball increases by +1 for every five hero's level.",
+"Описание TODO Адская Машина (Танк).\r\nАтака героя по умолчанию достигает эффекта огненного шара. Сила заклинаний этого огненного шара увеличивается на +1 за каждые пять уровней героя."
+],
+"Text/Game/Heroes/Specializations/Naga/Infernal_Machine/Name.txt": [
+"TODO Infernal Machine (Tank)",
+"TODO Адская машина (Танк)"
+],
+"Text/Game/Heroes/Specializations/Naga/Talented_Warrior/Description.txt": [
+"All experience that hero gains after battles is increased by 2% per hero level.",
+"Весь опыт, который герой получает после боев, увеличивается на 2% за каждый уровень героя."
+],
+"Text/Game/Heroes/Specializations/Naga/Talented_Warrior/Name.txt": [
+"Battle-Hardened",
+"Закаленный в боях"
+],
+"Text/Game/Heroes/Specializations/Naga/Unicorn_Trainer/Description.txt": [
+"Every Coral Priestess, Pearl Priestess and Crystal Priestess in hero's army recieves +1 bonus to its Attack and Defense per every two hero levels, starting at level 1. ",
+"Каждая Жрица Коралла, Жемчужина и Кристаллическая Жрица в армии героя получает +1 бонус к атаке и защите за каждые два уровня героя, начиная с уровня 1."
+],
+"Text/Game/Heroes/Specializations/Naga/Unicorn_Trainer/Name.txt": [
+"Priestesses' Mentor",
+"Наставница жриц"
+],
+"Text/Game/Heroes/Specializations/Naga/Unicorn_Trainer/ThisIsAName.txt": [
+"This ability is \"Priestesses' Mentor\"",
+"Эта способность — «Наставник жриц»."
+],
+"Text/Game/Heroes/Specializations/Naga/Waylayer/Description.txt": [
+"Creature's in hero's army have a +1% per hero level bonus to their initiative at the start of each combat.",
+"Существа в армии героя имеют бонус +1% за уровень героя к инициативе в начале каждого боя."
+],
+"Text/Game/Heroes/Specializations/Naga/Waylayer/Name.txt": [
+"Swift Striker",
+"Стремительный нападающий"
+],
+"Text/Game/TownBuildings/Naga/Blacksmith/Description.txt": [
+"Forge supplies your army <value=warmachine>. Other war machines can be purchased for a triple price.",
+"Кузница снабжает вашу армию <value=warmachine>. Остальные боевые машины можно приобрести за тройную цену."
+],
+"Text/Game/TownBuildings/Naga/Blacksmith/Name.txt": [
+"Forge",
+"Кузница"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_1/Description.txt": [
+"Allows recruitment of Shark Guards.",
+"Позволяет нанимать акул-стражей."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_1/Name.txt": [
+"Reef Bareer",
+"Риф Барир"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_1/Upgraded_Description.txt": [
+"<color_default>An upgrade of the Reef Barrier.<br>\r\n\r\n<color_bright>The Reef Rampart allows recruitment of Wanizame and Sanzoku.",
+"<color_default>Улучшение Рифового барьера.<br>\r\n\r\n<color_bright>Рифовый вал позволяет нанимать Ванизаме и Санзоку."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_1/Upgraded_Name.txt": [
+"Reef Rampart",
+"Рифовый вал"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_2/Description.txt": [
+"Allows recruitment of Spring Spirits.",
+"Позволяет нанимать Духов Весны."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_2/Name.txt": [
+"Sacred Source",
+"Священный источник"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_2/Upgraded_Description.txt": [
+"<color_default>An upgrade of the Sacred Source.<br>\r\n\r\n<color_bright>The Frost Shrine allows recruitment of Ice Phantoms and Crystal Specters.",
+"<color_default>Улучшение Священного Источника.<br>\r\n\r\n<color_bright>Ледяное святилище позволяет нанимать ледяных фантомов и кристальных призраков."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_2/Upgraded_Name.txt": [
+"Frost Shrine",
+"Ледяной храм"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_3/Description.txt": [
+"Allows recruitment of Kappas.",
+"Позволяет нанимать капп."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_3/Name.txt": [
+"Enchanted Pond",
+"Зачарованный пруд"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_3/Upgraded_Description.txt": [
+"<color_default>An upgrade of the Enchanted Pond.<br>\r\n\r\n<color_bright>The Blessed Pond allows recruitment of Kappa Shoya and Kappa Rojin.",
+"<color_default>Улучшение Зачарованного пруда.<br>\r\n\r\n<color_bright>Благословенный пруд позволяет нанимать Каппу Сёю и Каппу Роджина."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_3/Upgraded_Name.txt": [
+"Blessed Pond",
+"Благословенный пруд"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_4/Description.txt": [
+"Allows recruitment of Coral Priestesses.",
+"Позволяет нанимать коралловых жриц."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_4/Name.txt": [
+"Coral Sanctuary",
+"Коралловый заповедник"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_4/Upgraded_Description.txt": [
+"<color_default>An upgrade of the Coral Sanctuary.<br>\r\n\r\n<color_bright>The Pearl Sanctuary allows recruitment of Pearl Priestesses and Crystal Priestesses.",
+"<color_default>Улучшение Кораллового заповедника.<br>\r\n\r\n<color_bright>Жемчужное святилище позволяет нанимать Жемчужных и Кристальных жриц."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_4/Upgraded_Name.txt": [
+"Pearl Sanctuary",
+"Жемчужный заповедник"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_5/Description.txt": [
+"Allows recruitment of Myrmidons.",
+"Позволяет нанимать мирмидонцев."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_5/Name.txt": [
+"Myrmidon Shelter",
+"Приют Мирмидона"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_5/Upgraded_Description.txt": [
+"<color_default>An upgrade of the Myrmidon Shelter.<br>\r\n\r\n<color_bright>The Myrmidon Lair allows recruitment of Imperial Myrmidons and Slayers.",
+"<color_default>Улучшение Убежища Мирмидона.<br>\r\n\r\n<color_bright>Логово Мирмидонов позволяет нанимать Имперских Мирмидонов и Истребителей."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_5/Upgraded_Name.txt": [
+"Myrmidon Lair",
+"Логово Мирмидона"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_6/Description.txt": [
+"Allows recruitment of Kenshi.",
+"Позволяет нанимать Кенши."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_6/Name.txt": [
+"Sunken Arena",
+"Затонувшая арена"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_6/Upgraded_Description.txt": [
+"<color_default>An upgrade of the Sunken Arena.<br>\r\n\r\n<color_bright>The Sunken Dojo allows recruitment of Kensei and Yakei.",
+"<color_default>Улучшение Затонувшей Арены.<br>\r\n\r\n<color_bright>Затонувшее додзё позволяет нанимать Кенсея и Якея."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_6/Upgraded_Name.txt": [
+"Sunken Dojo",
+"Затонувшее Додзё"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_7/Description.txt": [
+"Allows recruitment of Kirin.",
+"Позволяет нанимать Кирин."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_7/Name.txt": [
+"Altair of Shalassa",
+"Альтаир из Шалассы"
+],
+"Text/Game/TownBuildings/Naga/Dwelling_7/Upgraded_Description.txt": [
+"<color_default>An upgrade of the Altair of Shalassa.<br>\r\n\r\n<color_bright>The Temple of Shalassa allows recruitment of Sacred Kirin and Divine Kirin.",
+"<color_default>Улучшение Альтаира Шалассы.<br>\r\n\r\n<color_bright>Храм Шалассы позволяет нанимать Священного Кирина и Божественного Кирина."
+],
+"Text/Game/TownBuildings/Naga/Dwelling_7/Upgraded_Name.txt": [
+"Temple of Shalassa",
+"Храм Шалассы"
+],
+"Text/Game/TownBuildings/Naga/Fort/Castle_Description.txt": [
+"<color_default>An upgrade of the Citadel.<br>\r\n\r\n<color_bright>The Castle adds two arrow towers, fortifies your town's defenses, and doubles base creature growth.",
+"<color_default>Улучшение Цитадели.<br>\r\n\r\n<color_bright>Замок добавляет две башни со стрелами, укрепляет оборону вашего города и удваивает базовый рост существ."
+],
+"Text/Game/TownBuildings/Naga/Fort/Castle_Name.txt": [
+"Castle",
+"Замок"
+],
+"Text/Game/TownBuildings/Naga/Fort/Citadel_Description.txt": [
+"<color_default>An upgrade of the Fort.<br>\r\n\r\n<color_bright>The Citadel increases base creature growth by 50%, adds a keep and moat-like terrain obstacles to a town's defenses.",
+"<color_default>Улучшение Форта.<br>\r\n\r\n<color_bright>Цитадель увеличивает базовый рост существ на 50%, добавляет крепости и препятствия в виде рвов к обороне города."
+],
+"Text/Game/TownBuildings/Naga/Fort/Citadel_Name.txt": [
+"Citadel",
+"Цитадель"
+],
+"Text/Game/TownBuildings/Naga/Fort/Fort_Description.txt": [
+"The Fort provides your town with defensive walls.",
+"Форт обеспечивает ваш город оборонительными стенами."
+],
+"Text/Game/TownBuildings/Naga/Fort/Fort_Name.txt": [
+"Fort",
+"Форт"
+],
+"Text/Game/TownBuildings/Naga/Grail/Description.txt": [
+"Shalassa's frozen breath provides extra gold income (+5000 Gold per day), extra creature growth (+50%) and boosts luck of all player's heroes by +2. A Tear of Asha is required to build this structure.",
+"Ледяное дыхание Шалассы обеспечивает дополнительный доход в золоте (+5000 золота в день), дополнительный прирост существ (+50%) и повышает удачу всех героев игрока на +2. Для строительства этой структуры необходима Слеза Аши."
+],
+"Text/Game/TownBuildings/Naga/Grail/Name.txt": [
+"Shalassa's frozen breath",
+"Замерзшее дыхание Шалассы"
+],
+"Text/Game/TownBuildings/Naga/MagicGuild/Magic_Guild_1_Description.txt": [
+"Allows a visiting hero to learn the spells kept within. Keeps 3 spells of the first circle.",
+"Позволяет пришедшему герою изучить заклинания, хранящиеся внутри. Сохраняет 3 заклинания первого круга."
+],
+"Text/Game/TownBuildings/Naga/MagicGuild/Magic_Guild_1_Name.txt": [
+"Magic Guild Level One",
+"Магическая гильдия, первый уровень"
+],
+"Text/Game/TownBuildings/Naga/MagicGuild/Magic_Guild_2_Description.txt": [
+"<color_default>An upgrade of the Magic Guild Level One.<br>\r\n\r\n<color_bright>Allows a visiting hero to learn the spells kept within. Adds 3 spells of the second circle.",
+"<color_default>Улучшение Первого уровня Гильдии Магов.<br>\r\n\r\n<color_bright>Позволяет пришедшему герою изучить заклинания, хранящиеся внутри. Добавляет 3 заклинания второго круга."
+],
+"Text/Game/TownBuildings/Naga/MagicGuild/Magic_Guild_2_Name.txt": [
+"Magic Guild Level Two",
+"Магическая гильдия второго уровня"
+],
+"Text/Game/TownBuildings/Naga/MagicGuild/Magic_Guild_3_Description.txt": [
+"<color_default>An upgrade of the Magic Guild Level Two.<br>\r\n\r\n<color_bright>Allows a visiting hero to learn the spells kept within. Adds 3 spells of the third circle.",
+"<color_default>Улучшение второго уровня магической гильдии.<br>\r\n\r\n<color_bright>Позволяет пришедшему герою изучить заклинания, хранящиеся внутри. Добавляет 3 заклинания третьего круга."
+],
+"Text/Game/TownBuildings/Naga/MagicGuild/Magic_Guild_3_Name.txt": [
+"Magic Guild Level Three",
+"Магическая гильдия третьего уровня"
+],
+"Text/Game/TownBuildings/Naga/MagicGuild/Magic_Guild_4_Description.txt": [
+"<color_default>An upgrade of the Magic Guild Level Three.<br>\r\n\r\n<color_bright>Allows a visiting hero to learn the spells kept within. Adds 2 spells of the fourth circle.",
+"<color_default>Улучшение третьего уровня Гильдии магов.<br>\r\n\r\n<color_bright>Позволяет пришедшему герою изучить заклинания, хранящиеся внутри. Добавляет 2 заклинания четвертого круга."
+],
+"Text/Game/TownBuildings/Naga/MagicGuild/Magic_Guild_4_Name.txt": [
+"Magic Guild Level Four",
+"Гильдия магов, четвертый уровень"
+],
+"Text/Game/TownBuildings/Naga/MagicGuild/Magic_Guild_5_Description.txt": [
+"<color_default>An upgrade of the Magic Guild Level Four.<br>\r\n\r\n<color_bright>Allows a visiting hero to learn the spells kept within. Adds 2 spells of the fifth circle.",
+"<color_default>Улучшение четвертого уровня Магической гильдии.<br>\r\n\r\n<color_bright>Позволяет пришедшему герою изучить заклинания, хранящиеся внутри. Добавляет 2 заклинания пятого круга."
+],
+"Text/Game/TownBuildings/Naga/MagicGuild/Magic_Guild_5_Name.txt": [
+"Magic Guild Level Five",
+"Гильдия магов пятого уровня"
+],
+"Text/Game/TownBuildings/Naga/Marketplace/Description.txt": [
+"With the Marketplace you can buy and sell resources (exchange rates decrease with each Marketplace you own).",
+"На Торговой площадке вы можете покупать и продавать ресурсы (курсы обмена снижаются с каждой торговой площадкой, которой вы владеете)."
+],
+"Text/Game/TownBuildings/Naga/Marketplace/Name.txt": [
+"Marketplace",
+"Торговая площадка"
+],
+"Text/Game/TownBuildings/Naga/Marketplace/Resource_Silo_Description.txt": [
+"<color_default>An upgrade of the Marketplace.<br>\r\n\r\n<color_bright>The Resource Silo provides you with an additional +1 gems each day.",
+"<color_default>Обновление Торговой площадки.<br>\r\n\r\n<color_bright>Бункер ресурсов дает вам дополнительно +1 драгоценный камень каждый день."
+],
+"Text/Game/TownBuildings/Naga/Marketplace/Resource_Silo_Name.txt": [
+"Resource Silo",
+"Ресурсный бункер"
+],
+"Text/Game/TownBuildings/Naga/Shipyard/Description.txt": [
+"The Shipyard allows you to purchase ships.",
+"Верфь позволяет приобретать корабли."
+],
+"Text/Game/TownBuildings/Naga/Shipyard/Name.txt": [
+"Shipyard",
+"Верфь"
+],
+"Text/Game/TownBuildings/Naga/Special_0/Description.txt": [
+"Supports Mark of the Avenger special ability. Allows selecting favored enemy.",
+"Поддерживает специальную способность «Знак Мстителя». Позволяет выбрать любимого врага."
+],
+"Text/Game/TownBuildings/Naga/Special_0/Name.txt": [
+"Statue of the Challenger",
+"Статуя претендента"
+],
+"Text/Game/TownBuildings/Naga/Special_1/Description.txt": [
+"<color_default>An upgrade of the Statue of the Challenger.<br>\r\n\r\n<color_bright>The Statue of the Great Challenger Supports Mark of the Avenger special ability. Increases critical strike chance by 10% when attacking favored enemy.",
+"<color_default>Улучшение Статуи Претендента.<br>\r\n\r\n<color_bright>Статуя Великого претендента поддерживает специальную способность «Знак мстителя». Увеличивает шанс критического удара на 10% при атаке любимого врага."
+],
+"Text/Game/TownBuildings/Naga/Special_1/Name.txt": [
+"Statue of the Great Challenger",
+"Статуя Великого претендента"
+],
+"Text/Game/TownBuildings/Naga/Special_2/Description.txt": [
+"Provides several random resources at the beginning of each week.",
+"Предоставляет несколько случайных ресурсов в начале каждой недели."
+],
+"Text/Game/TownBuildings/Naga/Special_2/Name.txt": [
+"Mystic Pond",
+"Мистический пруд"
+],
+"Text/Game/TownBuildings/Naga/Special_3/Description.txt": [
+"Provides +2 luck bonus for defending army.",
+"Обеспечивает бонус удачи +2 для защищающейся армии."
+],
+"Text/Game/TownBuildings/Naga/Special_3/Name.txt": [
+"Sparkling Fountain",
+"Сверкающий фонтан"
+],
+"Text/Game/TownBuildings/Naga/Special_4/Description.txt": [
+"The Reef Bastion increases growth of Shark Guard, Wanizame and Sanzoku by 4.",
+"Рифовый бастион увеличивает рост Акул Стражей, Ванизаме и Санзоку на 4."
+],
+"Text/Game/TownBuildings/Naga/Special_4/Name.txt": [
+"Reef Bastion",
+"Рифовый бастион"
+],
+"Text/Game/TownBuildings/Naga/Special_5/Description.txt": [
+"The Statue of the Master Duelist increases growth of Kenshi, Kensei and Yakei by 1.",
+"Статуя мастера-дуэлянта увеличивает рост Кенши, Кенсея и Якея на 1."
+],
+"Text/Game/TownBuildings/Naga/Special_5/Name.txt": [
+"Statue of the Master Duelist",
+"Статуя мастера-дуэлянта"
+],
+"Text/Game/TownBuildings/Naga/Tavern/Description.txt": [
+"The Tavern allows to recruit heroes. Increases morale of troops defending the city by +1.",
+"Таверна позволяет нанимать героев. Повышает боевой дух войск, защищающих город, на +1."
+],
+"Text/Game/TownBuildings/Naga/Tavern/Name.txt": [
+"Tavern",
+"Таверна"
+],
+"Text/Game/TownBuildings/Naga/Town_Hall/Capitol_Description.txt": [
+"<color_default>An upgrade of the City Hall.<br>\r\n\r\n<color_bright>The Capitol earns your kingdom 4000 gold per day.",
+"<color_default>Улучшение мэрии.<br>\r\n\r\n<color_bright>Капитолий приносит вашему королевству 4000 золотых в день."
+],
+"Text/Game/TownBuildings/Naga/Town_Hall/Capitol_Name.txt": [
+"Capitol",
+"Капитолий"
+],
+"Text/Game/TownBuildings/Naga/Town_Hall/City_Hall_Description.txt": [
+"<color_default>An upgrade of the Town Hall.<br>\r\n\r\n<color_bright>The City Hall allows you to purchase town structures and earns your kingdom 2000 gold per day.",
+"<color_default>Улучшение Ратуши.<br>\r\n\r\n<color_bright>Ратуша позволяет вам покупать городские постройки и зарабатывать вашему королевству 2000 золотых в день."
+],
+"Text/Game/TownBuildings/Naga/Town_Hall/City_Hall_Name.txt": [
+"City Hall",
+"ратуша"
+],
+"Text/Game/TownBuildings/Naga/Town_Hall/Town_Hall_Description.txt": [
+"<color_default>An upgrade of the Village Hall.<br>\r\n\r\n<color_bright>The Town Hall allows you to purchase town structures and earns your kingdom 1000 gold per day.",
+"<color_default>Улучшение деревенского совета.<br>\r\n\r\n<color_bright>Ратуша позволяет вам приобретать городские постройки и зарабатывать вашему королевству 1000 золотых в день."
+],
+"Text/Game/TownBuildings/Naga/Town_Hall/Town_Hall_Name.txt": [
+"Town Hall",
+"Ратуша"
+],
+"Text/Game/TownBuildings/Naga/Town_Hall/Village_Hall_Description.txt": [
+"The Village Hall allows you to purchase town structures and earns your kingdom 500 gold per day.",
+"Деревенский Ратуша позволяет вам покупать городские постройки и зарабатывать вашему королевству 500 золотых в день."
+],
+"Text/Game/TownBuildings/Naga/Town_Hall/Village_Hall_Name.txt": [
+"Village Hall",
+"Деревенский Холл"
+],
+"Text/Game/Towns/Naga/Name.txt": [
+"Sanctuary City",
+"Город-Святилище"
+],
+"Text/Game/Towns/Types/naga.txt": [
+"Sanctuary",
+"Святилище"
+],
+"UI/MPWait/PlayersList/Item/race_naga.txt": [
+"Sanctuary",
+"Святилище"
+],
+"UI/MPWait/PlayersList/Item/race_tooltip_naga.txt": [
+"Nagas",
+"Наги"
+],
+"new_creatures/sanctuary/kappa/icon_and_text/naga_general1.txt": [
+"Kappa",
+"Каппа"
+],
+"new_creatures/sanctuary/kappa/icon_and_text/naga_general1_Desc.txt": [
+"Often jokingly described as the offspring of a toad and a turtle, Kappas are in truth minor Water Spirits linked to rivers and lakes, bound to a material shape by their alliance with the Naga priesthood. Travellers from other lands often make fun of the Kappa's appearance and demeanour, but the Naga know better and never underestimate the martial talents of these strange creatures.",
+"Каппы, которых в шутку называют потомками жабы и черепахи, на самом деле являются второстепенными духами воды, связанными с реками и озерами, связанными с материальной формой своим союзом со жречеством нагов. Путешественники из других стран часто высмеивают внешний вид и поведение капп, но наги знают лучше и никогда не недооценивают боевые таланты этих странных существ."
+],
+"new_creatures/sanctuary/kappa_up/icon_and_text/naga_general1.txt": [
+"Kappa Shoya",
+"Каппа Шойя"
+],
+"new_creatures/sanctuary/kappa_up/icon_and_text/naga_general1_Desc.txt": [
+"Shoyas are venerable Kappas, bound to the most sacred rivers and lakes, who constantly purify the waters from which they obtain their strength. In doing so, they accumulate concentrated doses of spiritual toxins that they can use as a weapon against their enemies.",
+"Шойя — почтенные каппы, привязанные к самым священным рекам и озерам, постоянно очищающие воды, из которых они черпают свою силу. При этом они накапливают концентрированные дозы духовных токсинов, которые могут использовать в качестве оружия против своих врагов."
+],
+"new_creatures/sanctuary/kappa_up2/icon_and_text/naga_general1.txt": [
+"Kappa Rojin",
+"Каппа Рожин"
+],
+"new_creatures/sanctuary/kappa_up2/icon_and_text/naga_general1_Desc.txt": [
+"The jungles of Hashima hide many secrets - both the thrilling ones, as well as those, which curious travellers should never wish to discover. For their depth is the home of Kappa Rojin. These seemingly innocent creatures turn out to be very dangerous in battle due to their miniature size and fighting style, which is completely different from their tamed kin. Their wildness also means that no mage will be able to tame these Hashimian \"guardians\". They tend to back up Naga during the war, being great support to their armies.",
+"Джунгли Хашимы таят в себе множество тайн – как захватывающих, так и таких, которые любопытным путешественникам никогда не стоит открывать. В их глубине находится дом Каппы Роджина. Эти, казалось бы, невинные существа оказываются очень опасными в бою из-за своих миниатюрных размеров и стиля боя, совершенно отличного от их прирученных сородичей. Их дикость также означает, что ни один маг не сможет приручить этих хашимских «стражей». Они склонны поддерживать нагов во время войны, оказывая большую поддержку их армиям."
+],
+"new_creatures/sanctuary/naga_basic_general/icon_and_text/naga_general1.txt": [
+"Naga General",
+"Нага Генерал"
+],
+"new_creatures/sanctuary/naga_basic_general/icon_and_text/naga_general1_Desc.txt": [
+"Only the Nagas with highest rank and experience may receive the title of General. Not only the presence of a wise commander alone bolsters troops' morale, but also the Goddess herself blessed him with a power allowing to ward off spells. Some say that these are simple warriors who witnessed an epiphany, although their warcraft rather contradicts such claims.",
+"Только Наги с самым высоким рангом и опытом могут получить звание Генерала. Не только присутствие мудрого командира поднимает боевой дух войска, но и сама Богиня благословила его силой, позволяющей отражать заклинания. Некоторые говорят, что это простые воины, ставшие свидетелями прозрения, хотя их боевое искусство противоречит таким утверждениям."
+],
+"new_creatures/sanctuary/naga_warrior/icon_and_text/naga_general1.txt": [
+"Kenshi",
+"Кенши"
+],
+"new_creatures/sanctuary/naga_warrior/icon_and_text/naga_general1_Desc.txt": [
+"These honourable and powerful warriors, part of the Deep Nagas (the largest of the three Naga species), are distinguished by their dark scales and faces that are more reptilian than human. They reside in underwater cities at the bottom of the Jade Ocean.",
+"Эти благородные и могущественные воины, принадлежащие к Глубинным Нагам (самым крупным из трех видов Наг), отличаются темной чешуей и лицами, которые больше напоминают рептилий, чем людей. Они проживают в подводных городах на дне Нефритового океана."
+],
+"new_creatures/sanctuary/naga_warrior_up/icon_and_text/naga_general1.txt": [
+"Kensei",
+"Кенсей"
+],
+"new_creatures/sanctuary/naga_warrior_up/icon_and_text/naga_general1_Desc.txt": [
+"Certain Deep Nagas are born with four arms. They undergo a back-breaking training to master a combat style called the Four Waves, that is adapted to their unique anatomy. Once they demonstrate a sufficient mastery of this martial art, they are reverently called Kenseis, \"Sword Saints\".",
+"Некоторые глубинные наги рождаются с четырьмя руками. Они проходят изнурительную подготовку, чтобы овладеть боевым стилем под названием «Четыре волны», адаптированным к их уникальной анатомии. Как только они демонстрируют достаточное мастерство в этом боевом искусстве, их благоговейно называют Кенсеями, «Святыми Меча»."
+],
+"new_creatures/sanctuary/naga_yakei/icon_and_text/naga_general1.txt": [
+"Yakei",
+"Якей"
+],
+"new_creatures/sanctuary/naga_yakei/icon_and_text/naga_general1_Desc.txt": [
+"Certain, and very few, young Nagas have the extraordinary sword-wielding talent, comparable to that of an old warrior with years of experience. When the time comes, said younglings venture to the bottom of the Jade Sea, where the mysterious Arena of the Winners is located. Thereat, they learn special techniques and that knowledge provides them with 'Yakei' title when they return to the surface. Such warrior can be equal to some of the lesser generals, and his swift strikes, parries and evasions make him formidable opponent on the battlefield.",
+"Некоторые, и очень немногие, молодые наги обладают исключительным талантом владения мечом, сравнимым с талантом старого воина с многолетним опытом. Когда придет время, упомянутые юнлинги отправятся на дно Нефритового моря, где находится таинственная Арена Победителей. При этом они изучают специальные техники, и эти знания дают им титул «Якей», когда они возвращаются на поверхность. Такой воин может сравниться с некоторыми из младших генералов, а его быстрые удары, парирования и уклонения делают его грозным противником на поле боя."
+],
+"new_creatures/sanctuary/shark_warrior/icon_and_text/naga_general1.txt": [
+"Shark Guard",
+"Акула Страж"
+],
+"new_creatures/sanctuary/shark_warrior/icon_and_text/naga_general1_Desc.txt": [
+"In the year 512 Year of the Seventh Ddragon, the Wizards of the Seven Cities created the Beastmen as guards, servants... and playthings. Perhaps one of the most bizarre experiments of a particularly imaginative wizard was to create a hybrid between man and shark, a breed which the wizard hoped would make unsurpassed naval troops. The members of the Wizard Council were not convinced and decided to trade the military use for a political one: they offered the creatures as a gift to the Naga lords. The Nagas welcomed the Sharkmen as equals rather than slaves, and offered them honourable positions as guards of their underwater palaces. In return, the Shark Guards follow their masters with unyielding pride and loyalty.",
+"В 512 году Седьмого Ддрагона Волшебники Семи Городов создали Зверолюдей в качестве охранников, слуг... и игрушек. Возможно, одним из самых причудливых экспериментов особенно изобретательного волшебника было создание гибрида человека и акулы, породы, из которой, как надеялся волшебник, будут созданы непревзойденные военно-морские силы. Членов Совета волшебников это не убедило, и они решили поменять военное использование на политическое: они предложили существ в дар лордам наг. Наги приветствовали акулолюдей как равных, а не рабов, и предлагали им почетные должности охранников своих подводных дворцов. В свою очередь, Акулья стража следует за своими хозяевами с непоколебимой гордостью и преданностью."
+],
+"new_creatures/sanctuary/shark_warrior_up/icon_and_text/naga_general1.txt": [
+"Wanizame",
+"Ванизаме"
+],
+"new_creatures/sanctuary/shark_warrior_up/icon_and_text/naga_general1_Desc.txt": [
+"Wanizame are Shark Guards that have proven their valor and dependability not only to their Naga lords, but to their brother Sharks-in-arms as well. This title is offered by representatives of both in a formal ritual that takes place deep in the ocean, although only those involved have ever witnessed it.",
+"Ванизаме — Акулья стража, доказавшая свою доблесть и надежность не только своим повелителям-нагам, но и своим братьям-акулам по оружию. Этот титул дается представителями обоих в формальном ритуале, который происходит глубоко в океане, хотя свидетелями этого когда-либо были только те, кто участвовал в нем."
+],
+"new_creatures/sanctuary/shark_warrior_up2/icon_and_text/naga_general1.txt": [
+"Sanzoku",
+"Сандзоку"
+],
+"new_creatures/sanctuary/shark_warrior_up2/icon_and_text/naga_general1_Desc.txt": [
+"In the east of the Naga isles lie yet undiscovered lands, inhabited by the Shuo Yang clan. Shark Guards of said clan come equipped with the highest quality weapons and armor, even for the standards of the serpent-men. They use secret martial arts that prevent the enemy from counter-attacking. Very few have ever come close to defeating a Sanzoku in duel, even fewer lived to tell the tale.",
+"На востоке островов Наг лежат еще неизведанные земли, населенные кланом Шуо Ян. Акулий Страж указанного клана оснащен оружием и доспехами высочайшего качества, даже по стандартам людей-змей. Они используют секретные боевые искусства, которые не позволяют врагу контратаковать. Очень немногим удавалось когда-либо приблизиться к победе над Сандзоку в дуэли, и еще меньше людей дожили до того, чтобы рассказать эту историю."
+]
+}

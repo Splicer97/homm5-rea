@@ -132,7 +132,8 @@ public sealed partial class Adventure
         if (!KingdomTerms(h)) return 0;
         const string k = "adventure/TownBuildingBonuses/";
         return Math.Clamp((int)Core.Stats.Get(k + "Heaven_GrailLuckBoost", 0), 0, 5) * GrailFlag(h, Towns.Haven)
-             + Math.Clamp((int)Core.Stats.Get(k + "Sylvian_GrailLuckBoost", 0), 0, 5) * GrailFlag(h, Towns.Sylvan);
+             + Math.Clamp((int)Core.Stats.Get(k + "Sylvian_GrailLuckBoost", 0), 0, 5)
+               * (GrailFlag(h, Towns.Sylvan) + GrailFlag(h, Towns.Naga));
     }
 
     /// <summary>vf 0x23c = 00b4c190: base attack / defence (below 0 → 0), spell power / knowledge (below 1 → 1), morale (+0x44), luck (+0x40).</summary>

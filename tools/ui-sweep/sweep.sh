@@ -9,7 +9,7 @@
 #        tools/ui-sweep/sweep.sh out/adv --adventure=Maps/SingleMissions/... --ui-sweep-skip='EndTurn|Quit'
 # The game runs with its own user data folder (OUTDIR/appdata, seeded from the real one's profiles), so options,
 # profiles and saves the sweep touches never change the player's.
-# Env: GODOT (default the repo's 4.7.2 console exe), H5_SWEEP_PROJECT (default <repo>/game), H5_SWEEP_MAX_MB (a run
+# Env: GODOT (default the repo's 4.8 console exe), H5_SWEEP_PROJECT (default <repo>/game), H5_SWEEP_MAX_MB (a run
 # whose Godot grows past it is killed, default 3000: the PC is shared; a run that hits it is worth a look as a leak).
 set -u
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
@@ -24,7 +24,7 @@ while [ $# -gt 0 ]; do
 done
 [ $# -ge 1 ] || { sed -n '2,12p' "$0"; exit 2; }
 OUT=$(mkdir -p "$1" && cd "$1" && pwd -W 2>/dev/null || (cd "$1" && pwd)); shift
-GODOT=${GODOT:-$REPO/tools/godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe}
+GODOT=${GODOT:-$REPO/tools/godot/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe}
 PROJECT=${H5_SWEEP_PROJECT:-$REPO/game}
 TARGS=(); [ -n "$TARGET" ] && TARGS=("--target=$TARGET")
 

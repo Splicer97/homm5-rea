@@ -9,7 +9,7 @@ public sealed class CreatureDef
     /// <summary>PresetPrice (SCreature +0xcc, serializer 00ade8c0): a duel preset stack's price per creature (00b5e850); 0 = Power / ArmyCostDivider.</summary>
     public int PresetPrice;
     public string Id = "";
-    /// <summary>CreatureType enum value of <see cref="Id"/> (types.xml): the exe's creature table index; -1 when missing.</summary>
+    /// <summary>CreatureType enum value of <see cref="Id"/> (types.xml), or for extra table rows (Naga) the item index in Creatures.xdb; -1 when neither exists.</summary>
     public int Number = -1;
     /// <summary>In the stock engine's fixed-size table (StockTables): only these take part in random pools.</summary>
     public bool Stock = true;

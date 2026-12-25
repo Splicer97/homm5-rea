@@ -21,7 +21,7 @@ if [ -z "${H5_MMH_DIR:-}" ]; then d="${H5CI_DIR_mmh:-/gamedata/mmh}"; [ -d "$d" 
 # connect (measured: 2 of 110 fail with the default, none with this). The Windows PCs have 20 logical processors.
 export DOTNET_ThreadPool_ForceMinWorkerThreads="${DOTNET_ThreadPool_ForceMinWorkerThreads:-0x40}"
 # The solution builds with the .NET 8 SDK, as on the Windows PCs (the image also holds the web build's .NET 10 SDK).
-[ -n "${H5CI_LOCAL:-}" ] || [ -f global.json ] || printf '{ "sdk": { "version": "8.0.415", "rollForward": "latestPatch" } }\n' > global.json
+[ -n "${H5CI_LOCAL:-}" ] || [ -f global.json ] || printf '{ "sdk": { "version": "10.0.100", "rollForward": "latestMinor" } }\n' > global.json
 t0=$(date +%s)
 BFLAGS=(-p:UseSharedCompilation=false); [ -n "${H5CI_LOCAL:-}" ] && BFLAGS=()
 build() { dotnet build "$1" -nologo -v q -clp:NoSummary "${BFLAGS[@]}" 2>&1 | tee -a "$OUT/$FIRST/build.log" | grep -E --line-buffered ' error |^MSBUILD : error|Build FAILED' | sort -u; return "${PIPESTATUS[0]}"; }
@@ -51,7 +51,7 @@ for n in AdvNet Adventure Rmg Save Combat Scripting; do grep -q "tests[\\/]H5.$n
 while IFS= read -r p; do n=$(basename "${p//\\//}" .csproj); case " ${NAMES[*]} " in *" $n "*) ;; *) NAMES+=("$n") ;; esac
 done < <(grep -o 'tests[\\/][^"]*\.csproj' H5Reborn.sln)
 one() { # SET NAME SUB FILTER: OUT/SET/SUB/NAME.trx; its log goes to OUT/SET/SUB.log and the screen in one piece when it ends
-  local s=$1 n=$2 res="$OUT/$1/$3" filter=$4 l="$OUT/$1/$3/logs/$2.log" dll="tests/$2/bin/Debug/net8.0/$2.dll" rc args v="H5CI_DIR_$1"
+  local s=$1 n=$2 res="$OUT/$1/$3" filter=$4 l="$OUT/$1/$3/logs/$2.log" dll="tests/$2/bin/Debug/net10.0/$2.dll" rc args v="H5CI_DIR_$1"
   args=("$dll" --nologo --logger "trx;LogFileName=$n.trx" --results-directory "$res")
   [ -f tests/stock.runsettings ] && args+=(--settings tests/stock.runsettings)
   [ -n "$filter" ] && args+=(--filter "$filter")

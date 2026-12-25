@@ -180,9 +180,10 @@ public sealed class CustomGameSetup
 
     /// <summary>Faction order of the race table (ETownType order, as the engine's playable races).</summary>
     public static readonly string[] AllRaces =
-        { "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD" };
+        { "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD", "TOWN_NAGA" };
 
     readonly AdvMap _map;
+    readonly bool _hasNaga;
     readonly Dictionary<string, List<string>> _heroesByRace = new();
     public List<SetupSlot> Slots { get; } = new();
     /// <summary>The wait controller's flag (+0x28): rows other than the first are locked.</summary>
@@ -209,6 +210,7 @@ public sealed class CustomGameSetup
         _map = map;
         LockOthers = lockOthers;
         HotSeat = hotSeat;
+        _hasNaga = db.Buildings.ContainsKey("TOWN_NAGA");
         BuildHeroPool(db);
         var teams = H5.Adventure.Engine.Adventure.SlotTeams(map);
         foreach (var mp in map.Players.Where(p => p.Active))
@@ -303,6 +305,8 @@ public sealed class CustomGameSetup
                     if (AllRaces.Contains(r.Town)) set.Add(r.Town);
         }
         if (set.Count == 0) set.UnionWith(AllRaces);
+        // Crown of the Deep: the Naga faction is always offered; picking it converts the player's start town to Naga in Adventure.Setup.
+        if (_hasNaga) set.Add("TOWN_NAGA");
         return AllRaces.Where(set.Contains).ToList();
     }
 
@@ -452,7 +456,7 @@ public sealed class CustomGameSetup
         }
     }
 
-    internal void Revalidate(SetupSlot s)
+    public void Revalidate(SetupSlot s)
     {
         if (s.Race != null && !s.Races.Contains(s.Race)) s.Race = null;
         if (s.Races.Count == 1) s.Race = s.Races[0];

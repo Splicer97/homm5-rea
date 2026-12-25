@@ -88,7 +88,7 @@ public sealed partial class PuzzleMapScreen : Control
     static string PuzzleFile(string race) => race switch
     {
         "TOWN_PRESERVE" => "Rampart", "TOWN_ACADEMY" => "Academy", "TOWN_DUNGEON" => "Dungeon", "TOWN_NECROMANCY" => "Necropolis",
-        "TOWN_INFERNO" => "Inferno", "TOWN_FORTRESS" => "Dwarven", "TOWN_STRONGHOLD" => "Stronghold", _ => "Heaven",
+        "TOWN_INFERNO" => "Inferno", "TOWN_FORTRESS" => "Dwarven", "TOWN_STRONGHOLD" => "Stronghold", "TOWN_NAGA" => "Rampart", _ => "Heaven",
     };
 
     readonly UiNode? _graal;

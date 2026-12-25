@@ -10,8 +10,13 @@ namespace H5.Adventure.Engine;
 
 public sealed partial class Adventure
 {
-    static readonly string[] PlayableRaces =
+    static readonly string[] StockRaces =
         { "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD" };
+    static readonly string[] RacesWithNaga =
+        { "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD", "TOWN_NAGA" };
+    /// <summary>The playable races: the stock eight, plus the Naga faction when the Crown of the Deep pak is mounted
+    /// (its creature table carries CREATURE_NAGA_PIXIE).</summary>
+    string[] PlayableRaces => Core.Creatures.ContainsKey("CREATURE_NAGA_PIXIE") ? RacesWithNaga : StockRaces;
 
     /// <summary>Creates the initial state for a map and returns the engine plus the opening events.</summary>
     public static (Adventure Game, List<AdvEvent> Opening) NewGame(AdventureDb db, AdvMap map, GameSetup setup)
@@ -103,6 +108,7 @@ public sealed partial class Adventure
                 race = list.Count == 1 ? list[0] : list[(int)(TrackerDraw() % (uint)list.Count)];
             }
             var p = new PlayerState { Index = mp.Index, Team = teams[mp.Index] >= 0 ? teams[mp.Index] : mp.Team, Race = race, Colour = PlayerColour(mp), Human = ps.Human && mp.CanBeHuman };
+            if (race == "TOWN_NAGA") ConvertTownsToNaga(p.Index);
             p.Purse = StartPurse(p.Human);
             // 00c9fa80: the map's DenyFogOfWarForAllies, each through vf 0x228(id, 0) (004fd550 adds an id once).
             foreach (var a in mp.DenyFogOfWarForAllies) DenyFogForAlly(p, a, deny: true);
@@ -152,6 +158,28 @@ public sealed partial class Adventure
             foreach (var hi in mp.ReserveHeroInstances) Mark(hero, hi.Shared?.Town);
         var pick = town.Any(x => x) ? town : hero.Any(x => x) ? hero : anyHero.Any(x => x) ? anyHero : null;
         return PlayableRaces.Where((r, i) => pick == null || pick[i]).ToList();
+    }
+
+    /// <summary>
+    /// Crown of the Deep: a player who chose TOWN_NAGA in the custom-game setup gets their fixed-race map towns turned
+    /// into Naga towns (the shared, blocked tiles and TownType swapped to MapObjects/Naga.(AdvMapTownShared).xdb).
+    /// Random-town slots still draw their race later (and a Naga player makes that town Naga in SetupMapTown).
+    /// </summary>
+    void ConvertTownsToNaga(int owner)
+    {
+        var nagaShared = Db.SharedGroup("TOWN_ANY").FirstOrDefault(pth => Db.Catalog.Get(pth).TownType == "TOWN_NAGA");
+        if (nagaShared == null) return;
+        foreach (var o in Map.Objects)
+        {
+            if (o.Kind != ObjectKind.Town || o.Owner != owner) continue;
+            if ((o.PlacedTownType ?? o.TownType) == RandomTownType) continue;
+            o.TownType = "TOWN_NAGA";
+            if (o.SharedPath == nagaShared) continue;
+            var oldTiles = o.BlockedTiles.ToList();
+            o.SharedPath = nagaShared;
+            o.Shared = Db.Catalog.Get(nagaShared);
+            RefreshBlocking(oldTiles.Concat(o.BlockedTiles).Concat(o.ActiveTiles));
+        }
     }
 
     /// <summary>The start town 00c9f7b0 drew for a player whose map MainTown is not set (map player index → town object).</summary>
@@ -881,7 +909,7 @@ public sealed partial class Adventure
                 : StartArmyCount(cr.WeeklyGrowth, Coef($"MinWeekGrowthCoef_{tierKey}"), Coef($"MaxWeekGrowthCoef_{tierKey}"), draw());
             if (n > 0 || forced) PutStack(h, creature, Math.Max(1, n));
         }
-        var spec = SpecialisationCreatures.GetValueOrDefault(h.Specialization);
+        var spec = SpecialisationCreatureFor(h.Specialization, h.Town);
         int specTier = spec != null && Core.Creatures.TryGetValue(spec, out var sc) ? sc.Tier : 0;
         if (spec == null)
             for (int t = 1; t <= 3; t++) Roll(tierBase[t], $"Tier{t}", false);
@@ -917,7 +945,7 @@ public sealed partial class Adventure
             float lo = X87.Chop((float)cr.WeeklyGrowth * (float)gen.Dbl($"MinWeekGrowthCoef_{tierKey}"));
             if ((int)lo >= 1) n++; else known = false;
         }
-        var spec = SpecialisationCreatures.GetValueOrDefault(specialization);
+        var spec = SpecialisationCreatureFor(specialization, town);
         int specTier = spec != null && Core.Creatures.TryGetValue(spec, out var sc) ? sc.Tier : 0;
         if (spec == null)
             for (int t = 1; t <= 3; t++) Roll(tierBase[t], $"Tier{t}", false);
@@ -936,8 +964,10 @@ public sealed partial class Adventure
     public string?[] StartArmyBases(string town)
     {
         var tierBase = new string?[4];
-        foreach (var c in Core.Creatures.Values.Where(c => c.Number is > 0 and < 180).OrderBy(c => c.Number))
-            if (c.Town == town && c.BaseCreature is "" or "CREATURE_UNKNOWN" && c.Tier is >= 1 and <= 3) tierBase[c.Tier] = c.Id;
+        foreach (var c in Core.Creatures.Values
+                     .Where(c => c.Town == town && c.BaseCreature is "" or "CREATURE_UNKNOWN" && c.Tier is >= 1 and <= 3)
+                     .OrderBy(c => c.Number))
+            tierBase[c.Tier] = c.Id;
         return tierBase;
     }
 
@@ -968,6 +998,25 @@ public sealed partial class Adventure
     /// FUN_00b4bf10 (hero vfunc 0x298): the specialisation (hero +0x8c) looked up in the 24 {spec, creature, …} entries
     /// at 00f75648 (HeroSpecialization / CreatureType enum values in the comments); other specialisations have none.
     /// </summary>
+    static readonly IReadOnlyDictionary<string, string> NagaSpecialisationCreatures = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["CREATURE_PIXIE"] = "CREATURE_NAGA_PIXIE", ["CREATURE_SPRITE"] = "CREATURE_NAGA_SPRITE", ["CREATURE_DRYAD"] = "CREATURE_NAGA_DRYAD",
+        ["CREATURE_BLADE_JUGGLER"] = "CREATURE_NAGA_BLADE_JUGGLER", ["CREATURE_WAR_DANCER"] = "CREATURE_NAGA_WAR_DANCER", ["CREATURE_BLADE_SINGER"] = "CREATURE_NAGA_BLADE_SINGER",
+        ["CREATURE_WOOD_ELF"] = "CREATURE_NAGA_WOOD_ELF", ["CREATURE_GRAND_ELF"] = "CREATURE_NAGA_GRAND_ELF", ["CREATURE_SHARP_SHOOTER"] = "CREATURE_NAGA_SHARP_SHOOTER",
+        ["CREATURE_DRUID"] = "CREATURE_NAGA_DRUID", ["CREATURE_DRUID_ELDER"] = "CREATURE_NAGA_DRUID_ELDER", ["CREATURE_HIGH_DRUID"] = "CREATURE_NAGA_HIGH_DRUID",
+        ["CREATURE_UNICORN"] = "CREATURE_NAGA_UNICORN", ["CREATURE_WAR_UNICORN"] = "CREATURE_NAGA_WAR_UNICORN", ["CREATURE_WHITE_UNICORN"] = "CREATURE_NAGA_WHITE_UNICORN",
+        ["CREATURE_TREANT"] = "CREATURE_NAGA_TREANT", ["CREATURE_TREANT_GUARDIAN"] = "CREATURE_NAGA_TREANT_GUARDIAN", ["CREATURE_ANGER_TREANT"] = "CREATURE_NAGA_ANGER_TREANT",
+        ["CREATURE_GREEN_DRAGON"] = "CREATURE_NAGA_GREEN_DRAGON", ["CREATURE_GOLD_DRAGON"] = "CREATURE_NAGA_GOLD_DRAGON", ["CREATURE_RAINBOW_DRAGON"] = "CREATURE_NAGA_RAINBOW_DRAGON",
+    };
+    static string NagaCreature(string id) => NagaSpecialisationCreatures.GetValueOrDefault(id) ?? id;
+
+    /// <summary>The specialisation's creature for a hero of <paramref name="town"/>: Naga heroes use the Naga creatures
+    /// (and HUNTER, the Naga tier-3 specialisation, maps to Kappas); stock heroes use the stock table.</summary>
+    static string? SpecialisationCreatureFor(string? spec, string? town) =>
+        town == "TOWN_NAGA" && spec == "HERO_SPEC_HUNTER" ? "CREATURE_NAGA_WOOD_ELF"
+        : town == "TOWN_NAGA" && SpecialisationCreatures.GetValueOrDefault(spec ?? "") is { } c ? NagaCreature(c)
+        : SpecialisationCreatures.GetValueOrDefault(spec ?? "");
+
     public static readonly IReadOnlyDictionary<string, string> SpecialisationCreatures = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["HERO_SPEC_PEASANTS"] = "CREATURE_PEASANT",            // 4 → 1
@@ -977,6 +1026,7 @@ public sealed partial class Adventure
         ["HERO_SPEC_HOUNDS"] = "CREATURE_HELL_HOUND",           // 18 → 19
         ["HERO_SPEC_SUCCUBUSES"] = "CREATURE_SUCCUBUS",         // 19 → 21
         ["HERO_SPEC_BLADE_MASTER"] = "CREATURE_BLADE_JUGGLER",  // 21 → 45
+        ["HERO_SPEC_HUNTER"] = "CREATURE_WOOD_ELF",             // Naga Master of Kappas (tier 3)
         ["HERO_SPEC_ELVES"] = "CREATURE_WOOD_ELF",              // 22 → 47
         ["HERO_SPEC_UNICORNS"] = "CREATURE_UNICORN",            // 23 → 51
         ["HERO_SPEC_ZOMBIES"] = "CREATURE_WALKING_DEAD",        // 30 → 31

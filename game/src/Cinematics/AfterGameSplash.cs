@@ -30,13 +30,20 @@ public partial class AfterGameSplash : UiScreen
         MouseFilter = MouseFilterEnum.Stop;
     }
 
-    /// <summary>Shows the splash (unless disabled with `--no-splash`) and then quits.</summary>
+    /// <summary>
+    /// Exits immediately. The stock after-game splash (UI/AfterGameSplash: promotional screenshots / text) was
+    /// shown on every quit and looked like a tutorial starting; removed by request. `--splash` brings it back.
+    /// </summary>
     public static void ShowAndQuit(SceneTree tree)
     {
-        if (StartupOptions.DisableSplash) { tree.Quit(); return; }
-        var layer = new CanvasLayer { Layer = 100, Name = "AfterGameSplash" };
-        tree.Root.AddChild(layer);
-        layer.AddChild(new AfterGameSplash(() => tree.Quit()));
+        if (OS.GetCmdlineUserArgs().Contains("--splash"))
+        {
+            var layer = new CanvasLayer { Layer = 100, Name = "AfterGameSplash" };
+            tree.Root.AddChild(layer);
+            layer.AddChild(new AfterGameSplash(() => tree.Quit()));
+            return;
+        }
+        tree.Quit();
     }
 
     public override void _Ready()

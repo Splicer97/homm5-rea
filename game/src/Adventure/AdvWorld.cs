@@ -1188,7 +1188,7 @@ public partial class AdvWorld : Node3D
 
     static readonly string[] TownTypes =
         { "TOWN_SPECIAL", "TOWN_RANDOM_TYPE", "TOWN_NO_TYPE", "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON",
-          "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD" };
+          "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD", "TOWN_NAGA" };
 
     /// <summary>types.xml TownType value of a TOWN_* id, or null.</summary>
     static int? TownTypeValue(string race)
@@ -1315,6 +1315,7 @@ public partial class AdvWorld : Node3D
         ["TOWN_INFERNO"] = "MapObjects/Inferno.(AdvMapTownShared).xdb",
         ["TOWN_FORTRESS"] = "MapObjects/Fortress.(AdvMapTownShared).xdb",
         ["TOWN_STRONGHOLD"] = "MapObjects/Orc_Stronghold.(AdvMapTownShared).xdb",
+        ["TOWN_NAGA"] = "MapObjects/Naga.(AdvMapTownShared).xdb",
     };
 
     static readonly Dictionary<string, string?> _monsterShared = new(StringComparer.OrdinalIgnoreCase);

@@ -20,7 +20,11 @@ public sealed partial class OriginalAdventureAI
     /// </summary>
     public static double[] AvengerEnemyTable(Engine.Adventure g, AdventureAiStats st, AdventureDifficulty diff, int me)
     {
-        var table = new double[AvengerTableSize];
+        // The stock table is 0xb4 entries (numbers 1..179). Extra creatures appended by a faction pack (Naga, 180+)
+        // extend it so their numbers are scored and chosen by the same rule.
+        int size = AvengerTableSize;
+        foreach (var c in g.Core.Creatures.Values) if (c.Number >= size) size = c.Number + 1;
+        var table = new double[size];
         bool noHumans = !g.S.Players.Any(p => p.Alive && p.Human);
         foreach (var p in g.S.Players)
         {
@@ -33,7 +37,7 @@ public sealed partial class OriginalAdventureAI
                 {
                     if (s is not { Count: > 0 } || !g.Core.Creatures.TryGetValue(s.Creature, out var cd)) continue;
                     int n = cd.Number;
-                    if (n <= 0 || n >= AvengerTableSize) continue;
+                    if (n <= 0 || n >= size) continue;
                     long v = StackValue(g, st, s, h);
                     table[n] = X87.AddExact(X87.Mul(v, coef), table[n]);
                 }
@@ -43,8 +47,8 @@ public sealed partial class OriginalAdventureAI
     }
 
     /// <summary>
-    /// FUN_009c3930(town) with the hero: when the town has ability 10 or 11 (Preserve TB_SPECIAL_0, the Avenger's Guild,
-    /// level 1 / 2), the hero's town type is TOWN_PRESERVE (vf 0x254 = 4) and it has favoured enemies to fill (IAvenger
+    /// FUN_009c3930(town) with the hero: when the town has ability 10 or 11 (Preserve / Naga TB_SPECIAL_0, the Avenger's
+    /// Guild, level 1 / 2), the hero's town type is TOWN_PRESERVE or TOWN_NAGA and it has favoured enemies to fill (IAvenger
     /// vf 0x25c, maximum vf 0x14 = Avenger mastery &gt; 0): the <see cref="AvengerEnemyTable"/> entries are merge-sorted
     /// (009c8060, stable) by value descending (009c2fc0: a.value &gt; b.value), then taken in that order — numbers whose
     /// creature the guild allows (IAvenger vf 0x10 = 009a8be0) — until the list holds the maximum or the table ends;
@@ -53,14 +57,15 @@ public sealed partial class OriginalAdventureAI
     /// </summary>
     public static List<string>? AvengerChoice(Engine.Adventure g, AdventureAiStats st, AdventureDifficulty diff, HeroState h, TownState t)
     {
-        if (t.Type != "TOWN_PRESERVE" || t.Level(Engine.Adventure.AvengersGuild) <= 0 || h.Town != "TOWN_PRESERVE") return null;
+        if (t.Type is not ("TOWN_PRESERVE" or "TOWN_NAGA") || t.Level(Engine.Adventure.AvengersGuild) <= 0
+            || h.Town != t.Type) return null;
         int max = Engine.Adventure.FavoriteEnemiesMax(h);
         if (max <= 0) return null;
         var table = AvengerEnemyTable(g, st, diff, h.Owner);
         var byNumber = new Dictionary<int, string>();
         foreach (var c in g.Core.Creatures.Values)
-            if (c.Number > 0 && c.Number < AvengerTableSize) byNumber.TryAdd(c.Number, c.Id);
-        var order = Enumerable.Range(0, AvengerTableSize).OrderByDescending(i => table[i]).ToList();   // stable
+            if (c.Number > 0 && c.Number < table.Length) byNumber.TryAdd(c.Number, c.Id);
+        var order = Enumerable.Range(0, table.Length).OrderByDescending(i => table[i]).ToList();   // stable
         var list = new List<string>();
         foreach (int n in order)
         {

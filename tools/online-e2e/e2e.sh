@@ -33,7 +33,7 @@ SERVER_PID=
 if [[ "$SERVER" == local* ]]; then
   PORT=${SERVER#local}; PORT=${PORT#:}; PORT=${PORT:-27745}
   if [ "$TARGET" = stock ]; then GD=${H5_E2E_GAME_DIR:-G:/HoMM 5 - Tribes of the East}; else GD=${H5_E2E_GAME_DIR:-G:/HoMM 5 - Tribes of the East (5.5)}; fi
-  DLL="$REPO/src/H5.Server/bin/Debug/net8.0/h5server.dll"
+  DLL="$REPO/src/H5.Server/bin/Debug/net10.0/h5server.dll"
   dotnet build "$REPO/src/H5.Server" -v q -nologo > "$OUT/server-build.log" 2>&1 || { echo "[e2e] server build failed ($OUT/server-build.log)"; exit 1; }
   mkdir -p "$OUT/server-saves"
   dotnet "$DLL" --port "$PORT" --bind 127.0.0.1 --no-lan --name e2e-local --game-dir "$GD" --save-dir "$(cd "$OUT/server-saves" && (pwd -W 2>/dev/null || pwd))" > "$OUT/server.log" 2>&1 & SERVER_PID=$!

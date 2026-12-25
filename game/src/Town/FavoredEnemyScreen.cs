@@ -52,7 +52,7 @@ public sealed partial class FavoredEnemyScreen : TownSubScreen
     }
 
     public static bool CanOpen(TownScreen owner) =>
-        owner.Town.Type == "TOWN_PRESERVE" && owner.Town.Level(H5.Adventure.Engine.Adventure.AvengersGuild) > 0;
+        (owner.Town.Type is "TOWN_PRESERVE" or "TOWN_NAGA") && owner.Town.Level(H5.Adventure.Engine.Adventure.AvengersGuild) > 0;
 
     H5.Adventure.Engine.Adventure Game => Owner.Session.Game;
 
@@ -78,7 +78,7 @@ public sealed partial class FavoredEnemyScreen : TownSubScreen
     }
 
     static readonly string[] TownOrder =
-        { "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD" };
+        { "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD", "TOWN_NAGA" };
 
     /// <summary>FUN_00647ae0: step through the candidates from the current entry until the strict check passes.</summary>
     string Next(int panel, int slot, bool back)

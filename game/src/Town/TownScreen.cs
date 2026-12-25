@@ -389,8 +389,8 @@ public partial class TownScreen : Control
     bool BarbarianInTown() => VisitingHero() is { Town: "TOWN_STRONGHOLD" } || GarrisonHero() is { Town: "TOWN_STRONGHOLD" };
 
     /// <summary>
-    /// EnterSpecial (00614e60, jump table 006151c8 on the town type 3..10): building and required skill — Haven
-    /// TB_SPECIAL_1 / Training (0xd), Preserve TB_SPECIAL_0 / Avenger (0x10), Academy TB_SPECIAL_2 / Artificer (0x11,
+    /// EnterSpecial (00614e60, jump table 006151c8 on the town type 3..11): building and required skill — Haven
+    /// TB_SPECIAL_1 / Training (0xd), Preserve and Naga TB_SPECIAL_0 / Avenger (0x10), Academy TB_SPECIAL_2 / Artificer (0x11,
     /// the visiting hero only), Dungeon TB_SPECIAL_3, Necropolis TB_SPECIAL_2, Inferno and Stronghold TB_SPECIAL_5,
     /// Fortress town vf 0x4c(0x20) (ability 0x20's building, TB_SPECIAL_1). The tooltip's special value is the
     /// building's name (00cd3fc0(1)); 00614440 enables it when built; then, with a skill, the visiting hero (vf 0x18(0))
@@ -405,7 +405,7 @@ public partial class TownScreen : Control
         (string Building, string? Skill, bool Both) spec = Town.Type switch
         {
             "TOWN_HEAVEN" => ("TB_SPECIAL_1", "HERO_SKILL_TRAINING", true),
-            "TOWN_PRESERVE" => ("TB_SPECIAL_0", "HERO_SKILL_AVENGER", true),
+            "TOWN_PRESERVE" or "TOWN_NAGA" => ("TB_SPECIAL_0", "HERO_SKILL_AVENGER", true),
             "TOWN_ACADEMY" => ("TB_SPECIAL_2", "HERO_SKILL_ARTIFICIER", false),
             "TOWN_DUNGEON" => ("TB_SPECIAL_3", null, true),
             "TOWN_NECROMANCY" => ("TB_SPECIAL_2", null, true),
@@ -524,7 +524,7 @@ public partial class TownScreen : Control
     }
 
     /// <summary>
-    /// enter_special (FUN_0061b570): switch on the town type 3..10 — Haven FUN_006184f0 (training), Preserve
+    /// enter_special (FUN_0061b570): switch on the town type 3..11 — Haven FUN_006184f0 (training), Preserve and Naga
     /// FUN_00618ff0 (favoured enemies), Academy FUN_00618c10 (creature artifacts), Dungeon FUN_006187c0 (ritual
     /// pit), Necropolis FUN_00619e80 (transform), Inferno FUN_00618870 (sacrificial pit), Fortress FUN_00618d10,
     /// Stronghold FUN_00618dc0 (slave market).
@@ -532,7 +532,7 @@ public partial class TownScreen : Control
     Control? SpecialScreen(string townType) => townType switch
     {
         "TOWN_HEAVEN" => HavenTrainingScreen.CanOpen(this) ? new HavenTrainingScreen(this) : null,
-        "TOWN_PRESERVE" => FavoredEnemyScreen.CanOpen(this) ? new FavoredEnemyScreen(this) : null,
+        "TOWN_PRESERVE" or "TOWN_NAGA" => FavoredEnemyScreen.CanOpen(this) ? new FavoredEnemyScreen(this) : null,
         "TOWN_NECROMANCY" => new NecropolisTransformScreen(this),
         "TOWN_INFERNO" => new SacrificeScreen(this, growth: false),
         "TOWN_DUNGEON" => new SacrificeScreen(this, growth: true),
@@ -555,7 +555,7 @@ public partial class TownScreen : Control
     static string? SpecialBuildingKey(string townType, string building) => (townType, building) switch
     {
         ("TOWN_HEAVEN", "TB_SPECIAL_1") => "training",
-        ("TOWN_PRESERVE", "TB_SPECIAL_0") => "special",
+        ("TOWN_PRESERVE" or "TOWN_NAGA", "TB_SPECIAL_0") => "special",
         ("TOWN_NECROMANCY", "TB_SPECIAL_2") => "special",
         ("TOWN_INFERNO", "TB_SPECIAL_5") => "special",
         ("TOWN_DUNGEON", "TB_SPECIAL_3") => "special",

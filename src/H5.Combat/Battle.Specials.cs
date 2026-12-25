@@ -20,18 +20,65 @@ public static class Specials
         return (level - 1) / div * per + b;
     }
 
-    static readonly Regex FamilySpec = new(@"^All (?<names>.+?) in hero'?s army gain \+1 to their Attack and Defen[cs]e for every two levels", RegexOptions.IgnoreCase);
-    static readonly Regex FamilySpecAlt = new(@"^(?<names>.+?) in hero'?s army gain \+1 to their Attack and Defen[cs]e for every two levels", RegexOptions.IgnoreCase);
+    static readonly Regex FamilySpec = new(@"^(?:All )?(?<names>.+?) in hero'?s army (?:gain|recieve|recieves|receive|receives) \+1(?: bonus)? to their Attack and Defen[cs]e (?:for|per) every two (?:hero )?levels", RegexOptions.IgnoreCase);
+    static readonly Regex FamilySpecAlt = new(@"^(?:All )?(?<names>.+?) in hero'?s army (?:gain|recieve|recieves|receive|receives) \+1(?: bonus)? to their Attack and Defen[cs]e (?:for|per) every two (?:hero )?levels", RegexOptions.IgnoreCase);
 
     /// <summary>
-    /// Creatures boosted by a "+1 Attack/Defense every two levels" specialisation, read from the specialisation text
-    /// itself so that every such hero works without a hand-written table.
+    /// Creatures boosted by a "+1 Attack/Defense every two levels" specialisation. The exe's 24 specialisations are
+    /// mapped by their id, which also works with translated descriptions (Russian) and the Naga faction's copies of the
+    /// Sylvan specialisations; unknown custom specialisations fall back to the English description text.
     /// </summary>
-    public static List<string> FamilyFromDescription(GameDatabase db, string description) =>
-        new(FamilyCache.GetOrCreateValue(db).GetOrAdd(description, d => FamilyFromDescriptionUncached(db, d)));
+    public static List<string> FamilyFromSpecialization(GameDatabase db, string town, string specialization, string description)
+    {
+        string key = town + "\n" + specialization + "\n" + description;
+        return new(FamilyCache.GetOrCreateValue(db).GetOrAdd(key, _ => FamilyFromSpecializationUncached(db, town, specialization, description)));
+    }
 
-    /// <summary>The families per database and description (the regex and the creature scan ran on every hero context).</summary>
+    /// <summary>Kept for callers/tests that only have a description (the stock English text).</summary>
+    public static List<string> FamilyFromDescription(GameDatabase db, string description) =>
+        new(FamilyCache.GetOrCreateValue(db).GetOrAdd("desc\n" + description, d => FamilyFromDescriptionUncached(db, description)));
+
+    /// <summary>The families per database and cache key (the mapping / regex and the creature scan ran on every hero context).</summary>
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameDatabase, System.Collections.Concurrent.ConcurrentDictionary<string, List<string>>> FamilyCache = new();
+
+    static readonly Dictionary<string, string> FamilyCreature = new(StringComparer.Ordinal)
+    {
+        ["HERO_SPEC_PEASANTS"] = "CREATURE_PEASANT", ["HERO_SPEC_ARCHERS"] = "CREATURE_ARCHER",
+        ["HERO_SPEC_FOOTMEN"] = "CREATURE_FOOTMAN", ["HERO_SPEC_GRIFFINS"] = "CREATURE_GRIFFIN",
+        ["HERO_SPEC_HOUNDS"] = "CREATURE_HELL_HOUND", ["HERO_SPEC_SUCCUBUSES"] = "CREATURE_SUCCUBUS",
+        ["HERO_SPEC_BLADE_MASTER"] = "CREATURE_BLADE_JUGGLER", ["HERO_SPEC_ELVES"] = "CREATURE_WOOD_ELF",
+        ["HERO_SPEC_UNICORNS"] = "CREATURE_UNICORN", ["HERO_SPEC_HUNTER"] = "CREATURE_WOOD_ELF",
+        ["HERO_SPEC_ZOMBIES"] = "CREATURE_WALKING_DEAD", ["HERO_SPEC_VAMPIRES"] = "CREATURE_VAMPIRE",
+        ["HERO_SPEC_GREMLINS"] = "CREATURE_GREMLIN", ["HERO_SPEC_GOLEMS"] = "CREATURE_IRON_GOLEM",
+        ["HERO_SPEC_MAGES"] = "CREATURE_MAGI", ["HERO_SPEC_SAVAGE"] = "CREATURE_SCOUT",
+        ["HERO_SPEC_WITCHES"] = "CREATURE_WITCH", ["HERO_SPEC_MINOTAURS"] = "CREATURE_MINOTAUR",
+        ["HERO_SPEC_AXE_MASTER"] = "CREATURE_AXE_FIGHTER", ["HERO_SPEC_BEAR_RIDERS"] = "CREATURE_BEAR_RIDER",
+        ["HERO_SPEC_MAGISTER"] = "CREATURE_RUNE_MAGE", ["HERO_SPEC_DEFENDER"] = "CREATURE_DEFENDER",
+        ["HERO_SPEC_GRIM_FIGHTER"] = "CREATURE_ORC_WARRIOR", ["HERO_SPEC_CENTAUR_MISTRESS"] = "CREATURE_CENTAUR",
+        ["HERO_SPEC_ORC_ELDER"] = "CREATURE_ORCCHIEF_BUTCHER",
+    };
+
+    static List<string> FamilyFromSpecializationUncached(GameDatabase db, string town, string specialization, string description)
+    {
+        if (FamilyCreature.TryGetValue(specialization, out var id) && town == "TOWN_NAGA")
+            id = "CREATURE_NAGA_" + id["CREATURE_".Length..];
+        if (id != null)
+        {
+            string Root(string c)
+            {
+                for (int k = 0; k < 3 && db.Creatures.TryGetValue(c, out var d) && d.BaseCreature.Length > 0 && d.BaseCreature != "CREATURE_UNKNOWN"; k++)
+                    c = d.BaseCreature;
+                return c;
+            }
+            if (db.Creatures.ContainsKey(id))
+            {
+                string root = Root(id);
+                var family = db.Creatures.Values.Where(c => Root(c.Id) == root).Select(c => c.Id).ToList();
+                if (family.Count > 0) return family;
+            }
+        }
+        return FamilyFromDescriptionUncached(db, description);
+    }
 
     static List<string> FamilyFromDescriptionUncached(GameDatabase db, string description)
     {

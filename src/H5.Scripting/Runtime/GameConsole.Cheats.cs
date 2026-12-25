@@ -164,8 +164,8 @@ public static partial class GameConsole
     /// </summary>
     public static List<string> ArmyCreatures(Adventure.Engine.Adventure game, int town, int upgrade)
     {
-        string[] towns = { "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD" };
-        string type = town - 1 is >= 0 and <= 7 ? towns[town - 1] : "TOWN_NO_TYPE";
+        string[] towns = { "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD", "TOWN_NAGA" };
+        string type = town - 1 is >= 0 and <= 8 ? towns[town - 1] : "TOWN_NO_TYPE";
         var creatures = game.Core.Creatures;
         var res = new List<string>();
         foreach (var c in creatures.Values.Where(c => c.Number >= 1).OrderBy(c => c.Number))

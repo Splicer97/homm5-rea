@@ -33,7 +33,7 @@ static class CustomGameScreens
 public partial class CustomGameWaitScreen : UiScreen
 {
     readonly CustomGameScreen.Choice? _choice;
-    readonly CustomGameSetup? _setup;
+    CustomGameSetup? _setup;
     readonly AdvMap? _map;
     readonly MapFiles? _files;
     readonly H5.AdvNet.LoadedMap? _generated;
@@ -69,6 +69,17 @@ public partial class CustomGameWaitScreen : UiScreen
             // 007746c0: single missions (type 2) and generated maps (type 4) lock every row but the first.
             bool lockOthers = m.Folder is CustomMapList.SingleMissions or CustomMapList.Generated;
             _setup = new CustomGameSetup(_map, AdventureSession.SharedDb, Profile, lockOthers);
+            // RMG maps whose player races were left random: let the human pick a faction here too; Start regenerates
+            // the same map (same seed, same layout) with that race as player 1's town race.
+            if (m.Rmg != null && _setup.Slots.Count > 0)
+            {
+                var s0 = _setup.Slots[0];
+                if (RmgRaceIsRandom(m.Rmg, s0.MapPlayer))
+                {
+                    s0.Races = CustomGameSetup.AllRaces.ToList();
+                    _setup.Revalidate(s0);
+                }
+            }
         }
         catch (Exception e) { GD.PushError($"[H5] custom game map: {e}"); return; }
         slides.SetImages(_choice.Map.Rmg != null ? GeneratedMaps.Thumbnails(_choice.Map.Rmg) : MapThumbnails.FromMap(_files!));
@@ -133,12 +144,38 @@ public partial class CustomGameWaitScreen : UiScreen
     {
         // 00776360: nothing happens until the players form at least two teams (model vf 0x4c, 00c9d940).
         if (_setup == null || _map == null || _choice == null || !_setup.CanStart()) return;
+        var rmg = _choice.Map.Rmg;
+        var map = _map;
+        var files = _files ?? _generated?.Files;
+        // Generated map with a faction picked on this screen: rebuild it from the same seed with PlayerRaces[player].
+        if (rmg != null && _setup.Slots.Count > 0 && _setup.Slots[0].Race != null && RmgRaceIsRandom(rmg, _setup.Slots[0].MapPlayer))
+        {
+            var opts = rmg.ToOptions();
+            int idx = Math.Max(0, _setup.Slots[0].MapPlayer);
+            opts.PlayerRaces = Enumerable.Repeat(1, idx + 1).ToList();
+            opts.PlayerRaces[idx] = TownNumber(_setup.Slots[0].Race);
+            rmg = H5.AdvNet.RmgSettings.From(opts);
+            var lm = AdvNet.AdvNetGame.Maps.Load(new AdvNetSettings { Rmg = rmg });
+            map = lm.Map; files = lm.Files;
+        }
         var setup = _setup.ToGameSetup((ulong)Time.GetTicksUsec(), _choice.Difficulty);
         var db = AdventureSession.SharedDb;
-        var (game, opening) = H5.Adventure.Engine.Adventure.NewGame(db, _map, setup);
-        GD.Print($"[H5] custom game {_map.Id}: humans {string.Join(",", setup.Players.Where(p => p.Human).Select(p => p.MapPlayer + 1))}, difficulty {setup.Difficulty}, time limit {_choice.TimeLimitMinutes}");
-        AdventureScreen.Open(AdventureSession.FromNewGame(_files ?? _generated?.Files ?? MapFiles.Generated(Game.Instance.Fs), game, opening, setup.Seed, _choice.Map.Rmg, _choice.TimeLimitMinutes, setup));
+        var (game, opening) = H5.Adventure.Engine.Adventure.NewGame(db, map, setup);
+        GD.Print($"[H5] custom game {map.Id}: humans {string.Join(",", setup.Players.Where(p => p.Human).Select(p => p.MapPlayer + 1))}, races {string.Join(",", setup.Players.Select(p => p.Race ?? "random"))}, difficulty {setup.Difficulty}, time limit {_choice.TimeLimitMinutes}");
+        AdventureScreen.Open(AdventureSession.FromNewGame(files ?? MapFiles.Generated(Game.Instance.Fs), game, opening, setup.Seed, rmg, _choice.TimeLimitMinutes, setup));
     }
+
+    /// <summary>True when the RMG request left this player's race random (1 or absent; RandomTowns means all random too).</summary>
+    static bool RmgRaceIsRandom(H5.AdvNet.RmgSettings rmg, int mapPlayer) =>
+        rmg.RandomTowns || rmg.PlayerRaces.Count <= mapPlayer || rmg.PlayerRaces[mapPlayer] is < 3 or > 11;
+
+    /// <summary>Town number of the RMG PlayersInfo / ETownType order (TOWN_HEAVEN = 3 … TOWN_STRONGHOLD = 10, TOWN_NAGA = 11).</summary>
+    static int TownNumber(string town) => town switch
+    {
+        "TOWN_HEAVEN" => 3, "TOWN_PRESERVE" => 4, "TOWN_ACADEMY" => 5, "TOWN_DUNGEON" => 6,
+        "TOWN_NECROMANCY" => 7, "TOWN_INFERNO" => 8, "TOWN_FORTRESS" => 9, "TOWN_STRONGHOLD" => 10,
+        "TOWN_NAGA" => 11, _ => 1,
+    };
 }
 
 
@@ -319,6 +356,7 @@ static class SetupRowView
         ["TOWN_ACADEMY"] = ("race_academy", "academy"), ["TOWN_DUNGEON"] = ("race_dungeon", "dungeon"),
         ["TOWN_NECROMANCY"] = ("rece_necropolis", "necromancy"), ["TOWN_INFERNO"] = ("race_inferno", "inferno"),
         ["TOWN_FORTRESS"] = ("rece_fortress", "fortress"), ["TOWN_STRONGHOLD"] = ("race_stronghold", "stronghold"),
+        ["TOWN_NAGA"] = ("race_naga", "naga"),
     };
 
     static string RaceKey(string? race) => race != null && Races.TryGetValue(race, out var r) ? r.Tex : "race_random";

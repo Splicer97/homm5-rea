@@ -162,7 +162,7 @@ public sealed partial class Battle
         int tt = S.GroundType ?? S.Terrain switch { 6 => 0xb, 7 => 0xc, 8 => 0xd, 9 => 0xe, var t => t };
         bool native = tt switch
         {
-            1 => u.Town is Towns.Haven or Towns.Sylvan,
+            1 => u.Town is Towns.Haven or Towns.Sylvan or Towns.Naga,
             2 => u.Town == Towns.Academy,
             3 or 0xc => u.Town == Towns.Fortress,
             4 => u.Town == Towns.Inferno,

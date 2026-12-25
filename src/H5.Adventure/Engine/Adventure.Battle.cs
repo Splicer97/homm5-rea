@@ -146,7 +146,7 @@ public sealed partial class Adventure
     public int ChanceToJoin(HeroState h, IReadOnlyList<Stack> stacks, string mood, int diplomacy)
     {
         int chance = new[] { 10, 5, 0, -5 }[MoodIndex(mood)];
-        static int Align(string town) => town is "TOWN_ACADEMY" or "TOWN_HEAVEN" or "TOWN_PRESERVE" or "TOWN_FORTRESS" ? 1
+        static int Align(string town) => town is "TOWN_ACADEMY" or "TOWN_HEAVEN" or "TOWN_PRESERVE" or "TOWN_FORTRESS" or "TOWN_NAGA" ? 1
             : town is "TOWN_DUNGEON" or "TOWN_INFERNO" or "TOWN_NECROMANCY" or "TOWN_STRONGHOLD" ? 2 : 0;
         var defs = stacks.Where(s => s.Count > 0).Select(s => Core.Creatures.GetValueOrDefault(s.Creature))
             .Where(d => d != null).Select(d => d!).ToList();
@@ -172,7 +172,7 @@ public sealed partial class Adventure
             return c;
         }
         var roots = defs.Select(d => Root(d.Id)).Distinct().ToList();
-        if (roots.Count == 1 && SpecialisationCreature(h.Specialization) is { } sc && SameBaseCreature(roots[0], sc)) chance += 20;
+        if (roots.Count == 1 && SpecialisationCreatureFor(h.Specialization, h.Town) is { } sc && SameBaseCreature(roots[0], sc)) chance += 20;
         return chance;
     }
 
@@ -186,7 +186,8 @@ public sealed partial class Adventure
         "HERO_SPEC_FOOTMEN" => "CREATURE_FOOTMAN", "HERO_SPEC_GRIFFINS" => "CREATURE_GRIFFIN",
         "HERO_SPEC_HOUNDS" => "CREATURE_HELL_HOUND", "HERO_SPEC_SUCCUBUSES" => "CREATURE_SUCCUBUS",
         "HERO_SPEC_BLADE_MASTER" => "CREATURE_BLADE_JUGGLER", "HERO_SPEC_ELVES" => "CREATURE_WOOD_ELF",
-        "HERO_SPEC_UNICORNS" => "CREATURE_UNICORN", "HERO_SPEC_ZOMBIES" => "CREATURE_WALKING_DEAD",
+        "HERO_SPEC_UNICORNS" => "CREATURE_UNICORN", "HERO_SPEC_HUNTER" => "CREATURE_WOOD_ELF",
+        "HERO_SPEC_ZOMBIES" => "CREATURE_WALKING_DEAD",
         "HERO_SPEC_VAMPIRES" => "CREATURE_VAMPIRE", "HERO_SPEC_GREMLINS" => "CREATURE_GREMLIN",
         "HERO_SPEC_GOLEMS" => "CREATURE_IRON_GOLEM", "HERO_SPEC_MAGES" => "CREATURE_MAGI",
         "HERO_SPEC_SAVAGE" => "CREATURE_SCOUT", "HERO_SPEC_WITCHES" => "CREATURE_WITCH",
@@ -436,7 +437,7 @@ public sealed partial class Adventure
                 state.Heroes[side].ElementalAltars = PrimalChaosAltars(h.Owner);
                 // Player record +0x18 / +0x24 (recount 004fcc70: += ability 5 / 0xb), read through the hero's player.
                 state.Heroes[side].InfernalLooms = TownsOf(h.Owner).Count(t => t.Type == Towns.Inferno && t.Level("TB_SPECIAL_1") > 0);
-                state.Heroes[side].AvengerBrotherhoods = TownsOf(h.Owner).Count(t => t.Type == Towns.Sylvan && t.Level("TB_SPECIAL_0") >= 2);
+                state.Heroes[side].AvengerBrotherhoods = TownsOf(h.Owner).Count(t => (t.Type is Towns.Sylvan or Towns.Naga) && t.Level("TB_SPECIAL_0") >= 2);
             }
         // What the combat AI's flee decision (00c972d0) reads from the adventure hero and its player.
         foreach (var (side, h) in new[] { (0, (HeroState?)att), (1, defHero) })

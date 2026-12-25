@@ -1694,7 +1694,7 @@ public partial class CombatScreen : Control
             catch (Exception e) { GD.PushWarning($"[H5] hero strike model {info.MeleePath}: {e.Message}"); strike = null; }
         }
         bool hasStrike = hero.Has("strike") || strike?.Has("strike") == true;
-        bool melee = info.Town is "TOWN_HEAVEN" or "TOWN_DUNGEON" or "TOWN_FORTRESS" or "TOWN_STRONGHOLD" ? hasStrike : !hero.Has("rangeattack");
+        bool melee = info.Town is "TOWN_HEAVEN" or "TOWN_DUNGEON" or "TOWN_FORTRESS" or "TOWN_STRONGHOLD" or "TOWN_NAGA" ? hasStrike : !hero.Has("rangeattack");
         if (melee && !hasStrike) melee = false;
         string? shot = null;
         if (info.VisualPath is { } vis)

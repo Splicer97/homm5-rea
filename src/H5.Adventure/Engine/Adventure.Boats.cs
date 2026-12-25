@@ -51,7 +51,7 @@ public sealed partial class Adventure
     /// <summary>Ship model index for a race (exe FUN_0045a0e0 over the town enum).</summary>
     public static int ShipModelFor(string? town) => town switch
     {
-        "TOWN_HEAVEN" or "TOWN_PRESERVE" or "TOWN_ACADEMY" or "TOWN_FORTRESS" => 1,
+        "TOWN_HEAVEN" or "TOWN_PRESERVE" or "TOWN_ACADEMY" or "TOWN_FORTRESS" or "TOWN_NAGA" => 1,
         "TOWN_DUNGEON" or "TOWN_NECROMANCY" or "TOWN_INFERNO" or "TOWN_STRONGHOLD" => 2,
         _ => 0,
     };

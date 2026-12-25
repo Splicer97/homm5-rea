@@ -41,7 +41,7 @@ public static class RmgReference
             o.PlayerRaces.Add(r.Groups[1].Value switch
             {
                 "TOWN_HEAVEN" => 3, "TOWN_PRESERVE" => 4, "TOWN_ACADEMY" => 5, "TOWN_DUNGEON" => 6, "TOWN_NECROMANCY" => 7,
-                "TOWN_INFERNO" => 8, "TOWN_FORTRESS" => 9, "TOWN_STRONGHOLD" => 10, _ => 1,
+                "TOWN_INFERNO" => 8, "TOWN_FORTRESS" => 9, "TOWN_STRONGHOLD" => 10, "TOWN_NAGA" => 11, _ => 1,
             });
         return o;
     }

@@ -71,6 +71,7 @@ public sealed partial class TownBuildScreen : TownSubScreen
     {
         ["TOWN_HEAVEN"] = "haven", ["TOWN_PRESERVE"] = "preserve", ["TOWN_ACADEMY"] = "academy", ["TOWN_DUNGEON"] = "dungeon",
         ["TOWN_INFERNO"] = "inferno", ["TOWN_NECROMANCY"] = "necropolis", ["TOWN_FORTRESS"] = "dwarven", ["TOWN_STRONGHOLD"] = "stronghold",
+        ["TOWN_NAGA"] = "naga",
     };
 
     readonly Dictionary<(int X, int Y), List<(string Type, int Level)>> _cells = new();

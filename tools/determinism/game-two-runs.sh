@@ -12,7 +12,7 @@ set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 GAME_DIR=${1:-${H5_GAME_DIR:-}}
 MAP=${2:-A2M1}; DAYS=${3:-7}; SEED=${4:-1}
-GODOT=${GODOT:-$ROOT/tools/godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe}
+GODOT=${GODOT:-$ROOT/tools/godot/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe}
 OUT=${OUT:-$(mktemp -d)}
 mkdir -p "$OUT"
 [ -f "$GODOT" ] || { echo "game-two-runs: no Godot at $GODOT (set GODOT)"; exit 2; }

@@ -3,10 +3,10 @@ config_version=5
 
 [application]
 
-config/name="H5Reborn"
+config/name="HoMM5 Crown of the Deep"
 config/description="Heroes of Might and Magic V: Tribes of the East, reimplemented on Godot 4."
 run/main_scene="res://scenes/Boot.tscn"
-config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 
 [autoload]
 

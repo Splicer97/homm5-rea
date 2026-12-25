@@ -29,6 +29,8 @@ public sealed partial class Adventure
         ("CREATURE_BONE_DRAGON", "TOWN_NECROMANCY", "TB_SPECIAL_4", 1, null),// 0x13
         ("CREATURE_PIXIE", "TOWN_PRESERVE", "TB_SPECIAL_4", 4, null),        // 0xe
         ("CREATURE_TREANT", "TOWN_PRESERVE", "TB_SPECIAL_5", 1, null),       // 0xf
+        ("CREATURE_NAGA_PIXIE", "TOWN_NAGA", "TB_SPECIAL_4", 4, null),       // Reef Bastion
+        ("CREATURE_NAGA_TREANT", "TOWN_NAGA", "TB_SPECIAL_5", 1, null),      // Statue of the Master Duelist
         ("CREATURE_GENIE", "TOWN_ACADEMY", "TB_SPECIAL_4", 2, null),         // 0x18
         ("CREATURE_BROWLER", "TOWN_FORTRESS", "TB_SPECIAL_2", 0, "Fortress_Arena_BrawlerGrowthAddition"),     // 0x23
         ("CREATURE_RUNE_MAGE", "TOWN_FORTRESS", "TB_SPECIAL_5", 0, "Fortress_Arena_RuneMageGrowthAddition"),  // 0x26

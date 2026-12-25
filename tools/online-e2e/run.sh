@@ -5,7 +5,7 @@
 #
 # Usage: tools/online-e2e/run.sh [--target stock|mmh55] [--timeout S] OUT NAME SCRIPT [game switches...]
 # Exit code: the script's (0 done, 3 a failed step, 124 timeout). Used by tools/online-e2e/e2e.sh.
-# Env: GODOT (default the main checkout's 4.7.2 console exe), H5_E2E_PROJECT (default <repo>/game),
+# Env: GODOT (default the main checkout's 4.8 console exe), H5_E2E_PROJECT (default <repo>/game),
 #      H5_E2E_WRAP (a command put in front, e.g. /g/H5Reborn-locks/heavy.sh on a shared PC).
 set -u
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
@@ -19,7 +19,7 @@ while [ $# -gt 0 ]; do
 done
 [ $# -ge 3 ] || { sed -n '2,9p' "$0"; exit 2; }
 OUT=$(mkdir -p "$1" && cd "$1" && (pwd -W 2>/dev/null || pwd)); NAME=$2; SCRIPT=$3; shift 3
-GODOT=${GODOT:-G:/H5Reborn/tools/godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe}
+GODOT=${GODOT:-G:/H5Reborn/tools/godot/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe}
 PROJECT=${H5_E2E_PROJECT:-$REPO/game}
 APPD="$OUT/$NAME.appdata"
 if [ ! -d "$APPD" ]; then

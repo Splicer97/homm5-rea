@@ -1,9 +1,29 @@
-# H5Reborn
+# HoMM5: Crown of the Deep
 
-A from-scratch reimplementation of *Heroes of Might and Magic V: Tribes of the East* (3.1) on
-Godot 4 (C#/.NET 8), for Windows and Linux, with modern peer-to-peer and online-lobby multiplayer.
+**Crown of the Deep** is an **unofficial, fan-made expansion** for *Heroes of Might and Magic V:
+Tribes of the East* — not an official Ubisoft/Nival product and not affiliated with or endorsed by
+them. It is a personal fork of **[H5Reborn](https://github.com/ChocolateVS/homm5-rea)** by
+[ChocolateVS](https://github.com/ChocolateVS), a from-scratch reimplementation of *Tribes of the
+East* (3.1) on Godot 4 (C#/.NET 10), for Windows, Linux and macOS, with modern peer-to-peer and
+online-lobby multiplayer. Many thanks to ChocolateVS for H5Reborn and the reverse-engineering work
+it is built on.
 
-**You need your own copy of the original game.** H5Reborn contains no original assets: it reads
+On top of H5Reborn, this fork adds:
+
+- **The Sanctuary faction (`TOWN_NAGA`)** — the Naga people; a new 9th town (the original eight factions
+  are untouched) with 21 creatures, its own heroes, town buildings, 3D town interior, music and texts. Selecting Naga in
+  a custom game turns your starting town into a Naga town. The faction's models, animations, textures,
+  sounds, music and texts come from the fan-made **Sanctuary mod for Heroes of Might and Magic V** by
+  **LordKhorne / Megapocalypse Team** (https://www.moddb.com/mods/snctuary-mod, also credited there:
+  Zahar, Khorne, Nekross, Kyoshiro and Asderuki) — huge thanks to its authors, without their work this
+  expansion would not exist.
+- **Russian and English languages** — the client can run with Russian texts and Cyrillic bitmap fonts
+  built in (chosen by the system language, or Options → H5Reborn → Game → Language); English uses the
+  stock game texts plus the English translation of the Sanctuary mod.
+- macOS support, the "HoMM5: Crown of the Deep" build name, fixed exit behaviour and custom-game
+  faction selection.
+
+**You need your own copy of the original game.** H5Reborn contains no original game assets: it reads
 the game data (`data/*.pak`, music, video, maps…) at runtime from your installed copy. Point it at
 the game folder with the `H5_GAME_DIR` environment variable or a `game_dir.txt` file next to the
 executable; common GOG/Ubisoft/Steam (and Wine/Proton/Heroic/Lutris on Linux) locations are found
@@ -19,16 +39,16 @@ question.
 
 ## Building
 
-Requirements: .NET 8 SDK and Godot 4.7.2 .NET (mono) edition. On macOS both have official
+Requirements: .NET 10 SDK and Godot 4.8 .NET (mono) edition. On macOS both have official
 Apple Silicon / Intel builds; use the **.NET** edition of Godot (the standard one has no C#).
 
 On macOS the game install is found through `H5_GAME_DIR`, a `game_dir.txt`, or the usual
 Steam / GOG / Wine-prefix locations (CrossOver, Whisky, Heroic, Porting Kit).
 
 Release exports use `game/export_presets.cfg` (presets "Windows Desktop", "Linux" and "macOS"),
-e.g. `godot --headless --path game --export-release Linux out/H5Reborn.x86_64` (export templates for
-4.7.2.mono must be installed). The macOS preset produces a universal ad-hoc signed `build/macos/H5Reborn.zip`:
-`godot --headless --path game --export-release macOS ../build/macos/H5Reborn.zip`.
+e.g. `godot --headless --path game --export-release Linux ../build/linux/HoMM5-Crown-of-the-Deep.x86_64` (export templates for
+4.8.stable.mono must be installed). The macOS preset produces a universal ad-hoc signed `build/macos/HoMM5 - Crown of the Deep.zip`:
+`godot --headless --path game --export-release macOS "../build/macos/HoMM5 - Crown of the Deep.zip"`.
 
 ```sh
 dotnet build H5Reborn.sln            # libraries, dedicated server, tools and tests

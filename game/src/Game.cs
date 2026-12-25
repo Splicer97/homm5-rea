@@ -72,12 +72,28 @@ public partial class Game : Node
     {
         Install = GameInstall.At(root);
         Fs = PakFileSystem.OpenInstall(Install);
+        MountNagaMod(Fs);
         string? lang = null;
         try { lang = Options.OptionsStore.Get("h5r_language", "auto"); } catch { }
         if (H5.Core.Localization.RussianTexts.EnabledForOption(lang)) H5.Core.Localization.RussianTexts.Enable(Fs);
         Xdb = new XdbLoader(Fs);
         Target = target;
         GD.Print($"[H5] Mounted {Fs.Paths.Count} entries from {Install.Root} (target {GameTargets.Name(target)})");
+    }
+
+    /// <summary>The bundled Crown of the Deep Naga faction pak (game/mods/CrownOfTheDeep-Naga.pak): mounted as an
+    /// overlay so it never touches the install folder or the stock races.</summary>
+    static void MountNagaMod(PakFileSystem fs)
+    {
+        const string path = "res://mods/CrownOfTheDeep-Naga.pak";
+        try
+        {
+            if (!Godot.FileAccess.FileExists(path)) return;
+            var bytes = Godot.FileAccess.GetFileAsBytes(path);
+            fs.MountOverride(new MemoryRandomAccessSource(bytes, "CrownOfTheDeep-Naga.pak"));
+            GD.Print($"[H5] Crown of the Deep: Naga faction pak mounted ({bytes.Length / 1048576} MB)");
+        }
+        catch (Exception e) { GD.PushError($"[H5] Naga pak: {e.Message}"); }
     }
 
     /// <summary>

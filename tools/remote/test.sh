@@ -15,7 +15,7 @@
 #     --no-game       skip building game/H5Reborn.csproj (the solution is always built)
 #     --no-cache      (server) run it even when the server's result cache has these sources (see below)
 # Server: sends `git archive REV` (without beta/) to a fresh folder there, builds once in a capped container (.NET SDK
-# 8.0.415 + runtime 8.0.21, as on the Windows PCs; NuGet packages are cached in the volume h5ci-nuget) and runs every
+# 10.0.402, as on the dev PCs; NuGet packages are cached in the volume h5ci-nuget) and runs every
 # test project of the solution per data set, prints build errors, each test assembly's totals, the failed tests and a
 # RESULT line per data set, then removes the folder. One build runs on the server at a time (the CI's and everyone's):
 # a second run waits its turn, first come first served. This PC: tools/dev/full.sh, the same steps on a clean checkout

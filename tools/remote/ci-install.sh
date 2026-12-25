@@ -34,11 +34,11 @@ systemctl --user start h5ci; systemctl --user is-active h5ci'; exit 0 ;;
   "") ;;
   *) sed -n '2,10p' "$0"; exit 2 ;;
 esac
-tar -c -C "$H5R_HERE" server Dockerfile -C "$H5R_HERE/../web" workload-rollback.json | "${H5R_SSH[@]}" "
+tar -c -C "$H5R_HERE" server Dockerfile | "${H5R_SSH[@]}" "
   set -e; CI=\$HOME/h5ci/ci; mkdir -p \$CI/ctl \$CI/image \$CI/status \$HOME/h5ci/runs \$HOME/.config/systemd/user
   T=\$(mktemp -d -p \$CI); tar -x -C \$T
   systemctl --user stop h5ci 2>/dev/null || true
-  rm -rf \$CI/ctl/*; mv \$T/server/* \$CI/ctl/; mv \$T/Dockerfile \$T/workload-rollback.json \$CI/image/; rm -rf \$T
+  rm -rf \$CI/ctl/*; mv \$T/server/* \$CI/ctl/; mv \$T/Dockerfile \$CI/image/; rm -rf \$T
   [ -d \$CI/repo.git ] || git init -q --bare -b main \$CI/repo.git
   cat > \$HOME/.config/systemd/user/h5ci.service <<'UNIT'
 $UNIT

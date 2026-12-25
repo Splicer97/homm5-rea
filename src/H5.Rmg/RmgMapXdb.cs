@@ -85,7 +85,7 @@ public static class RmgMapXdb
     public static string TownName(int race) => race switch
     {
         3 => "TOWN_HEAVEN", 4 => "TOWN_PRESERVE", 5 => "TOWN_ACADEMY", 6 => "TOWN_DUNGEON", 7 => "TOWN_NECROMANCY",
-        8 => "TOWN_INFERNO", 9 => "TOWN_FORTRESS", 10 => "TOWN_STRONGHOLD", 2 => "TOWN_NO_TYPE", _ => "TOWN_RANDOM",
+        8 => "TOWN_INFERNO", 9 => "TOWN_FORTRESS", 10 => "TOWN_STRONGHOLD", 11 => "TOWN_NAGA", 2 => "TOWN_NO_TYPE", _ => "TOWN_RANDOM",
     };
 
     static string Ref(string path, string root) => "/" + path.TrimStart('/') + "#xpointer(/" + root + ")";

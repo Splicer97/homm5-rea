@@ -547,9 +547,9 @@ public sealed partial class AdventureScripting
     string? CreatureOrNull(int id) => id > 0 && Ids.Creatures.Name(id) is { } n && n.Length > 0 ? n : null;
 
     static readonly string[] RaceTowns =
-        { "", "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_INFERNO", "TOWN_NECROMANCY", "TOWN_DUNGEON", "TOWN_FORTRESS", "TOWN_STRONGHOLD" };
-    // FUN_00875550: race → racial skill id.
-    static readonly int[] RacialSkill = { 0, 0xd, 0x10, 0x11, 0xe, 0xf, 0x12, 0x97, 0xac };
+        { "", "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_INFERNO", "TOWN_NECROMANCY", "TOWN_DUNGEON", "TOWN_FORTRESS", "TOWN_STRONGHOLD", "TOWN_NAGA" };
+    // FUN_00875550: race → racial skill id (Naga uses the Avenger racial skill like Sylvan).
+    static readonly int[] RacialSkill = { 0, 0xd, 0x10, 0x11, 0xe, 0xf, 0x12, 0x97, 0xac, 0x10 };
 
     /// <summary>
     /// Hero vf 0x174 (0x00b4d150): mastery of a skill, 1 for a learned perk; the racial skill gets +1

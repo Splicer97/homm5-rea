@@ -691,7 +691,7 @@ public sealed partial class Battle
         M(luckMult);
         // Forest Guardian (exe 00a59340, 00a59408): Sylvan creatures vs the hero's favoured enemies;
         // FILD level * per (+0x10) + base (+0xc), FSTP float, clamp [0, 10], FADD 1.
-        if (ah.Present && ah.Specialization == "HERO_SPEC_FOREST_GUARDIAN" && a.Town == Towns.Sylvan && IsFavoredEnemy(ah, t))
+        if (ah.Present && ah.Specialization == "HERO_SPEC_FOREST_GUARDIAN" && (a.Town is Towns.Sylvan or Towns.Naga) && IsFavoredEnemy(ah, t))
             M(X87.Add(Math.Clamp(X87.Add(X87.Mul(ah.Level, F("combat/HeroSpecializations/Ranger/ForestGuardian_DamageBonusPerHeroLevel", 0.02)),
                                          F("combat/HeroSpecializations/Ranger/ForestGuardian_DamageBonus", 0)), 0f, 10f), 1f));
 

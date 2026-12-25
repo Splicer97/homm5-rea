@@ -176,26 +176,30 @@ public sealed class MailPage
 
     static readonly string[] TownTypes =
         { "TOWN_SPECIAL", "TOWN_RANDOM_TYPE", "TOWN_NO_TYPE", "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON",
-          "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD" };
+          "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD", "TOWN_NAGA" };
 
     /// <summary>008c0980: PlayerColourSchemes[colour].schemes[race index].TownFlag.</summary>
     Texture2D? Flag(int player) => _session.S.Players.Find(q => q.Index == player) is { } p ? SchemeTownFlag(p, fallback: true) : null;
 
     /// <summary>
-    /// PlayerColourSchemes[colour].schemes[race − 3].TownFlag; a race outside TOWN_HEAVEN..TOWN_STRONGHOLD takes item 8
-    /// with <paramref name="fallback"/> (008c0980), else none (the kingdom overview's flags 005b47c0 test the index).
+    /// PlayerColourSchemes[colour].schemes[race − 3].TownFlag; Naga is scheme 9 (the mod's appended banner entry;
+    /// older tables fall back to the Sylvan banner 1), a race outside TOWN_HEAVEN..TOWN_NAGA takes item 8 with
+    /// <paramref name="fallback"/> (008c0980), else none (the kingdom overview's flags 005b47c0 test the index).
     /// </summary>
     public static Texture2D? SchemeTownFlag(H5.Adventure.State.PlayerState p, bool fallback)
     {
         int t = Array.IndexOf(TownTypes, p.Race);
-        if (!fallback && t is < 3 or >= 11) return null;
-        int race = t is >= 3 and < 11 ? t - 3 : 8;
+        if (!fallback && (t is < 3 or > 11)) return null;
+        int race = p.Race == "TOWN_NAGA" ? 9 : t is >= 3 and <= 10 ? t - 3 : 8;
         const string table = "UI/RefTables/PlayerColourSchemes.xdb";
         if (!Game.Instance.Fs.Exists(table)) return null;
         var colour = string.IsNullOrEmpty(p.Colour) ? "PCOLOR_NEUTRAL"
             : p.Colour.StartsWith("PCOLOR_", StringComparison.OrdinalIgnoreCase) ? p.Colour.ToUpperInvariant() : "PCOLOR_" + p.Colour.ToUpperInvariant();
         var item = Game.Instance.Xdb.Load(table).Root?.Element("objects")?.Elements("Item").FirstOrDefault(i => (string?)i.Element("ID") == colour);
-        var href = (string?)item?.Element("obj")?.Element("schemes")?.Elements("Item").ElementAtOrDefault(race)?.Element("TownFlag")?.Attribute("href");
+        var schemes = item?.Element("obj")?.Element("schemes")?.Elements("Item").ToList();
+        var scheme = schemes?.ElementAtOrDefault(race);
+        if (scheme == null && p.Race == "TOWN_NAGA") scheme = schemes?.ElementAtOrDefault(1);
+        var href = (string?)scheme?.Element("TownFlag")?.Attribute("href");
         return string.IsNullOrEmpty(href) ? null : Game.Instance.LoadTexture(H5.Core.Xdb.XdbRef.Parse(href, table).Path);
     }
 

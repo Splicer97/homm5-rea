@@ -1,6 +1,6 @@
 # Rules for helper agents (coordinator-maintained)
 
-Project: H5Reborn, a faithful Godot 4.7 .NET (C#) rewrite of Heroes of Might and Magic V: Tribes of the East.
+Project: H5Reborn, a faithful Godot 4.8 .NET (C#) rewrite of Heroes of Might and Magic V: Tribes of the East.
 Target: the stock 3.1 engine (G:\HoMM 5 - Tribes of the East, read-only) + the user's MMH 5.5 install
 (G:\HoMM 5 - Tribes of the East (5.5): MMH55 data + Lua scripts + the 16-byte PEST patch; the MMH55 DLL
 patches and Quantomas AI are out of scope). Exactness comes from the decompiled exe (Ghidra 12.1.4 headless
@@ -64,7 +64,7 @@ Never invent behaviour: anything not traced is a GAP row in the relevant ledger 
   (tools/hidden-desktop/README.md: a separate invisible desktop; no flashing, no taskbar entry, no focus theft; GPU works) and stays
   off-screen AND silent (never play sound), from any checkout:
   `tools/hidden-desktop/run.sh "$GODOT" --path game --position -32000,-32000 --window-size=1920x1080 --audio-driver Dummy -- <game args>`
-  (`$GODOT` = G:/H5Reborn/tools/godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe; add `--timeout <s>` before
+  (`$GODOT` = G:/H5Reborn/tools/godot/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe; add `--timeout <s>` before
   `"$GODOT"` to kill a hung run). Headless browsers: the web harness passes `--mute-audio` (no window; the launcher is optional).
 - run.sh gives every Godot command a fresh scratch profile (user:// under %LOCALAPPDATA%/H5Reborn/test-userdata/run-*, path printed
   on stderr; shader/pipeline caches shared), never the user's real %APPDATA%/Godot/app_userdata/H5Reborn. Launch Godot only through
@@ -110,7 +110,7 @@ The user's PC is short on resources; the home server (`ssh server`: 12 cores, ca
   determinism goldens included (DetMath is managed code: the Linux container and the Windows PCs give the same goldens).
   `--results DIR` fetches the per-test outcomes and logs.
   - **Server**: `git archive` of the commit (without `beta/`) in a container with the Windows PCs' toolchain (.NET SDK
-    8.0.415, runtime 8.0.21). **One run on the server at a time** (the CI's, yours, every other helper's: short runs
+    10.0.402). **One run on the server at a time** (the CI's, yours, every other helper's: short runs
     first, else first come first served; yours prints "waiting for the build slot" and starts by itself); `--mem MB` lowers the container's cap
     (6000; a filtered run fits 2500). Two at once do not fit its memory (9 - 11 GB to spare, 6 GB a run, 3 GB kept
     free). The stock run finds the MMH 5.5 install too (`H5_MMH_DIR`), so it skips what a PC skips (32 / 132).

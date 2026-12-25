@@ -247,7 +247,7 @@ public sealed partial class RmgGenerator
     int GuardPower(int level) => _db.Params.BasicLevelGuardPower * level;
 
     /// <summary>The TOWN_* ids 3 .. 10 (TOWN_HEAVEN … TOWN_STRONGHOLD), the RMGPresetTable order; 0 .. 2 ("-") never match a town.</summary>
-    static readonly string[] TownTypeNames = { "-", "-", "-", "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD" };
+    static readonly string[] TownTypeNames = { "-", "-", "-", "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD", "TOWN_NAGA" };
 
     // ------------------------------------------------------------------ terrain
 
@@ -343,7 +343,7 @@ public sealed partial class RmgGenerator
             }
             else
                 // 0x00918b60 → 0x00ba6b10: a neutral town's guard is its garrison (TownGuardStrenght x BasicLevelGuardPower).
-                TownGarrison(town, GuardPower(z.Def.TownGuardStrength), z.Race is >= 3 and <= 10 ? z.Race : 1);
+                TownGarrison(town, GuardPower(z.Def.TownGuardStrength), z.Race is >= 3 and <= 11 ? z.Race : 1);
             // 0x009246ff: with RandomTowns (CMP byte [ESP+0xc0], the third argument) 0x00923e50 returns here, after the
             // garrison: no OverTownCenterObjects entry and no specialization draw (the exe's island maps with random
             // towns on this PC: the towns follow each other in map.xdb). Its result is then the property writes' (true).
@@ -411,7 +411,7 @@ public sealed partial class RmgGenerator
     static int TownIndex(string town) => town switch
     {
         "TOWN_HEAVEN" => 3, "TOWN_PRESERVE" => 4, "TOWN_ACADEMY" => 5, "TOWN_DUNGEON" => 6, "TOWN_NECROMANCY" => 7,
-        "TOWN_INFERNO" => 8, "TOWN_FORTRESS" => 9, "TOWN_STRONGHOLD" => 10, _ => 0,
+        "TOWN_INFERNO" => 8, "TOWN_FORTRESS" => 9, "TOWN_STRONGHOLD" => 10, "TOWN_NAGA" => 11, _ => 0,
     };
 
     // ------------------------------------------------------------------ main objects (exe 0x00907150)

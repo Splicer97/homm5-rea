@@ -13,7 +13,7 @@ public sealed class EnumTables
     public readonly IdTable Creatures, Skills, Artifacts, Spells;
 
     public static readonly string[] Towns =
-        { "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD" };
+        { "TOWN_HEAVEN", "TOWN_PRESERVE", "TOWN_ACADEMY", "TOWN_DUNGEON", "TOWN_NECROMANCY", "TOWN_INFERNO", "TOWN_FORTRESS", "TOWN_STRONGHOLD", "TOWN_NAGA" };
 
     /// <summary>TOWN_BUILDING_* values 0..25 → engine building type (TB_*).</summary>
     public static readonly string[] Buildings =

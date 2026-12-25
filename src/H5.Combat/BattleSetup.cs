@@ -272,7 +272,7 @@ public static class BattleSetup
         if (Specials.Pieces(h, Specials.Runic) >= 2) all += (int)db.Stats.Get("ArtifactsSetsEffectsConsts/Runic_2_AllStats", 1);
         h.Attack += all; h.Defence += all; h.SpellPower += all; h.Knowledge += all;
         if (Specials.Pieces(h, Specials.Demonic) >= 2) h.Attack += (int)db.Stats.Get("ArtifactsSetsEffectsConsts/Demonic_2_Attack", 5);
-        if (hi.Shared != null) h.SpecFamily = Specials.FamilyFromDescription(db, hi.Shared.SpecializationDescription);
+        if (hi.Shared != null) h.SpecFamily = Specials.FamilyFromSpecialization(db, hi.Town, h.Specialization, hi.Shared.SpecializationDescription);
         // Leadership and Luck masteries (exe 00b4cae0 morale, 00b4ca10 luck).
         h.Morale += (int)h.SkillLevel(Sk.Leadership);
         h.Luck += (int)h.SkillLevel(Sk.Luck);
@@ -344,8 +344,8 @@ public static class BattleSetup
             // Werewolf Claw Necklace (artifact 17): +1 min and max damage per necklace (exe 004bbfb0 / 004bc020).
             int claws = h.Artifacts.Count(a => a == "WEREWOLF_CLAW_NECKLACE");
             u.BaseMinDamage += claws; u.BaseMaxDamage += claws;
-            // Nature's Wrath: Sylvan creatures +1 max damage (p.107).
-            if (h.HasPerk(Sk.NaturesWrath) && u.Town == Towns.Sylvan) u.BaseMaxDamage += 1;
+            // Nature's Wrath: Sylvan / Naga creatures +1 max damage (p.107).
+            if (h.HasPerk(Sk.NaturesWrath) && (u.Town is Towns.Sylvan or Towns.Naga)) u.BaseMaxDamage += 1;
             // March of the Golems: golems +2 speed (p.122); its +2 initiative is part of SkillAuditH.CreatureInitiative.
             if (h.HasPerk(Sk.MarchOfGolems) && u.Has(Ab.Mechanical)) u.BaseSpeed += 2;
             // Creature specialisations: +1 Attack/Defense per two levels, starting on first level.
@@ -355,7 +355,10 @@ public static class BattleSetup
             // 45..50 (Blade Jugglers/War Dancers, Wood/Grand Elves, Druids/Druid Elders) Enraged.
             if (h.Specialization == "HERO_SPEC_GRIFFINS" && u.CreatureId == "CREATURE_GRIFFIN") GrantAbility(u, Ab.BattleDive);
             if (h.Specialization == "HERO_SPEC_ELVEN_FURY" && u.CreatureId is "CREATURE_BLADE_JUGGLER" or "CREATURE_WAR_DANCER"
-                    or "CREATURE_WOOD_ELF" or "CREATURE_GRAND_ELF" or "CREATURE_DRUID" or "CREATURE_DRUID_ELDER")
+                    or "CREATURE_WOOD_ELF" or "CREATURE_GRAND_ELF" or "CREATURE_DRUID" or "CREATURE_DRUID_ELDER"
+                    or "CREATURE_NAGA_BLADE_JUGGLER" or "CREATURE_NAGA_WAR_DANCER" or "CREATURE_NAGA_BLADE_SINGER"
+                    or "CREATURE_NAGA_WOOD_ELF" or "CREATURE_NAGA_GRAND_ELF" or "CREATURE_NAGA_SHARP_SHOOTER"
+                    or "CREATURE_NAGA_DRUID" or "CREATURE_NAGA_DRUID_ELDER" or "CREATURE_NAGA_HIGH_DRUID")
                 GrantAbility(u, Ab.Enraged);
             // Unicorn Horn Bow (artifact 4): every shooter in the army has No Range Penalty (FUN_008a34c0).
             if (h.Artifacts.Contains("UNICORN_HORN_BOW") && u.MaxShots > 0) GrantAbility(u, Ab.NoRangePenalty);

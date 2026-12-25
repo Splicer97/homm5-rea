@@ -79,7 +79,7 @@ public sealed partial class Adventure
     /// </summary>
     public void MysticPond(TownState t, Purse inc)
     {
-        if (t.Type != H5.Combat.Towns.Sylvan || t.Level("TB_SPECIAL_2") < 1) return;
+        if (t.Type is not (H5.Combat.Towns.Sylvan or H5.Combat.Towns.Naga) || t.Level("TB_SPECIAL_2") < 1) return;
         int r = ExeHashRandom.Range(ExeHashRandom.Hash(S.WorldSeed, WorldId(t.Object), Db.MoonWeekIndex(S.MoonWeek)), 0, 5);
         inc[r] += r is Purse.Wood or Purse.Ore ? 10 : 5;
     }

@@ -24,7 +24,7 @@ public sealed partial class Adventure
     /// </summary>
     public static int NativeGround(string town) => town switch
     {
-        "TOWN_HEAVEN" or "TOWN_PRESERVE" => 1,   // TT_GRASS
+        "TOWN_HEAVEN" or "TOWN_PRESERVE" or "TOWN_NAGA" => 1,   // TT_GRASS
         "TOWN_ACADEMY" => 2,                     // TT_SAND
         "TOWN_INFERNO" => 4,                     // TT_LAVA
         "TOWN_NECROMANCY" => 0,                  // TT_DIRT

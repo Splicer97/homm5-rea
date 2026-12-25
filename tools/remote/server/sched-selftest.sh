@@ -12,7 +12,7 @@ cp "$HERE/in-test.sh" "$HERE/trx-summary.py" "$HERE/memwatch.py" "$TMP/ctl/"
 # weights: A 3000, B 2500, C 2000, D..F unknown (default 700); budget 5200, 3 jobs
 printf '3000 H5.A.Tests\n2500 stock/H5.B.Tests\n2000 H5.C.Tests\n' > "$TMP/ctl/test-mem.txt"
 for n in A B C D E F; do
-  mkdir -p "$TMP/work/tests/H5.$n.Tests/bin/Debug/net8.0"; : > "$TMP/work/tests/H5.$n.Tests/bin/Debug/net8.0/H5.$n.Tests.dll"
+  mkdir -p "$TMP/work/tests/H5.$n.Tests/bin/Debug/net10.0"; : > "$TMP/work/tests/H5.$n.Tests/bin/Debug/net10.0/H5.$n.Tests.dll"
   echo "Project(\"x\") = \"H5.$n.Tests\", \"tests\\H5.$n.Tests\\H5.$n.Tests.csproj\", \"{x}\"" >> "$TMP/work/H5Reborn.sln"
 done
 echo 'oom_kill 0' > "$TMP/memevents"
