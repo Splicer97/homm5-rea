@@ -7,6 +7,7 @@ public enum CombatCursor
 {
     Default, Move, Fly, Shoot, ShootPenalty, Cast, CantCast, Ability, Wait, Interact,
     AttackLeft, AttackRight, AttackUp, AttackDown, AttackLeftUp, AttackLeftDown, AttackRightUp, AttackRightDown,
+    Attack,
 }
 
 /// <summary>
@@ -28,6 +29,8 @@ public static class CombatCursors
         [CombatCursor.Ability] = "Cursor_Ability.cur",
         [CombatCursor.Wait] = "wait.cur",
         [CombatCursor.Interact] = "Interakt.cur",
+        // Hero's own strike has no attack direction (the hero is off the field): the generic attack cursor.
+        [CombatCursor.Attack] = "Attack.cur",
         [CombatCursor.AttackLeft] = "Attack_Left.cur",
         [CombatCursor.AttackRight] = "Attack_Right.cur",
         [CombatCursor.AttackUp] = "Attack_Up.cur",

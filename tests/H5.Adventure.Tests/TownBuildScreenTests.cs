@@ -46,6 +46,16 @@ public class TownBuildScreenTests
     }
 
     [Fact]
+    public void SimpleViewHidesPrerequisiteArrowsIntoHiddenStages()
+    {
+        // Full view draws every arrow; simple view only when both the source and the pointed-to stage are shown.
+        Assert.True(Engine.Adventure.BuildScreenArrowShown(true, false, false));
+        Assert.True(Engine.Adventure.BuildScreenArrowShown(false, true, true));
+        Assert.False(Engine.Adventure.BuildScreenArrowShown(false, true, false));
+        Assert.False(Engine.Adventure.BuildScreenArrowShown(false, false, true));
+    }
+
+    [Fact]
     public void LaterLevelsOnlyFillAnEmptyCellInTheFullView()
     {
         // L > level + 1: 00f37cfc × 0.5 into a cell not drawn yet, shown only in the full view; levels above the cap skipped.

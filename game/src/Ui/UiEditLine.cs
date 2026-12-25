@@ -30,11 +30,17 @@ public partial class UiEditLine : UiNode
         foreach (var c in commands) (Screen?.Bus ?? UiMessageBus.Global).Dispatch(c, this);
     }
 
+    int _caret;
+    bool _selectAll;
+
     public string Value
     {
         get => _value;
-        set { _value = value ?? ""; Changed?.Invoke(_value); QueueRedraw(); }
+        set { _value = value ?? ""; _caret = _value.Length; _selectAll = false; Changed?.Invoke(_value); QueueRedraw(); }
     }
+
+    /// <summary>TextEntryType ETET_NUMERIC of the data window (e.g. the hire screen's count edit box).</summary>
+    public bool Numeric => (string?)Window.RawInstance?.Element("TextEntryType") == "ETET_NUMERIC";
 
     public UiEditLine(UiWindow w) : base(w)
     {
@@ -42,7 +48,9 @@ public partial class UiEditLine : UiNode
         MouseFilter = MouseFilterEnum.Stop;
         MouseDefaultCursorShape = CursorShape.Ibeam;
         SetProcess(true);
+        if (H5.Core.Data.XmlHelpers.Int(Window.RawInstance, "MaxLength", 0) is > 0 and var max) MaxLength = max;
         FocusExited += () => RunSequence(w.OnFocusLost);
+        FocusEntered += () => { _caret = _value.Length; _selectAll = _value.Length > 0; QueueRedraw(); };
     }
 
     public override void _Process(double delta)
@@ -56,10 +64,14 @@ public partial class UiEditLine : UiNode
         base._Draw();
         var shown = Password ? new string('*', _value.Length) : _value;
         var layout = BitmapTextLayout.Build(Style + Escape(shown), null, new Rect2(0, 0, 100000, Size.Y), UiAlign.Center, wrap: false);
+        if (HasFocus() && _selectAll && _value.Length > 0)
+            DrawRect(new Rect2(0, 1, Math.Max(2, layout.Size.X), Math.Max(1, Size.Y - 2)), new Color(0.2f, 0.3f, 0.65f, 0.6f));
         layout.Draw(this);
-        if (HasFocus() && (int)(_blink * 2) % 2 == 0)
+        if (HasFocus() && !_selectAll && (int)(_blink * 2) % 2 == 0)
         {
-            float x = layout.Glyphs.Count > 0 ? layout.Size.X + 1 : 1;
+            var prefix = BitmapTextLayout.Build(Style + Escape(shown[..Math.Clamp(_caret, 0, shown.Length)]), null,
+                new Rect2(0, 0, 100000, Size.Y), UiAlign.Center, wrap: false);
+            float x = prefix.Size.X + 1;
             DrawLine(new Vector2(x, 1), new Vector2(x, Math.Max(2, Size.Y - 1)), Colors.White, 1);
         }
     }
@@ -72,15 +84,35 @@ public partial class UiEditLine : UiNode
         if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
         {
             GrabFocus();
+            // Like a stock edit box: a click selects the whole number so typing replaces it (the hire count
+            // was otherwise appended to the current maximum and clamped to the wrong quantity).
+            _caret = _value.Length;
+            _selectAll = _value.Length > 0;
+            _blink = 0;
+            QueueRedraw();
             AcceptEvent();
             return;
         }
         if (e is not InputEventKey { Pressed: true } k || !HasFocus()) return;
+        _caret = Math.Clamp(_caret, 0, _value.Length);
         switch (k.Keycode)
         {
             case Key.Backspace:
-                if (_value.Length > 0) Value = _value[..^1];
+                if (_selectAll) SetTextValue("");
+                else if (_caret > 0) SetTextValue(_value.Remove(_caret - 1, 1), _caret - 1);
                 break;
+            case Key.Delete:
+                if (_selectAll) SetTextValue("");
+                else if (_caret < _value.Length) SetTextValue(_value.Remove(_caret, 1), _caret);
+                break;
+            case Key.Left:
+                _selectAll = false; if (_caret > 0) _caret--; break;
+            case Key.Right:
+                _selectAll = false; if (_caret < _value.Length) _caret++; break;
+            case Key.Home:
+                _selectAll = false; _caret = 0; break;
+            case Key.End:
+                _selectAll = false; _caret = _value.Length; break;
             case Key.Enter or Key.KpEnter:
                 Submitted?.Invoke(_value);
                 RunSequence(Window.OnReturn);
@@ -90,11 +122,27 @@ public partial class UiEditLine : UiNode
                 ReleaseFocus();
                 break;
             default:
-                if (k.Unicode >= 32 && _value.Length < MaxLength) Value = _value + (char)k.Unicode;
+                char ch = (char)k.Unicode;
+                if (ch < 32 || (Numeric && !char.IsDigit(ch))) return;
+                if (_selectAll) { SetTextValue(ch.ToString()); }
+                else if (_value.Length < MaxLength)
+                {
+                    var v = _value.Insert(_caret, ch.ToString());
+                    SetTextValue(v, _caret + 1);
+                }
                 else return;
                 break;
         }
         _blink = 0;
         AcceptEvent();
+    }
+
+    void SetTextValue(string next, int? caret = null)
+    {
+        _value = next;
+        _caret = caret ?? next.Length;
+        _selectAll = false;
+        Changed?.Invoke(_value);
+        QueueRedraw();
     }
 }

@@ -73,19 +73,26 @@ public static class AdventureEventAudio
             case ArtifactGained ag when human && AdventureSession.SharedDb.ArtifactClass.GetValueOrDefault(ag.Artifact) == "ARTF_CLASS_GRAIL":
                 AudioSystem.PlayNamedMusicOnce("HERO_FIND_GRAIL_MUSIC");
                 break;
-            case CreaturesRecruited when human:
-                AudioSystem.PlayNamed("HIRE_CREATURES_SOUND");
-                break;
-            case HeroHired hh when human && hh.TownObject >= 0:
-                AudioSystem.PlayNamed("HIRE_HERO_SOUND");
-                break;
         }
     }
 
     /// <summary>A command the local player issued was accepted (sounds without a dedicated event).</summary>
     public static void OnHumanCommand(AdvCommand cmd)
     {
-        if (cmd is BuyWarMachineCmd) AudioSystem.PlayNamed("BUY_WAR_MACHINE_SOUND");
+        switch (cmd)
+        {
+            case BuyWarMachineCmd:
+                AudioSystem.PlayNamed("BUY_WAR_MACHINE_SOUND");
+                break;
+            // 006d8ba0 (hire screen Buy / HireAll / caravan purchase): the sound belongs to the click, not to the
+            // queued CreaturesRecruited event, which is only played after the town screen has been closed.
+            case RecruitCmd or HireAllCmd or BuyToCaravanCmd or BuyAllToCaravanCmd or BuyMultipleToCaravanCmd:
+                AudioSystem.PlayNamed("HIRE_CREATURES_SOUND");
+                break;
+            case HireHeroCmd or HireHeroInTavernCmd:
+                AudioSystem.PlayNamed("HIRE_HERO_SOUND");
+                break;
+        }
     }
 
     /// <summary>Objective state 2/3/4 → active/completed/failed sound (00c5fec0).</summary>

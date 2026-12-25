@@ -95,6 +95,7 @@ public sealed partial class Adventure
     void SetupPlayers(GameSetup setup)
     {
         foreach (var ps in setup.Players) if (ps.StartHero != null) _startHeroes[ps.MapPlayer] = ps.StartHero;
+        RestorePlacedTowns();
         var teams = SlotTeams(Map);
         foreach (var ps in setup.Players.OrderBy(p => p.MapPlayer))
         {
@@ -108,7 +109,7 @@ public sealed partial class Adventure
                 race = list.Count == 1 ? list[0] : list[(int)(TrackerDraw() % (uint)list.Count)];
             }
             var p = new PlayerState { Index = mp.Index, Team = teams[mp.Index] >= 0 ? teams[mp.Index] : mp.Team, Race = race, Colour = PlayerColour(mp), Human = ps.Human && mp.CanBeHuman };
-            if (race == "TOWN_NAGA") ConvertTownsToNaga(p.Index);
+            ConvertTownsToRace(p.Index, race);
             p.Purse = StartPurse(p.Human);
             // 00c9fa80: the map's DenyFogOfWarForAllies, each through vf 0x228(id, 0) (004fd550 adds an id once).
             foreach (var a in mp.DenyFogOfWarForAllies) DenyFogForAlly(p, a, deny: true);
@@ -161,23 +162,50 @@ public sealed partial class Adventure
     }
 
     /// <summary>
-    /// Crown of the Deep: a player who chose TOWN_NAGA in the custom-game setup gets their fixed-race map towns turned
-    /// into Naga towns (the shared, blocked tiles and TownType swapped to MapObjects/Naga.(AdvMapTownShared).xdb).
-    /// Random-town slots still draw their race later (and a Naga player makes that town Naga in SetupMapTown).
+    /// Restores every map town to its authored shared/type before a new game: ConvertTownsToRace swaps a town's shared
+    /// in place, and the same AdvMap can be reused (generated maps / a reloaded custom game) — without this a later
+    /// game would keep the previous game's race and its custom-game faction list would shrink.
     /// </summary>
-    void ConvertTownsToNaga(int owner)
+    void RestorePlacedTowns()
     {
-        var nagaShared = Db.SharedGroup("TOWN_ANY").FirstOrDefault(pth => Db.Catalog.Get(pth).TownType == "TOWN_NAGA");
-        if (nagaShared == null) return;
+        foreach (var o in Map.Objects)
+        {
+            if (o.Kind != ObjectKind.Town || o.PlacedTownType == null) continue;
+            var oldTiles = o.BlockedTiles.Concat(o.ActiveTiles).ToList();
+            o.TownType = o.PlacedTownType;
+            if (o.PlacedSharedPath != null && o.PlacedShared != null)
+            {
+                o.SharedPath = o.PlacedSharedPath;
+                o.Shared = o.PlacedShared;
+            }
+            RefreshBlocking(oldTiles.Concat(o.BlockedTiles).Concat(o.ActiveTiles));
+        }
+    }
+
+    /// <summary>
+    /// A player who chose a race in the custom-game setup (Crown of the Deep: the 9th faction TOWN_NAGA, and any faction
+    /// on an RMG map whose generated player race is changed) gets their fixed-race map towns turned into that race
+    /// (the shared, blocked tiles and TownType swapped to the race's MapObjects/*.(AdvMapTownShared).xdb). Random-town
+    /// slots still draw their race later (and the player's race makes that town theirs in SetupMapTown).
+    /// </summary>
+    void ConvertTownsToRace(int owner, string? race)
+    {
+        if (string.IsNullOrEmpty(race)) return;
+        // Stock maps keep their authored fixed-race towns when the player's race is overridden (only the player's
+        // race and hero pool change, see StartHeroRaceTests); the Naga faction is added on top of stock maps and
+        // converts them, and on an RMG map every offered faction must match the generated start towns.
+        if (race != "TOWN_NAGA" && !Map.IsRmgMap) return;
+        var shared = Db.SharedGroup("TOWN_ANY").FirstOrDefault(pth => Db.Catalog.Get(pth).TownType == race);
+        if (shared == null) return;
         foreach (var o in Map.Objects)
         {
             if (o.Kind != ObjectKind.Town || o.Owner != owner) continue;
             if ((o.PlacedTownType ?? o.TownType) == RandomTownType) continue;
-            o.TownType = "TOWN_NAGA";
-            if (o.SharedPath == nagaShared) continue;
+            if (o.TownType == race && o.SharedPath == shared) continue;
+            o.TownType = race;
             var oldTiles = o.BlockedTiles.ToList();
-            o.SharedPath = nagaShared;
-            o.Shared = Db.Catalog.Get(nagaShared);
+            o.SharedPath = shared;
+            o.Shared = Db.Catalog.Get(shared);
             RefreshBlocking(oldTiles.Concat(o.BlockedTiles).Concat(o.ActiveTiles));
         }
     }

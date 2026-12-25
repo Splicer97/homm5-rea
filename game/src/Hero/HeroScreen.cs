@@ -377,6 +377,19 @@ public partial class HeroScreen : Control
             var tip = bar.Window.TooltipPath is { } tp ? UiResources.Instance.Text(tp) : null;
             bar.TooltipText = string.IsNullOrEmpty(tip) ? $"{h.Experience}/{next}"
                 : UiResources.StripMarkup(tip.Replace("<value=current>", h.Experience.ToString()).Replace("<value=next>", next.ToString()));
+            // The "Experience:" caption sits directly above the experience bar in the original layout. Its authored
+            // placement (HighEnd y=36) put it below the bar and over the next header; anchor it relative to the
+            // bar's own LowEnd placement so a screen relayout keeps it there.
+            if (Find(panel, "HeroInfo/Description") is { } desc)
+            {
+                int x = (int)Math.Round(desc.Position.X);
+                int y = (int)Math.Round(bar.Position.Y - desc.Size.Y - 1);
+                desc.Window.Placement = desc.Window.Placement.MergedWith(new H5.Core.Ui.UiPlacement
+                {
+                    Position = (new H5.Core.Ui.Int2(x, y), true), VerAlign = (H5.Core.Ui.UiAlign.LowEnd, true),
+                });
+                desc.Position = new Vector2(x, y);
+            }
         }
 
         // 006c3220 → 006be820 over the record 00666b50 copies from the hero's tooltip info (00b584f0 / 00b582c0): the values
@@ -464,6 +477,16 @@ public partial class HeroScreen : Control
                 tv.SetValue("biography", text);
                 tv.SetValue("spec_name", SpecializationName(h));
                 tv.SetValue("spec_desc", hd.SpecializationDescription);
+            }
+            // The ResizeOnTextSet Biography_text is the item of the Biography_container scrollable container: without
+            // adding it as an item the container has no content size and long biographies overflow the sheet unscrollable.
+            if (bio.FindChild("Biography_container", true, false) is UiScrollableContainer box
+                && bio.FindChild("Biography_text", true, false) is UiNode bioText
+                && !box.Items.Contains(bioText))
+            {
+                box.ClearItems();
+                box.AddItem(bioText);
+                box.RestorePosition(0);
             }
         }
     }

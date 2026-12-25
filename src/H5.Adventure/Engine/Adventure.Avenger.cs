@@ -15,6 +15,10 @@ public sealed partial class Adventure
 {
     /// <summary>Town abilities 10 / 11 of the table at 00f7c998: Preserve TB_SPECIAL_0 (Avenger's Guild) level 1 / 2.</summary>
     public const string AvengersGuild = "TB_SPECIAL_0";
+    public const string AvengerSkill = "HERO_SKILL_AVENGER";
+    /// <summary>Crown of the Deep: the Sanctuary version of the favoured-enemy skill (Naga heroes do not get the Sylvan Avenger).</summary>
+    public const string DepthsHunterSkill = "HERO_SKILL_DEPTHS_HUNTER";
+    public static bool IsFavoredEnemySkill(string? skill) => skill is AvengerSkill or DepthsHunterSkill;
 
     void AddKills(HeroState h, IEnumerable<(string Creature, int Count)> killed)
     {
@@ -26,9 +30,11 @@ public sealed partial class Adventure
         c.BaseCreature is { Length: > 0 } b && b != "CREATURE_UNKNOWN" && b != c.Id;
 
     /// <summary>
-    /// Maximum list length (IAvenger slot +0x14 = 009a8d20): the hero's HERO_SKILL_AVENGER mastery (hero +0x174(0x10)).
+    /// Maximum list length (IAvenger slot +0x14 = 009a8d20): the hero's favoured-enemy skill mastery
+    /// (HERO_SKILL_AVENGER for Sylvan, HERO_SKILL_DEPTHS_HUNTER for Sanctuary; hero +0x174(0x10)).
     /// </summary>
-    public static int FavoriteEnemiesMax(HeroState h) => (int)h.MasteryOf("HERO_SKILL_AVENGER");
+    public static int FavoriteEnemiesMax(HeroState h) =>
+        Math.Max((int)h.MasteryOf(AvengerSkill), (int)h.MasteryOf(DepthsHunterSkill));
 
     /// <summary>
     /// Kills counted for a creature line (009a8be0): the creature's kills plus those of every upgrade (creature
@@ -96,8 +102,8 @@ public sealed partial class Adventure
     {
         var h = S.Hero(c.HeroId);
         if (h == null || !h.Alive || h.Owner != Current.Index) return "not your hero";
-        // 00427a30: the hero must have its IAvenger (only heroes with the Avenger skill).
-        if (h.MasteryOf("HERO_SKILL_AVENGER") == Mastery.None) return "the hero has no favoured enemies";
+        // 00427a30: the hero must have its IAvenger (only heroes with the Avenger / Depths Hunter skill).
+        if (FavoriteEnemiesMax(h) == 0) return "the hero has no favoured enemies";
         var list = (c.Enemies ?? new()).Select(e => e ?? "").ToList();
         CheckFavoriteEnemies(h, list, strict: false);
         h.FavoriteEnemies = list;

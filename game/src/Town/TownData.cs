@@ -94,7 +94,14 @@ public static class TownData
     {
         foreach (var def in Defs(s.Db, t))
             if (def.Level <= t.MaxLevel.GetValueOrDefault(def.Type) && t.Level(def.Type) < def.Level)
+            {
+                int before = t.Level(def.Type);
                 t.Built[def.Type] = def.Level;
+                // Grant the first dwelling's stock as a real build does (00cd4a40), so hire screenshots have a pool.
+                if (before == 0 && def.Type.StartsWith("TB_DWELLING_") && int.TryParse(def.Type[^1..], out var tier)
+                    && def.Creature is { } c && s.Db.Core.Creatures.TryGetValue(c, out var cd))
+                    t.Available[tier - 1] += cd.WeeklyGrowth;
+            }
         s.Game.StockArtifactMerchants();
     }
 }

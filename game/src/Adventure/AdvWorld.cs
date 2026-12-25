@@ -1015,7 +1015,7 @@ public partial class AdvWorld : Node3D
             _session.S.Objects.TryGetValue(o.Index, out var os);
             if (os?.Removed == true) continue;
             (string?, string?) v;
-            try { v = VisualFor(o, os); } catch (Exception) { continue; /* the object pass reports it */ }
+            try { var (model, animSet, _) = VisualFor(o, os); v = (model, animSet); } catch (Exception) { continue; /* the object pass reports it */ }
             yield return v;
         }
     }
@@ -1055,7 +1055,7 @@ public partial class AdvWorld : Node3D
             if (os?.Removed == true) continue;
             try
             {
-                var (model, animSet) = VisualFor(o, os);
+                var (model, animSet, _) = VisualFor(o, os);
                 if (model != null && animSet != null) keys.UnionWith(CharacterBuilder.DecodedCacheKeys(model, animSet));
             }
             catch (Exception) { /* the object pass reports it */ }
@@ -1078,8 +1078,8 @@ public partial class AdvWorld : Node3D
             SyncMarker(index, o, os, null);
             return;
         }
-        var (model, animSet) = VisualFor(o, os);
-        var key = model + "|" + animSet;
+        var (model, animSet, localTransform) = VisualFor(o, os);
+        var key = model + "|" + animSet + "|" + localTransform;
         if (_objects.TryGetValue(index, out var existing))
         {
             if ((string?)existing.GetMeta("visual", "") == key) { SyncMarker(index, o, os, existing); return; }
@@ -1122,7 +1122,7 @@ public partial class AdvWorld : Node3D
         }
         else node = StaticNode(model, o.Pos.Floor, CragYaw(o.Rot) - o.Rot);
         node.Name = $"{o.Kind}_{index}";
-        node.Transform = ObjectTransform(o);
+        node.Transform = ObjectTransform(o) * localTransform;
         if (o.Kind == ObjectKind.Town && Mesh(model) is { } walk) AddWalkable(node, walk.Mesh);
         node.SetMeta("visual", key);
         node.SetMeta("object", index);
@@ -1237,8 +1237,8 @@ public partial class AdvWorld : Node3D
         return node;
     }
 
-    /// <summary>Model and animation set for an object in its current state.</summary>
-    (string? Model, string? AnimSet) VisualFor(MapObject o, ObjState? os)
+    /// <summary>Model, animation set and extra local transform (an exterior Effect's glued/placed ModelInstance) for an object in its current state.</summary>
+    (string? Model, string? AnimSet, Transform3D Local) VisualFor(MapObject o, ObjState? os)
     {
         string? Href(XElement? root, string name, string file)
         {
@@ -1253,7 +1253,7 @@ public partial class AdvWorld : Node3D
                 // Random monsters are rolled by the engine; show the creature actually standing there.
                 var creature = os?.Guards.FirstOrDefault()?.Creature ?? os?.Creature ?? o.Creature;
                 if (creature != null && MonsterShared(creature) is { } ms && TryLoad(ms)?.Root is { } msr)
-                    return (Href(msr, "Model", ms), Href(msr, "AnimSet", ms));
+                    return (Href(msr, "Model", ms), Href(msr, "AnimSet", ms), Transform3D.Identity);
                 break;
             }
             case ObjectKind.Treasure when os is { ResourceKind: >= 0 } && shared.Type.Contains("RANDOM", StringComparison.OrdinalIgnoreCase):
@@ -1261,7 +1261,7 @@ public partial class AdvWorld : Node3D
                 // Random resource piles show the resource the engine rolled.
                 string[] files = { "Wood", "Ore", "Mercury", "Crystal", "Sulfur", "Gems", "Gold" };
                 var res = $"MapObjects/{files[Math.Clamp(os.ResourceKind, 0, 6)]}.(AdvMapTreasureShared).xdb";
-                if (TryLoad(res)?.Root is { } rr) return (Href(rr, "Model", res), Href(rr, "AnimSet", res));
+                if (TryLoad(res)?.Root is { } rr) return (Href(rr, "Model", res), Href(rr, "AnimSet", res), Transform3D.Identity);
                 break;
             }
             case ObjectKind.Artifact when os?.ArtifactId is { } art:
@@ -1270,7 +1270,7 @@ public partial class AdvWorld : Node3D
                 const string table = "GameMechanics/RefTables/Artifacts.xdb";
                 var item = Game.Instance.Xdb.Load(table).Root?.Element("objects")?.Elements("Item").FirstOrDefault(i => (string?)i.Element("ID") == art);
                 if (Href(item?.Element("obj"), "ArtifactShared", table) is { } ash && TryLoad(ash)?.Root is { } ar)
-                    return (Href(ar, "Model", ash), Href(ar, "AnimSet", ash));
+                    return (Href(ar, "Model", ash), Href(ar, "AnimSet", ash), Transform3D.Identity);
                 break;
             }
             case ObjectKind.Town:
@@ -1295,13 +1295,34 @@ public partial class AdvWorld : Node3D
                     int i = hall >= 4 ? 9 : hall >= 3 ? 6 + fort : (guild ? 3 : 0) + fort;
                     var item = upgrades[Math.Clamp(i, 0, upgrades.Count - 1)];
                     var exteriorFile = exterior!.Document?.Root == raw ? file : Href(raw, "Exterior", file) ?? file;
-                    return (Href(item, "Model", exteriorFile), null);
+                    var modelHref = Href(item, "Model", exteriorFile);
+                    var effectHref = Href(item, "Effect", exteriorFile);
+                    var local = modelHref != null && effectHref != null ? EffectModelTransform(effectHref, modelHref) : Transform3D.Identity;
+                    return (modelHref, null, local);
                 }
-                if (!ReferenceEquals(raw, shared.Raw)) return (Href(raw, "Model", file), Href(raw, "AnimSet", file));
+                if (!ReferenceEquals(raw, shared.Raw)) return (Href(raw, "Model", file), Href(raw, "AnimSet", file), Transform3D.Identity);
                 break;
             }
         }
-        return (shared.ModelPath, Href(shared.Raw, "AnimSet", shared.Path));
+        return (shared.ModelPath, Href(shared.Raw, "AnimSet", shared.Path), Transform3D.Identity);
+    }
+
+    /// <summary>
+    /// The placement of an exterior model inside its Effect (Naga's sanctuary_fort is authored at ~30 units and wrapped
+    /// in a ModelInstance with Scale 0.335 and an offset). Stock town effects have no ModelInstance for the town model,
+    /// so they keep the identity transform.
+    /// </summary>
+    static Transform3D EffectModelTransform(string effectHref, string model)
+    {
+        var def = Effects.EffectAssets.Loader.LoadEffect(effectHref);
+        if (def == null) return Transform3D.Identity;
+        foreach (var m in def.Models)
+        {
+            if (!string.Equals(H5.Core.IO.PakFileSystem.Normalize(m.ModelPath), H5.Core.IO.PakFileSystem.Normalize(model), StringComparison.OrdinalIgnoreCase)) continue;
+            var src = System.Numerics.Matrix4x4.CreateFromQuaternion(m.Rotation) * System.Numerics.Matrix4x4.CreateTranslation(m.Position);
+            return ModelBuilder.ToGodot(src).ScaledLocal(Vector3.One * m.Scale);
+        }
+        return Transform3D.Identity;
     }
 
     /// <summary>Stock town object per faction (MapObjects/*.(AdvMapTownShared).xdb).</summary>

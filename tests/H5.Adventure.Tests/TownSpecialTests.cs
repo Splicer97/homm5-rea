@@ -274,4 +274,31 @@ public class TownSpecialTests(Fixture f)
         h.Skills.RemoveAll(s => s.SkillId == "HERO_SKILL_AVENGER");
         Assert.False(g.Apply(new SetFavoriteEnemiesCmd(h.Id, new() { "CREATURE_PEASANT" }) { Player = g.Current.Index }).Ok);
     }
+    [Fact]
+    public void NagaHeroUsesDepthsHunterForFavouredEnemies()
+    {
+        var g = f.NewGame();
+        var h = g.S.Heroes.First(x => x.Alive && x.Owner == g.Current.Index);
+        var t = g.S.Towns.First(x => x.Owner == h.Owner);
+        h.Town = "TOWN_NAGA";
+        h.Class = "HERO_CLASS_WAVESINGER";
+        h.Skills.RemoveAll(s => s.SkillId is "HERO_SKILL_AVENGER" or "HERO_SKILL_DEPTHS_HUNTER");
+        Assert.Equal(0, Engine.Adventure.FavoriteEnemiesMax(h));
+        h.Skills.Add(new SkillEntry("HERO_SKILL_DEPTHS_HUNTER", Mastery.Advanced));
+        Assert.Equal(2, Engine.Adventure.FavoriteEnemiesMax(h));
+        t.Built[Engine.Adventure.AvengersGuild] = 1;
+        var baseCre = g.Core.Creatures.Values.First(c => c.Stock && !c.Upgrade && c.WeeklyGrowth > 0);
+        h.Kills[baseCre.Id] = 2 * baseCre.WeeklyGrowth;
+        Assert.True(g.FavoriteEnemyAllowed(h, baseCre.Id));
+        var list = new List<string> { baseCre.Id, "" };
+        Assert.True(g.CheckFavoriteEnemies(h, list, strict: true));
+        var r = g.Apply(new SetFavoriteEnemiesCmd(h.Id, list) { Player = h.Owner });
+        Assert.True(r.Ok, r.Error);
+        Assert.Equal(baseCre.Id, h.FavoriteEnemies[0]);
+        // The Sylvan skill alone does not give a Naga hero the old Avenger skill any more: both ids work on the same mechanics.
+        h.Skills.RemoveAll(s => s.SkillId == "HERO_SKILL_DEPTHS_HUNTER");
+        h.Skills.Add(new SkillEntry("HERO_SKILL_AVENGER", Mastery.Basic));
+        Assert.Equal(1, Engine.Adventure.FavoriteEnemiesMax(h));
+    }
+
 }

@@ -21,6 +21,14 @@ public readonly record struct BuildCellDraw(string Type, int Level, BuildCellTin
 public sealed partial class Adventure
 {
     /// <summary>
+    /// Whether a prerequisite arrow of the build screen is drawn: always in the full view; in the simple view only
+    /// when both the building above and the next stage it points to are shown (the next stage is not unlocked yet
+    /// otherwise, so an arrow into an empty grid cell must not be drawn).
+    /// </summary>
+    public static bool BuildScreenArrowShown(bool fullView, bool fromShown, bool toShown) =>
+        fullView || (fromShown && toShown);
+
+    /// <summary>
     /// The cell drawing of the build screen refresh 0065bab0. Per building of the town's level map (+0x14 level, +0x18
     /// cap) and per level L = 1..cap, into the cell of (building, L) (00658ec0), with 0065b190(cell, icon, state, shown)
     /// (shown = the cell window's vf 0x44): L ≤ level → state 0, shown; L = level + 1 → by the check code (town vf 0xac):

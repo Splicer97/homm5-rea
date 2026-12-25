@@ -27,7 +27,9 @@ public partial class TownScreen
             {
                 var list0 = _hud.Find("ListBase/List_0");
                 if (src == null || list0 == null || !list0.IsAncestorOf(src)) return;
-                var h = src.Name == "Hero" ? VisitingHero() : src.Name == "Town" ? GarrisonHero() : null;
+                // List_0 top is HeroContainer (the garrison slot, +0x2a4); bottom is TownContainer (the visiting
+                // slot, +0x2a0). Map each portrait to the hero actually shown in it.
+                var h = src.Name == "Hero" ? GarrisonHero() : src.Name == "Town" ? VisitingHero() : null;
                 if (h != null) OpenHero(h);
             });
             _vpc.GuiInput += OnBuildingTooltipInput;

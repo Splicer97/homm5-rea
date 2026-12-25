@@ -107,9 +107,8 @@ public sealed partial class Adventure
             // among the combined editable's skills / perks: the record's, mask 0xec bit 0x08), CArmyPlacement, the catapult and
             // the chain's machines; no artifacts. Then 009aa580 → 009aa440(…, 1): one CCreature per stack of the placeholder
             // record's army, the generated army when it is empty (009a96d0); then 009aa5a0's added machines.
-            const string Avenger = "HERO_SKILL_AVENGER";
-            bool avenger = x.Def.PrimarySkill?.SkillId == Avenger || x.Record.Perks.Contains(Avenger)
-                || x.Record.Skills.Any(k => k.SkillId == Avenger && k.Mastery != 0);
+            bool avenger = IsFavoredEnemySkill(x.Def.PrimarySkill?.SkillId) || x.Record.Perks.Any(IsFavoredEnemySkill)
+                || x.Record.Skills.Any(k => IsFavoredEnemySkill(k.SkillId) && k.Mastery != 0);
             var (c, fin) = PlaceholderMachines(place, x.Def);
             int machines = 1 + (c.B ? 1 : 0) + (c.T ? 1 : 0) + (c.C ? 1 : 0);
             int added = (fin.B && !c.B ? 1 : 0) + (fin.T && !c.T ? 1 : 0) + (fin.C && !c.C ? 1 : 0);

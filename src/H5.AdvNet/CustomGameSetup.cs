@@ -289,25 +289,30 @@ public sealed class CustomGameSetup
     /// </summary>
     List<string> RacesFor(MapPlayer mp)
     {
+        string[] available = _hasNaga ? AllRaces : AllRaces[..8];
         var set = new HashSet<string>();
+        // RMG maps (fresh or saved .h5m) let the player pick any faction; Adventure.Setup converts the chosen
+        // player's fixed start towns to that race.
+        if (_map.IsRmgMap) return available.ToList();
         var towns = _map.Objects.Where(o => o.Kind == ObjectKind.Town && o.Owner == mp.Index).ToList();
         if (towns.Count > 0)
+            // PlacedTownType, not TownType: a previous game may have converted the map object in memory.
             foreach (var t in towns)
-                if (AllRaces.Contains(t.TownType ?? "")) set.Add(t.TownType!); else set.UnionWith(AllRaces);
+                if (available.Contains(t.PlacedTownType ?? t.TownType ?? "")) set.Add((t.PlacedTownType ?? t.TownType)!); else set.UnionWith(available);
         else
         {
             var heroes = _map.Objects.Where(o => o.Kind == ObjectKind.Hero && o.Owner == mp.Index).ToList();
             if (heroes.Count > 0)
                 foreach (var h in heroes)
-                    if (AllRaces.Contains(h.Hero?.Town ?? "")) set.Add(h.Hero!.Town); else set.UnionWith(AllRaces);
+                    if (available.Contains(h.Hero?.Town ?? "")) set.Add(h.Hero!.Town); else set.UnionWith(available);
             else
                 foreach (var r in mp.ReserveHeroInstances)
-                    if (AllRaces.Contains(r.Town)) set.Add(r.Town);
+                    if (available.Contains(r.Town)) set.Add(r.Town);
         }
-        if (set.Count == 0) set.UnionWith(AllRaces);
+        if (set.Count == 0) set.UnionWith(available);
         // Crown of the Deep: the Naga faction is always offered; picking it converts the player's start town to Naga in Adventure.Setup.
         if (_hasNaga) set.Add("TOWN_NAGA");
-        return AllRaces.Where(set.Contains).ToList();
+        return available.Where(set.Contains).ToList();
     }
 
     List<string> HeroesFor(SetupSlot s) =>

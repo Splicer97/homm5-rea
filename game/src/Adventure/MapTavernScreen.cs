@@ -112,7 +112,6 @@ public sealed partial class MapTavernScreen : MapBuildingScreen
                 if (Apply(new HireHeroInTavernCmd(HeroId, Object, slot)))
                 {
                     _visitTiles--;   // 006350b0 pops the visit's tile
-                    Audio.AudioSystem.PlayNamed("HIRE_HERO_SOUND");
                     foreach (var h in Adv.Session.S.Heroes) Adv.World.SyncHero(h);
                     if (Offers()[_tab] == null && Offers()[0] == null) _tab = 2;
                 }
@@ -236,10 +235,12 @@ public sealed partial class MapTavernScreen : MapBuildingScreen
                     var b = i == 0 ? proto : Ui.Instantiate(proto.Window, boxes.Window, new Int2(0, 0), $"InfoBox{i}");
                     if (i > 0) b.Window.Placement = proto.Window.Placement;
                     string color = e.Player is >= 1 and <= 8 ? PlayerColors[e.Player - 1] : "UnknownPlayer";
-                    TownUi.SetPicture(b.FindChild("inner", true, false) as Control, Game.Instance.LoadTexture($"UI/Tavern/{color}.(Texture).dds"));
-                    Texture2D? pic = e.Hero != null && Combat.CombatIcons.Hero(e.Hero, false) is { } hf ? Game.Instance.LoadTexture(hf)
+                    // InfoBox's "pic" is the 64x64 background picture (the player colour, or the unknown-player
+                    // shadow); "inner" is the 55x55 icon layer drawn on top of it (hero face / creature icon).
+                    TownUi.SetPicture(b.FindChild("pic", true, false) as Control, Game.Instance.LoadTexture($"UI/Tavern/{color}.(Texture).dds"));
+                    Texture2D? icon = e.Hero != null && Combat.CombatIcons.Hero(e.Hero, false) is { } hf ? Game.Instance.LoadTexture(hf)
                         : e.Creature != null ? TownUi.CreatureIcon(e.Creature) : null;
-                    TownUi.SetPicture(b.FindChild("pic", true, false) as Control, pic);
+                    TownUi.SetPicture(b.FindChild("inner", true, false) as Control, icon);
                     string number = e.CountType switch
                     {
                         -2 => TT("CountTypeUnknown") is { Length: > 0 } u ? u : "???",
@@ -267,9 +268,8 @@ public static class TavernHeroView
         }
         ui.SetVisible("HeroInfo", true);
         TownUi.SetPicture(ui.Find("HeroInfo/Face"), Combat.CombatIcons.Hero(defId, true) is { } fp ? Game.Instance.LoadTexture(fp) : null);
-        var cls = def.Class.Replace("HERO_CLASS_", "").Replace('_', ' ');
         ui.Find("HeroInfo/Name")?.SetValue("HeroName", def.Name);
-        ui.Find("HeroInfo/Name")?.SetValue("HeroClass", System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(cls.ToLowerInvariant()));
+        ui.Find("HeroInfo/Name")?.SetValue("HeroClass", H5Reborn.Hero.HeroScreen.ClassName(def.Class));
         ui.Find("HeroInfo/Name")?.SetValue("HeroLevel", "1");
         foreach (var (key, value) in new[] { ("Attack", def.Attack), ("Defence", def.Defence), ("SpellPower", def.SpellPower), ("Knowledge", def.Knowledge) })
             ui.Find($"HeroAttributes/{key}")?.SetValue("Attribute", value.ToString());

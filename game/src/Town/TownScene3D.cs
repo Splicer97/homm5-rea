@@ -201,6 +201,96 @@ public partial class TownScene3D : Node3D
         ShowLevel(b, VisibleLevel(b));
     }
 
+    /// <summary>
+    /// Build screen selection: glide the town camera to the selected building's model (and back to the initial pose
+    /// when <paramref name="modObjectName"/> is null), like the original building preview does.
+    /// </summary>
+    public void FocusBuilding(string? modObjectName)
+    {
+        if (!_hand) return;
+        if (modObjectName == null || !Buildings.TryGetValue(modObjectName, out var b) || b.Current == null)
+        {
+            _tgt = _initial;
+            return;
+        }
+        // 1. The building's authored camera record (<ModObject>_cam.(Camera).xdb next to the arena descriptor):
+        //    the same eye / rotation / rod / FOV the original town screen uses for the building preview.
+        if (BuildingCamera(b.Name) is { } cam)
+        {
+            _tgt = cam;
+            GD.Print($"[H5] build focus {modObjectName}: cam rod={_tgt.Rod:0.0} pitch={Mathf.RadToDeg(_tgt.Pitch):0.0} yaw={Mathf.RadToDeg(_tgt.Yaw):0.0} anchor={_tgt.Anchor}");
+            return;
+        }
+        // 2. Otherwise use the model's Geometry metadata (Center / Size in mesh space), then fall back to the mesh
+        //    bounds. The raw AABB can include stray helper vertices far from the building.
+        var modelPath = b.ShownLevel >= 0 && b.ShownLevel < b.Levels.Count ? b.Levels[b.ShownLevel].Model : null;
+        if (modelPath != null && GeometryFocus(modelPath) is { } gf)
+        {
+            _tgt.Anchor = gf.Center;
+            _tgt.Rod = Math.Clamp(gf.Extent * 2.4f, 12f, Math.Max(12f, _cur.Rod));
+            GD.Print($"[H5] build focus {modObjectName}: geometry center={gf.Center} extent={gf.Extent:0.0} rod={_tgt.Rod:0.0}");
+            return;
+        }
+        bool any = false;
+        Vector3 min = new(float.MaxValue, float.MaxValue, float.MaxValue), max = new(float.MinValue, float.MinValue, float.MinValue);
+        foreach (var mi in b.Current.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().Prepend(b.Current as MeshInstance3D))
+        {
+            if (mi == null || mi.Mesh == null) continue;
+            var box = mi.GlobalTransform * mi.GetAabb();
+            min = new Vector3(Math.Min(min.X, box.Position.X), Math.Min(min.Y, box.Position.Y), Math.Min(min.Z, box.Position.Z));
+            max = new Vector3(Math.Max(max.X, box.End.X), Math.Max(max.Y, box.End.Y), Math.Max(max.Z, box.End.Z));
+            any = true;
+        }
+        if (!any) { _tgt = _initial; return; }
+        var center = (min + max) * 0.5f;
+        var size = max - min;
+        float extent = Math.Max(size.X, Math.Max(size.Y, size.Z));
+        // Scene is Z-up; ApplyPose turns mesh coordinates back with ModelBuilder.ToGodot (x, z, -y).
+        _tgt.Anchor = new System.Numerics.Vector3(center.X, -center.Z, center.Y);
+        float rod = Math.Clamp(extent * 1.8f, 10f, Math.Max(12f, _cur.Rod * 0.85f));
+        _tgt.Rod = Math.Clamp(rod, _limits.MinRod, _limits.MaxRod);
+        GD.Print($"[H5] build focus {modObjectName}: center={center} extent={extent:0.0} rod={_tgt.Rod:0.0} anchor={_tgt.Anchor}");
+    }
+
+    /// <summary>The building camera record in the arena descriptor's folder, as a hand-camera target pose.</summary>
+    Pose? BuildingCamera(string modObjectName)
+    {
+        var dir = DescPath.Contains('/') ? DescPath[..DescPath.LastIndexOf('/')] : "";
+        var path = (dir.Length > 0 ? dir + "/" : "") + modObjectName + "_cam.(Camera).xdb";
+        if (!Game.Instance.Fs.Exists(path)) return null;
+        var root = Game.Instance.Xdb.Load(path).Root;
+        if (root == null) return null;
+        float F(string a, string b, float d = 0) =>
+            H5.Core.Data.XmlHelpers.FloatValue(root.Element(a)?.Element(b), d);
+        float G(string a, float d) => H5.Core.Data.XmlHelpers.FloatValue(root.Element(a), d);
+        var eye = new System.Numerics.Vector3(F("Pos", "x"), F("Pos", "y"), F("Pos", "z"));
+        var p = new Pose { Rod = G("Rod", _initial.Rod), Pitch = Mathf.DegToRad(F("Rot", "x")), Yaw = Mathf.DegToRad(F("Rot", "y")) };
+        p.Anchor = eye + MeshDir(p.Pitch, p.Yaw) * p.Rod;
+        return p;
+    }
+
+    /// <summary>The model's Geometry Center (mesh space) and largest Size axis; null when the records are absent.</summary>
+    (System.Numerics.Vector3 Center, float Extent)? GeometryFocus(string modelPath)
+    {
+        try
+        {
+            var model = Game.Instance.Xdb.Load(modelPath).Root;
+            var href = (string?)model?.Element("Geometry")?.Attribute("href");
+            if (string.IsNullOrEmpty(href)) return null;
+            var geoPath = XdbRef.Parse(href, modelPath).Path;
+            if (geoPath.Length == 0 || !Game.Instance.Fs.Exists(geoPath)) return null;
+            var geo = Game.Instance.Xdb.Load(geoPath).Root;
+            var c = geo?.Element("Center");
+            var s = geo?.Element("Size");
+            if (c == null || s == null) return null;
+            float X(XElement? e, string n) => H5.Core.Data.XmlHelpers.FloatValue(e?.Element(n), 0);
+            var center = new System.Numerics.Vector3(X(c, "x"), X(c, "y"), X(c, "z"));
+            float extent = Math.Max(X(s, "x"), Math.Max(X(s, "y"), X(s, "z")));
+            return extent > 0.01f ? (center, extent) : null;
+        }
+        catch { return null; }
+    }
+
     // ------------------------------------------------------------------ build appear (fade-in)
 
     /// <summary>
@@ -718,6 +808,23 @@ public partial class TownScene3D : Node3D
         if (!_hand) return;
         _cur = _initial;
         ApplyPose(_cur);
+    }
+
+    /// <summary>
+    /// Fixed eye / look direction (mesh axes, Z up) and FOV from a (Camera) record (the hire screen's creature camera).
+    /// Stops the hand operator and fly-up from overwriting the pose; the projection follows the viewport.
+    /// </summary>
+    public void SetCameraRecord(System.Numerics.Vector3 eye, System.Numerics.Vector3 forward, float fov)
+    {
+        _hand = false;
+        _flyRig?.QueueFree();
+        _flyRig = null;
+        _fovDeg = fov;
+        if (Camera == null) return;
+        var eyeG = ModelBuilder.ToGodot(eye);
+        var fwd = ModelBuilder.ToGodot(forward);
+        Camera.GlobalTransform = new Transform3D(Basis.LookingAt(fwd, Mathf.Abs(fwd.Y) > 0.999f ? Vector3.Forward : Vector3.Up), eyeG);
+        ApplyProjection();
     }
 
     /// <summary>Camera input in the exe's units (input_a2.cfg common camera bindings), consumed by the next update.</summary>

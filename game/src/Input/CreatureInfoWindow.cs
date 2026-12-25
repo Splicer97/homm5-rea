@@ -421,13 +421,24 @@ public static class CreatureInfoWindow
     static void SetTex(Control node, Texture2D? tex)
     {
         if (tex == null) return;
-        foreach (var c in node.GetChildren()) if (c.Name == "_pic") c.QueueFree();
-        node.AddChild(new TextureRect
+        // Reuse the texture child: a second child named "_pic" added while an old one is still queued for deletion
+        // gets auto-renamed by Godot and is never matched again, so old and new creature icons stacked up.
+        TextureRect? pic = null;
+        foreach (var c in node.GetChildren())
+            if (c is TextureRect tr && (tr.Name == "_pic" || tr.HasMeta("h5_pic"))) { pic = tr; break; }
+        if (pic == null)
         {
-            Name = "_pic", Texture = tex, AnchorRight = 1, AnchorBottom = 1,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        });
+            pic = new TextureRect
+            {
+                Name = "_pic", AnchorRight = 1, AnchorBottom = 1,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            pic.SetMeta("h5_pic", true);
+            node.AddChild(pic);
+        }
+        pic.Texture = tex;
+        pic.Visible = true;
     }
 
     static readonly Dictionary<string, string> _townNames = new();

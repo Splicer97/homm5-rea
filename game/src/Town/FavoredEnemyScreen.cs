@@ -49,6 +49,15 @@ public sealed partial class FavoredEnemyScreen : TownSubScreen
             }
         // FUN_00648000: ok, close and timeout_forced_close all run FUN_00647c40 (commit both panels, close).
         foreach (var m in new[] { "ok", "close", "timeout_forced_close" }) Ui.Bus.On(m, () => { Commit(); Close(); });
+        // Crown of the Deep: Sanctuary's Depths Hunter altar uses its own caption / description, not the Sylvan Avenger's Guild.
+        // The three text windows have no Name in the data, so locate them by their source xdb files.
+        if (owner.Town.Type == "TOWN_NAGA")
+        {
+            foreach (var (suffix, file) in new[] { ("Caption.(WindowStaticText).xdb", "NagaCaption.txt"), ("Desc.(WindowStaticText).xdb", "NagaDesc.txt"), ("ChooseEnemy.(WindowStaticText).xdb", "NagaChooseEnemy.txt") })
+                if (TownUi.Text("UI/FavoredEnemy/" + file) is { Length: > 0 } text)
+                    foreach (var w in Ui.Root.Descendants().Where(w => w.SourcePath.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)))
+                        Ui.Node(w).SetText(text);
+        }
     }
 
     public static bool CanOpen(TownScreen owner) =>

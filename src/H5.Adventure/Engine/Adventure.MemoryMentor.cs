@@ -22,7 +22,7 @@ public sealed partial class Adventure
         ["TOWN_HEAVEN"] = "HERO_SKILL_TRAINING", ["TOWN_PRESERVE"] = "HERO_SKILL_AVENGER", ["TOWN_ACADEMY"] = "HERO_SKILL_ARTIFICIER",
         ["TOWN_INFERNO"] = "HERO_SKILL_GATING", ["TOWN_NECROMANCY"] = "HERO_SKILL_NECROMANCY", ["TOWN_DUNGEON"] = "HERO_SKILL_INVOCATION",
         ["TOWN_FORTRESS"] = "HERO_SKILL_RUNELORE", ["TOWN_STRONGHOLD"] = "HERO_SKILL_DEMONIC_RAGE",
-        ["TOWN_NAGA"] = "HERO_SKILL_AVENGER",
+        ["TOWN_NAGA"] = "HERO_SKILL_DEPTHS_HUNTER",
     };
 
     /// <summary>Unlearn price, hero vfunc 0x33c = 00b4c300: max(1, ceil(√level)) × 500 gold (level = hero +0x64).</summary>

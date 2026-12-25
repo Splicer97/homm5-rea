@@ -30,6 +30,7 @@ public sealed partial class DwellingHireScreen : MapBuildingScreen
     const string Item = "UI/HireCreatures/HireWindow/Item/";
     const string Jog = "UI/Common/JogDial/TownJogDial/";
     readonly UiScreen _jog;
+    readonly HireCreaturePreview _preview;
     int _row, _count;
     /// <summary>The creature tab is shown (006dee30 tab 1).</summary>
     bool _infoTab;
@@ -58,6 +59,9 @@ public sealed partial class DwellingHireScreen : MapBuildingScreen
             };
         }
 
+        _preview = new HireCreaturePreview();
+        AddChild(_preview);
+        MoveChild(_preview, 0);
         _jog = new UiScreen("UI/Common/JogDial/EditJogDial.(WindowSimple).xdb", Ui.Bus);
         AddChild(_jog);
         SetJogButton("button_0", "Exit", "UI/Town/TTExit.txt");
@@ -74,7 +78,28 @@ public sealed partial class DwellingHireScreen : MapBuildingScreen
         Ui.Bus.On("jd_button_0", Close);
         Ui.Bus.On("jd_button_2", () => Recruit(_count));
         Ui.Bus.On("jd_button_4", AskHireAll);
-        if (_jog.Find("jd_editbox") is UiEditLine edit) edit.Changed += v => { if (int.TryParse(v, out var n)) SetCount(n, updateEdit: false); };
+        if (_jog.Find("jd_editbox") is UiEditLine edit)
+        {
+            _syncingEdit = true; edit.Value = "0"; _syncingEdit = false;
+            edit.Changed += v =>
+            {
+                if (_syncingEdit) return;
+                if (!int.TryParse(v, out var n)) { if (v.Length == 0) SetCount(0, updateEdit: false); return; }
+                int clamped = Math.Clamp(n, 0, MaxAffordable());
+                SetCount(clamped, updateEdit: false);
+                if (clamped != n) SetEdit(clamped);
+            };
+        }
+    }
+
+    bool _syncingEdit;
+
+    void SetEdit(int value)
+    {
+        if (_jog.Find("jd_editbox") is not UiEditLine edit) return;
+        _syncingEdit = true;
+        edit.Value = value.ToString();
+        _syncingEdit = false;
     }
 
     MapObject Dwelling => Adv.Session.Map.Objects[Object];
@@ -131,7 +156,7 @@ public sealed partial class DwellingHireScreen : MapBuildingScreen
     void SetCount(int n, bool updateEdit = true)
     {
         _count = Math.Clamp(n, 0, MaxAffordable());
-        if (updateEdit && _jog.Find("jd_editbox") is UiEditLine edit) edit.Value = _count.ToString();
+        if (updateEdit) SetEdit(_count);
         Refresh();
     }
 
@@ -196,6 +221,7 @@ public sealed partial class DwellingHireScreen : MapBuildingScreen
         }
         TownHireScreen.ShowSelection(Ui, _row < RowCount ? Ui.Find($"hire_window/item_{_row}/creature") : null);
         // 006de3c0: on the creature tab the dial's Buy and HireAll are disabled (dial vf 8(2, 0) / (4, 0)).
+        if (_row < RowCount) _preview.ShowCreature(RowCreature(_row));
         if (_jog.Find("button_2") is { } buy) buy.Enabled = _count > 0 && !_infoTab;
         if (_jog.Find("button_4") is { } all) all.Enabled = !_infoTab && HireAllPlan().Count > 0;
         if (_jog.Find("button_1") is { } minus) minus.Enabled = _count > 0;

@@ -2803,7 +2803,7 @@ public partial class CombatScreen : Control
         {
             if (occupant != null && la.HeroAttack.Contains(occupant.Id))
             {
-                cursor = CombatCursor.AttackRight;
+                cursor = CombatCursor.Attack;
                 foreach (var c in occupant.Cells()) hl.Add((c, 1, CellMark.Affected));
                 return new PlannedAction(new HeroAttackCmd(occupant.Id) { Side = side }, "Hero attack", occupant.Id,
                     CombatPredictions.HeroAttack(b, side, occupant.Id));

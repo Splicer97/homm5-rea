@@ -186,17 +186,67 @@ void fragment() {
     /// <summary>The stack's collision mesh, the pick ray's target (exe FUN_00a70650); null: none, picked by its cells only.</summary>
     public H5.Assets.Geometry.AiGeometry? Hull { get; private set; }
 
+    string? _deadCharacterPath;
+    Character? _deadCharacter;
+    Node3D? _aliveModel;
+    bool _swappedToDead;
+
     Node3D BuildModel(ArenaScene arena)
     {
         string? characterPath = CharacterPathOf(CreatureId, IsWarMachine);
+        _deadCharacterPath = CreatureModels.DeadCharacterPathFor(CreatureId);
         if (characterPath != null && Game.Instance.Fs.Exists(characterPath))
         {
             Hull = CharacterBuilder.AiGeometryOf(characterPath);
-            try { return CharacterBuilder.Build(characterPath); }
+            try { return _aliveModel = CharacterBuilder.Build(characterPath); }
             catch (Exception e) { GD.PushWarning($"[H5] unit model {characterPath}: {e.Message}"); }
         }
         return new Node3D();
     }
+
+    /// <summary>The separate corpse / death model (CreatureVisual DeadCharacter), built on first use.</summary>
+    Character? DeadCharacter()
+    {
+        if (_deadCharacter != null && IsInstanceValid(_deadCharacter)) return _deadCharacter;
+        if (_deadCharacterPath == null) return null;
+        try { _deadCharacter = CharacterBuilder.Build(_deadCharacterPath); }
+        catch (Exception e) { GD.PushWarning($"[H5] dead unit model {_deadCharacterPath}: {e.Message}"); _deadCharacterPath = null; }
+        return _deadCharacter;
+    }
+
+    void SwapModel(Node3D next)
+    {
+        if (ReferenceEquals(Model, next)) return;
+        if (Model != null && Model.GetParent() == this) RemoveChild(Model);
+        if (next.GetParent() == null) AddChild(next);
+        Model = next;
+        var overlay = _highlight is { } c ? HighlightMaterial(c) : null;
+        foreach (var mi in Model.FindChildren("*", nameof(MeshInstance3D), true, false))
+        {
+            ((MeshInstance3D)mi).MaterialOverlay = overlay;
+            ((MeshInstance3D)mi).Transparency = 1f - _alpha;
+        }
+        if (Model is MeshInstance3D self) { self.MaterialOverlay = overlay; self.Transparency = 1f - _alpha; }
+        Model.Visible = _alpha > 0.001f;
+    }
+
+    void SwapToDeadModel()
+    {
+        if (_swappedToDead) return;
+        if (DeadCharacter() is not { } dead) return;
+        _swappedToDead = true;
+        SwapModel(dead);
+    }
+
+    void SwapToAliveModel()
+    {
+        if (!_swappedToDead || _aliveModel == null) return;
+        _swappedToDead = false;
+        SwapModel(_aliveModel);
+    }
+
+    Character? CharacterFor(string kind) =>
+        Character is { } c && c.Has(kind) ? c : kind == "death" ? DeadCharacter() : null;
 
     /// <summary>The Character xdb a stack of this creature is drawn with (null: none).</summary>
     public static string? CharacterPathOf(string creatureId, bool warMachine) =>
@@ -305,6 +355,7 @@ void fragment() {
 
     public void Play(string kind, bool loop = false)
     {
+        if (kind == "death" && Character is { } alive && !alive.Has("death")) SwapToDeadModel();
         if (Character is { } c && c.Has(kind)) c.Play(kind, loop, BlendSeconds(c.CurrentKind, kind));
     }
 
@@ -382,6 +433,8 @@ void fragment() {
     Dictionary<string, AnimSetEntry>? _animEntries;
 
     /// <summary>The arena (AnimSet) entries of this creature, by kind (sound and effect refs).</summary>
+    Dictionary<string, AnimSetEntry>? _deadAnimEntries;
+
     AnimSetEntry? Entry(string kind)
     {
         if (_animEntries == null)
@@ -396,7 +449,25 @@ void fragment() {
             }
             catch (Exception e) { GD.PushWarning($"[H5] anim set for {CreatureId}: {e.Message}"); }
         }
-        return _animEntries.GetValueOrDefault(kind);
+        if (_animEntries.TryGetValue(kind, out var found)) return found;
+        // Iron/Steel/Obsidian Golems and the other DeadCharacter creatures keep their death clip (and its sound /
+        // effect) on the separate death model's AnimSet.
+        if (kind == "death" && _deadCharacterPath != null)
+        {
+            if (_deadAnimEntries == null)
+            {
+                _deadAnimEntries = new(StringComparer.OrdinalIgnoreCase);
+                try
+                {
+                    var loader = new AnimSetLoader(Game.Instance.Xdb);
+                    if (loader.ReadCharacter(_deadCharacterPath).ArenaAnimSet is { } set)
+                        foreach (var e in loader.ReadAnimSet(set)) _deadAnimEntries[e.Kind] = e;
+                }
+                catch (Exception e) { GD.PushWarning($"[H5] dead anim set for {CreatureId}: {e.Message}"); }
+            }
+            return _deadAnimEntries.GetValueOrDefault(kind);
+        }
+        return null;
     }
 
     /// <summary>
@@ -411,16 +482,16 @@ void fragment() {
         if (!loop && e.EffectHref is { } fx && Model is { } m) Effects.EffectPlayer.Play(fx, m);
     }
 
-    public bool Has(string kind) => Character?.Has(kind) ?? false;
+    public bool Has(string kind) => CharacterFor(kind) is { } c && c.Has(kind);
 
     /// <summary>Real-time length of a clip (its (BasicSkelAnim) SpeedFactor applied).</summary>
     public float Length(string kind) =>
-        Character is { } c && c.Has(kind) ? (float)c.Player.GetAnimation(Render.Character.Lib + kind).Length / c.SpeedFactor(kind) : 0f;
+        CharacterFor(kind) is { } c && c.Has(kind) ? (float)c.Player.GetAnimation(Render.Character.Lib + kind).Length / c.SpeedFactor(kind) : 0f;
 
     /// <summary>Real-time moment of the animator's "action" event (the hit), or a fraction of the clip.</summary>
     public float ActionTime(string kind)
     {
-        if (Character is { } c && c.Events.TryGetValue(kind, out var evs))
+        if (CharacterFor(kind) is { } c && c.Events.TryGetValue(kind, out var evs))
             foreach (var (name, time) in evs)
                 if (name.Contains("action", StringComparison.OrdinalIgnoreCase) || name.Contains("hit", StringComparison.OrdinalIgnoreCase))
                     return time / c.SpeedFactor(kind);
@@ -441,7 +512,7 @@ void fragment() {
     public List<float> ActionTimes(string kind)
     {
         var times = new List<float>();
-        if (Character is { } c && c.Events.TryGetValue(kind, out var evs))
+        if (CharacterFor(kind) is { } c && c.Events.TryGetValue(kind, out var evs))
             foreach (var (name, time) in evs)
                 if (name.Contains("action", StringComparison.OrdinalIgnoreCase) || name.Contains("hit", StringComparison.OrdinalIgnoreCase))
                     times.Add(time / c.SpeedFactor(kind));
@@ -453,7 +524,9 @@ void fragment() {
 
     public void Idle()
     {
-        if (!Dead) Play("idle00", loop: true);
+        if (Dead) return;
+        SwapToAliveModel();
+        Play("idle00", loop: true);
     }
 
     public void FaceTowards(Vector3 worldTarget)
@@ -465,5 +538,10 @@ void fragment() {
         Rotation = new Vector3(0, Mathf.Atan2(d.X, d.Z), 0);
     }
 
-    public override void _ExitTree() => Plaque?.QueueFree();
+    public override void _ExitTree()
+    {
+        Plaque?.QueueFree();
+        if (_aliveModel != null && IsInstanceValid(_aliveModel) && _aliveModel.GetParent() == null) _aliveModel.QueueFree();
+        if (_deadCharacter != null && IsInstanceValid(_deadCharacter) && _deadCharacter.GetParent() == null) _deadCharacter.QueueFree();
+    }
 }

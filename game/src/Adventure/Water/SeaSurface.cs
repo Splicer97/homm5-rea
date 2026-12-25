@@ -366,7 +366,9 @@ public static class SeaSurface
                     v_fog = h5_fog_factor(-(VIEW_MATRIX * vec4(wp, 1.0)).z, wp.y);
                     v_war = h5_warfog_at(wp);
                     // c31.xy: frame = (tick / 75 ms) mod 16, (frame % 4, frame / 4) * 0.25; c32.xy = 0.25.
-                    int frame = int(mod(floor(TIME * (1000.0 / 75.0)), 16.0));
+                    // The bump frames were authored at a lower effective frequency; stepping them at the naively
+                    // converted rate made the reflection jitter/shimmer heavily, so use a calmer 150 ms step.
+                    int frame = int(mod(floor(TIME * (1000.0 / 150.0)), 16.0));
                     UV = UV * uv_scale * 0.25 + vec2(float(frame % 4), float(frame / 4)) * 0.25;
                 }
                 void fragment() {
@@ -379,7 +381,7 @@ public static class SeaSurface
                         vec3 n = texture(bump, UV).rgb * 2.0 - 1.0;  // tex t0, _bx2
                         // texm3x2pad / texm3x2tex: (u, v) = (sx·(0.1 nx + nz), sy·(0.1 ny + nz)), D3D screen 0..1, y up.
                         float sx = SCREEN_UV.x, sy = 1.0 - SCREEN_UV.y;
-                        vec2 r = vec2(sx * (0.1 * n.x + n.z), sy * (0.1 * n.y + n.z));
+                        vec2 r = vec2(sx * (0.055 * n.x + n.z), sy * (0.055 * n.y + n.z));
                         // SeaReflection renders the mirror image flipped left-right (a proper camera); y down in Godot.
                         // The target's texels are sRGB-encoded in both renderers, i.e. the gamma-space colours the exe's holds.
                         vec3 refl = texture(reflection, vec2(1.0 - r.x, 1.0 - r.y)).rgb;

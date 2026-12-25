@@ -35,6 +35,7 @@ public sealed partial class TownHireScreen : TownSubScreen
     const string Jog = "UI/Common/JogDial/TownJogDial/";
     static readonly string[] Columns = { "creature", "creature_upgraded", "creature_alt_upgraded" };
     readonly UiScreen _jog;
+    readonly HireCreaturePreview _preview;
     readonly List<int> _tiers = new();
     /// <summary>Each row's frame column per tier (CHireItem +0x88 frame; FUN_006d9000).</summary>
     readonly int[] _column = new int[7];
@@ -66,6 +67,10 @@ public sealed partial class TownHireScreen : TownSubScreen
                 };
             }
 
+        // The original hire screen's 3D war-table scene with the highlighted / selected creature, behind the UI.
+        _preview = new HireCreaturePreview();
+        AddChild(_preview);
+        MoveChild(_preview, 0);
         _jog = new UiScreen("UI/Common/JogDial/EditJogDial.(WindowSimple).xdb", Ui.Bus);
         AddChild(_jog);
         SetJogButton("button_0", "Exit", "UI/Town/TTExit.txt");
@@ -83,10 +88,33 @@ public sealed partial class TownHireScreen : TownSubScreen
         Ui.Bus.On("jd_button_0", Close);
         Ui.Bus.On("jd_button_2", () => Recruit(_count));
         Ui.Bus.On("jd_button_4", AskHireAll);
-        if (_jog.Find("jd_editbox") is UiEditLine edit) edit.Changed += v => { if (int.TryParse(v, out var n)) SetCount(n, updateEdit: false); };
-        // 006d9dc0: no screen selection on opening (the dwelling double-click's tier selects nothing either).
+        if (_jog.Find("jd_editbox") is UiEditLine edit)
+        {
+            _syncingEdit = true; edit.Value = "0"; _syncingEdit = false;
+            edit.Changed += v =>
+            {
+                if (_syncingEdit) return;
+                if (!int.TryParse(v, out var n)) { if (v.Length == 0) SetCount(0, updateEdit: false); return; }
+                int clamped = Math.Clamp(n, 0, MaxCount());
+                SetCount(clamped, updateEdit: false);
+                if (clamped != n) SetEdit(clamped);
+            };
+        }
+        // The user expects a actually selected creature on opening: the first row's highlighted (frame) column is
+        // selected exactly as a click on it does, so its info, cost strip and quantity are live at once.
         _row = -1;
         foreach (var t in _tiers) _column[t - 1] = FrameColumn(t, RememberedColumn(t));
+        if (_tiers.Count > 0) Select(0, _column[_tiers[0] - 1]);
+    }
+
+    bool _syncingEdit;
+
+    void SetEdit(int value)
+    {
+        if (_jog.Find("jd_editbox") is not UiEditLine edit) return;
+        _syncingEdit = true;
+        edit.Value = value.ToString();
+        _syncingEdit = false;
     }
 
     /// <summary>006d8cb0: the requested column when its creature exists, else alternative, upgrade, base.</summary>
@@ -186,7 +214,7 @@ public sealed partial class TownHireScreen : TownSubScreen
     void SetCount(int n, bool updateEdit = true)
     {
         _count = Math.Clamp(n, 0, MaxCount());
-        if (updateEdit && _jog.Find("jd_editbox") is UiEditLine edit) edit.Value = _count.ToString();
+        if (updateEdit) SetEdit(_count);
         Refresh();
     }
 
@@ -274,6 +302,15 @@ public sealed partial class TownHireScreen : TownSubScreen
         }
         // 006de1e0: the hire_window's creature_selection frame sits on the selected column (shown only with a selection).
         ShowSelection(Ui, _row >= 0 && _row < _tiers.Count && !InCaravanHire ? Ui.Find($"hire_window/item_{_row}/{Columns[_column[TierOf(_row) - 1]]}") : null);
+        // 3D preview and the creature tab: the selected creature, else the one under the row frame (the highlighted
+        // column on opening) — the unit is already highlighted, so its info must not be blank before a click.
+        string? shown = CurrentCreature();
+        if (shown == null && _tiers.Count > 0 && !InCaravanHire) shown = CreatureAt(0, _column[TierOf(0) - 1]);
+        if (shown == null && _selTab is 2 or 3 && CaravanRows.Count > 0 && _crow < CaravanRows.Count
+            && _ccol >= 0 && _ccol < CaravanRows[_crow].Creatures.Length) shown = CaravanRows[_crow].Creatures[_ccol];
+        if (sel == null && shown != null && db.Creatures.TryGetValue(shown, out var hcd))
+            H5Reborn.Interaction.CreatureInfoWindow.Fill(Ui, "creature_info", hcd, _tiers.Count > 0 ? Pool(0) : CurrentPool(), null, G.S.MoonWeek);
+        _preview.ShowCreature(shown);
         int max = MaxCount();
         // 006de3c0: on the creature tab the dial's Buy and HireAll are disabled (dial vf 8(2, 0) / (4, 0)).
         if (_jog.Find("button_2") is { } buy) buy.Enabled = _count > 0 && _tab != 1;

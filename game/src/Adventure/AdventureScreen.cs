@@ -177,18 +177,87 @@ public partial class AdventureScreen : Control
         return true;
     }
 
+    Ui.UiScreen? _loadingUi;
+
     void ShowLoadingPicture()
     {
         var picture = new Control { Name = "LoadingPicture", AnchorRight = 1, AnchorBottom = 1, MouseFilter = MouseFilterEnum.Stop, ZIndex = 100 };
         picture.AddChild(new ColorRect { Color = Colors.Black, AnchorRight = 1, AnchorBottom = 1, MouseFilter = MouseFilterEnum.Ignore });
-        if (Ui.UiGameRoot.Texture("CDBID_TEXTURE_PWL") is { } path && Game.Instance.LoadTexture(path) is { } tex)
-            picture.AddChild(new TextureRect
+        // The stock PWL screen (generic loading artwork + progress bar + "Loading, please wait") instead of the
+        // stretched 256x512 main-menu logo over a black screen.
+        _loadingUi = new Ui.UiScreen("UI/PWLScreen.(WindowScreen).xdb");
+        picture.AddChild(_loadingUi);
+        _loadingUi.SetVisible("BonusSelection", false);
+        _loadingUi.SetVisible("MapDesc", false);
+        _loadingUi.SetVisible("MissionNumber", false);
+        _loadingUi.SetVisible("MapName", false);
+        _loadingUi.SetVisible("CampaignName", false);
+        _loadingUi.SetVisible("Start", false);
+        var mapPicture = MapPicture();
+        if (mapPicture != null && _loadingUi.Find("CustomPicture") is { } custom)
+        {
+            custom.Visible = true;
+            custom.AddChild(new TextureRect
             {
-                Texture = tex, AnchorRight = 1, AnchorBottom = 1, MouseFilter = MouseFilterEnum.Ignore,
+                Texture = mapPicture, AnchorRight = 1, AnchorBottom = 1, MouseFilter = MouseFilterEnum.Ignore,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale,
             });
+        }
+        _loadingUi.SetVisible("Logo", mapPicture == null);
+        if (_loadingUi.Root.RelatedTextures.TryGetValue(mapPicture != null ? "back_custom" : "back_common", out var back)
+            && _loadingUi.Root.Background is { } bg)
+        {
+            bg.DdsPath = bg.TexturePath = back;
+            _loadingUi.NodeOf(_loadingUi.Root)?.QueueRedraw();
+        }
+        if (_loadingUi.Find("Progress") is { } bar) Hero.HeroScreen.SetProgress(bar, 0f);
+        var wait = UiResources.Instance.Text("UI/pwlscreen/Loading.txt") ?? "Loading";
+        _loadingUi.Find("ProgressBarText")?.SetValue("val", wait.Trim());
         AddChild(picture);
         _loadingPicture = picture;
+    }
+
+    /// <summary>The map's PWLPicture (campaign / scenario artwork) when the map descriptor names one.</summary>
+    Texture2D? MapPicture()
+    {
+        try
+        {
+            var xdb = Game.Instance.Xdb;
+            var mapPath = Session.Files?.MapXdbPath ?? Session.Map.XdbPath;
+            var dir = mapPath.Contains('/') ? mapPath[..mapPath.LastIndexOf('/')] : "";
+            var tag = (dir.Length > 0 ? dir + "/" : "") + "map-tag.xdb";
+            var files = Session.Files;
+            string descPath = mapPath;
+            System.Xml.Linq.XElement? root = null;
+            if (files != null && files.Exists(tag))
+            {
+                var tr = files.LoadXml(tag).Root;
+                if (tr?.Element("PWLPicture") is { } p0 && !string.IsNullOrEmpty((string?)p0.Attribute("href"))) { root = tr; descPath = tag; }
+                else if ((string?)tr?.Element("AdvMapDesc")?.Attribute("href") is { Length: > 0 } d)
+                {
+                    descPath = H5.Core.Xdb.XdbRef.Parse(d, tag).Path;
+                    if (files.Exists(descPath)) root = files.LoadXml(descPath).Root;
+                }
+            }
+            if (root == null && Game.Instance.Fs.Exists(mapPath)) root = xdb.Load(mapPath).Root;
+            var pic = (string?)root?.Element("PWLPicture")?.Attribute("href");
+            if (string.IsNullOrEmpty(pic)) return null;
+            var p = H5.Core.Xdb.XdbRef.Parse(pic, descPath).Path;
+            if (Game.Instance.Fs.Exists(p)) return Game.Instance.LoadTexture(p);
+            if (files != null && files.TryReadAllBytes(p, out var bytes))
+            {
+                var img = Game.LoadDds(bytes, p);
+                return img == null ? null : ImageTexture.CreateFromImage(img);
+            }
+        }
+        catch (Exception e) { GD.PushWarning($"[H5] loading picture: {e.Message}"); }
+        return null;
+    }
+
+    void UpdateLoadingProgress()
+    {
+        if (_loadingUi == null) return;
+        if (_loadingUi.Find("Progress") is { } bar) Hero.HeroScreen.SetProgress(bar, LoadProgress);
     }
 
     void FinishBuild()
@@ -240,12 +309,15 @@ public partial class AdventureScreen : Control
         // (A1SM4 autoplay: +190 MB engine memory after each quickload, released one load late).
         Game.CollectFreed();
         IsLoaded = true;
+        H5Reborn.Ui.DevArgs.ScheduleInput(GetTree());
         Dev.LoadTrace.Mark("screen ready");
         Dev.LoadTrace.Summary("adventure");
         if (Dev.LoadTrace.Enabled) TraceFirstFrames();
         var pending = _whenLoaded.ToArray();
         _whenLoaded.Clear();
         foreach (var a in pending) a();
+        // Dev (screenshots): `--esc-menu` opens the in-game menu once the map is up.
+        if (OS.GetCmdlineUserArgs().Contains("--esc-menu")) Callable.From(ShowEscMenu).CallDeferred();
     }
 
     /// <summary>Removes the loading picture once the map has been drawn.</summary>
@@ -254,6 +326,7 @@ public partial class AdventureScreen : Control
         if (_loadingPicture == null || ++_loadingFrames < 3) return;
         _loadingPicture.QueueFree();
         _loadingPicture = null;
+        _loadingUi = null;
     }
 
     async void TraceFirstFrames()
@@ -868,7 +941,12 @@ public partial class AdventureScreen : Control
         if (tile is not { } t || HiddenCell(mouse, t)) { AdvCursors.Set(AdvCursor.CantGo); return; }
         var target = HoverTarget(mouse, t);
         bool lands = target.Path is { Count: > 0 } p && !Session.Game.IsWaterTile(p[^1]);
-        AdvCursors.Set(CursorFor(CursorAction(target.Action, Selected?.InBoat == true, lands)), target.Days + 1);
+        // Sending a selected hero into an own/allied town uses the USE family (the rearing horse, as over pickups);
+        // only without a selected hero does the own town show the town cursor (CURSOR_OWN_TOWN).
+        var cursor = target.Action == AdvAction.OwnTown && Selected != null
+            ? AdvCursor.Use
+            : CursorFor(CursorAction(target.Action, Selected?.InBoat == true, lands));
+        AdvCursors.Set(cursor, target.Days + 1);
     }
 
     // ---------------------------------------------------------------- frame loop / playback
@@ -904,7 +982,7 @@ public partial class AdventureScreen : Control
 
     public override void _Process(double delta)
     {
-        if (!IsLoaded) { StepBuild(); return; }
+        if (!IsLoaded) { StepBuild(); UpdateLoadingProgress(); return; }
         StepLoadingPicture();
         DevHoverStep();
         UpdateHover();
@@ -1133,6 +1211,15 @@ public partial class AdventureScreen : Control
                 Hud.Refresh();
                 Hud.UpdateMinimap();
                 break;
+            case ObjectVisited { What: "town" } tv when HumanCaused(player) && !Autoplay && s.Town(tv.Object) is { } entered && s.Hero(tv.HeroId) is { } entrant:
+            {
+                // Entering an own / allied town opens the town screen, and the map continues after it is closed.
+                World.SyncHero(entrant);
+                Hud.Refresh();
+                var townScreen = Town.TownScreen.Open(this, entered);
+                await ToSignal(townScreen, Node.SignalName.TreeExited);
+                break;
+            }
             case ObjectVisited { What: "sanctuary:enter" or "sanctuary:leave" } sv:
                 // 00b49ee0 / 00b4a070: the held hero is hidden (vf 0x8c(…(0))) and shown again on leaving.
                 if (s.Heroes.Find(h => h.Id == sv.HeroId) is { } heldHero) World.SyncHero(heldHero);

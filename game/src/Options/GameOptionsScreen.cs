@@ -394,12 +394,12 @@ public partial class GameOptionsScreen : UiScreen
         combo.SelectionChanged += i =>
         {
             if (i < 0 || i >= values.Length) return;
-            OptionsStore.Set(LanguageVar, values[i]);
-            OptionsStore.Save();
+            // Pending like the other options: written on Accept, and Accept then shows the restart notice.
+            _pending[LanguageVar] = values[i];
         };
         _refreshers.Add(() =>
         {
-            var cur = OptionsStore.Get(LanguageVar, "auto");
+            var cur = _pending.TryGetValue(LanguageVar, out var pendingValue) ? pendingValue : OptionsStore.Get(LanguageVar, "auto");
             int idx = Array.FindIndex(values, v => string.Equals(v, cur, StringComparison.OrdinalIgnoreCase));
             combo.SetItems(labels, Math.Max(0, idx));
         });
@@ -495,10 +495,20 @@ public partial class GameOptionsScreen : UiScreen
 
     void Accept()
     {
+        string oldLanguage = OptionsStore.Get(LanguageVar, "auto");
+        bool languageChanged = _pending.TryGetValue(LanguageVar, out var newLanguage)
+            && !string.Equals(oldLanguage, newLanguage, StringComparison.OrdinalIgnoreCase);
         foreach (var (k, v) in _pending) OptionsStore.Set(k, v);
         _pending.Clear();
         OptionsStore.Save();
         RefreshAll();
+        if (languageChanged)
+        {
+            bool ru = H5.Core.Localization.RussianTexts.EnabledForOption(OptionsStore.Get(LanguageVar, "auto"));
+            MessageBoxes.Message(this,
+                ru ? "Язык игры" : "Language",
+                ru ? "Изменения вступят в силу после перезапуска игры." : "Changes will take effect after restarting the game.");
+        }
     }
 
     void RevertPreview()

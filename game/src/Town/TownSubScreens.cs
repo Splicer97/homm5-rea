@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using Godot;
 using H5.Adventure.Data;
 using H5.Adventure.Engine;
+using H5.Core.Ui;
 using H5.Core.Xdb;
 using H5Reborn.Ui;
 
@@ -76,6 +77,7 @@ public sealed partial class TownBuildScreen : TownSubScreen
 
     readonly Dictionary<(int X, int Y), List<(string Type, int Level)>> _cells = new();
     readonly List<(int X, int Y, int Length)> _arrows = new();
+    readonly List<((int X, int Y) From, (int X, int Y) To, UiScreen Node)> _arrowViews = new();
     (int X, int Y)? _hover, _selected;
     readonly UiScreen _jog;
 
@@ -102,7 +104,7 @@ public sealed partial class TownBuildScreen : TownSubScreen
         Ui.Bus.On("jd_button_2", Build);
         // Dev (screenshots): `--town-build-dev=select` selects buildable cells until one previews in the scene, `=build` also presses Build.
         if (OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--town-build-dev=")) is { } dev)
-            Callable.From(async () =>
+            Callable.From((Action)(async () =>
             {
                 // `=full` / `=full-select`: press the view toggle (jog button 4) first. `--town-build-dev-shots=DIR`: save
                 // DIR/preview_before.png / preview_after.png 6 s / 7 s after the screen opens, around the selection.
@@ -123,7 +125,7 @@ public sealed partial class TownBuildScreen : TownSubScreen
                 GD.Print($"[H5] --town-build-dev: selected {_selected}, preview {_preview}, build enabled {_jog.Find("button_2")?.Enabled}");
                 await Shot("after", 1);
                 if (dev.EndsWith("=build")) { var before = Owner.Town.Built.Values.Sum(); Build(); GD.Print($"[H5] --town-build-dev: built, levels {before} -> {Owner.Town.Built.Values.Sum()}"); }
-            }).CallDeferred();
+            })).CallDeferred();
         LoadDefinition();
         for (int x = 1; x <= 5; x++)
             for (int y = 1; y <= 6; y++)
@@ -168,6 +170,8 @@ public sealed partial class TownBuildScreen : TownSubScreen
             var holder = cell.GetParent<Control>();
             holder.AddChild(arrow);
             holder.MoveChild(arrow, 0);
+            // Arrow (x, y, Length) runs down from cell (x, y) to cell (x, y + Length).
+            _arrowViews.Add(((x, y), (x, y + len), arrow));
             Callable.From(() =>
             {
                 if (arrow.GetChildOrNull<Control>(0) is not { } root) return;
@@ -216,6 +220,10 @@ public sealed partial class TownBuildScreen : TownSubScreen
                     Callable.From(() => _devTip.GlobalPosition = at.GlobalPosition + new Vector2(at.Size.X + 8, 0)).CallDeferred();
                 }
             }
+        // In the simple view an arrow into a still-hidden (locked / not yet available) next stage must not appear.
+        foreach (var (from, to, node) in _arrowViews)
+            node.Visible = H5.Adventure.Engine.Adventure.BuildScreenArrowShown(_fullView,
+                CellView(from) is { Shown: true }, CellView(to) is { Shown: true });
         var show = _selected ?? _hover;
         var sel = show is { } s ? CellDef(s) : null;
         TownUi.SetCostStrip(Ui.Find("CreatureCountHolder"),
@@ -422,7 +430,11 @@ public sealed partial class TownBuildScreen : TownSubScreen
         if (Ui.Find(frame) is not { } f) return;
         if (cell is not { } c || Ui.Find($"building_{c.X}_{c.Y}") is not { } node) { f.Visible = false; return; }
         f.Visible = true;
-        f.GlobalPosition = node.GlobalPosition + (node.Size - f.Size) / 2 * node.GetGlobalTransform().Scale;
+        // Siblings under BuildingsHolder: use their parent-relative positions (GlobalPosition was overwritten by the
+        // screen's next layout pass, sending the frame to the holder's origin).
+        var pos = node.Position + (node.Size - f.Size) * 0.5f;
+        f.Position = pos;
+        f.Window.Placement = f.Window.Placement.MergedWith(new UiPlacement { Position = (new Int2((int)Math.Round(pos.X), (int)Math.Round(pos.Y)), true) });
     }
 
     readonly Dictionary<string, string> _jogPresets = new();
@@ -459,7 +471,9 @@ public sealed partial class TownBuildScreen : TownSubScreen
         {
             _preview = obj;
             Owner.PreviewBuilding(obj, true);
+            Owner.FocusBuilding(obj);
         }
+        else Owner.FocusBuilding(null);
         Refresh();
     }
 
@@ -473,7 +487,11 @@ public sealed partial class TownBuildScreen : TownSubScreen
         _preview = null;
     }
 
-    public override void _ExitTree() => ClearPreview();
+    public override void _ExitTree()
+    {
+        ClearPreview();
+        Owner.FocusBuilding(null);
+    }
 
     /// <summary>
     /// 0065c530 case 2: the build command (005e91f0) for the selection, then the selection is cleared, jog button 2
@@ -484,6 +502,7 @@ public sealed partial class TownBuildScreen : TownSubScreen
     {
         if (SelectedBuildable() is not { } def) return;
         ClearPreview();
+        Owner.FocusBuilding(null);
         if (Apply(new BuildCmd(Owner.Town.Object, def.Type))) { _selected = null; _checkNow = true; UpdateJog(); UpdateFrames(); }
     }
 

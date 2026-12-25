@@ -162,6 +162,9 @@ public partial class TownScreen : Control
     /// <summary>The build screen's preview of a building's next level (ITownBuildingsVisualizer slot 0, 006168f0).</summary>
     public void PreviewBuilding(string modObjectName, bool on) => _scene?.SetPreview(modObjectName, on);
 
+    /// <summary>Moves the town camera onto the building selected in the build screen (null: default target).</summary>
+    public void FocusBuilding(string? modObjectName) => _scene?.FocusBuilding(modObjectName);
+
     // ------------------------------------------------------------------ HUD
 
     void WireHud()
@@ -278,6 +281,25 @@ public partial class TownScreen : Control
         _hud.Find("BuildingDesc")?.SetValue("value", _hoverBuilding ?? Town.Name);
         _hud.Find("BuildingDesc")?.SetValue("name", _hoverBuilding ?? Town.Name);
         if (_hud.Find("BuildingDesc") is { } bd && _hoverBuilding == null) bd.SetText($"<h0><color_header><outline><center>{Town.Name}");
+        // ExitTown has one visual state per day of the week (ExitTown_0..6) and the stock tooltip carries the
+        // current day / week / month / moon-week name. Both follow the world clock, not a fixed first day.
+        if (_hud.Find("ExitTown") is { } exit)
+        {
+            var w = Session.S;
+            int day = Math.Max(0, w.Day - 1);
+            exit.SetState(day % 7);
+            var tip = UiResources.Instance.Text("Text/Interface/TownScreen/ExitTown.txt") ?? "";
+            if (tip.Length > 0)
+                exit.SetTooltip(tip.Replace("<value=Day>", (day % 7 + 1).ToString())
+                    .Replace("<value=Week>", (day / 7 % 4 + 1).ToString())
+                    .Replace("<value=Month>", (day / 28 + 1).ToString())
+                    .Replace("<value=WeekName>", AdvTexts.WeekName(w.MoonWeek))
+                    .Replace("<value=WeekDesc>", AdvTexts.WeekDescription(w.MoonWeek)));
+        }
+        // With only one town the next / previous town buttons cannot switch anywhere: disabled (greyed), not active.
+        bool multipleTowns = Adv.MyTowns().Count > 1;
+        if (_hud.Find("NextTown") is { } nextTown) nextTown.Enabled = multipleTowns;
+        if (_hud.Find("PrevTown") is { } prevTown) prevTown.Enabled = multipleTowns;
         SyncBuildings();
         UpdateBuildingButtons();
     }
@@ -405,7 +427,8 @@ public partial class TownScreen : Control
         (string Building, string? Skill, bool Both) spec = Town.Type switch
         {
             "TOWN_HEAVEN" => ("TB_SPECIAL_1", "HERO_SKILL_TRAINING", true),
-            "TOWN_PRESERVE" or "TOWN_NAGA" => ("TB_SPECIAL_0", "HERO_SKILL_AVENGER", true),
+            "TOWN_PRESERVE" => ("TB_SPECIAL_0", "HERO_SKILL_AVENGER", true),
+            "TOWN_NAGA" => ("TB_SPECIAL_0", "HERO_SKILL_DEPTHS_HUNTER", true),
             "TOWN_ACADEMY" => ("TB_SPECIAL_2", "HERO_SKILL_ARTIFICIER", false),
             "TOWN_DUNGEON" => ("TB_SPECIAL_3", null, true),
             "TOWN_NECROMANCY" => ("TB_SPECIAL_2", null, true),

@@ -42,6 +42,9 @@ public sealed class AdvMap
     public int HeroMaxLevel;
     public bool CustomTeams;
     public bool RandomMoons;
+    /// <summary>True for random-map-generator output (sRMGProps/RMGmap, or a map in Maps/RMG): its player races are
+    /// selectable in the custom-game setup like a fresh RMG map.</summary>
+    public bool IsRmgMap;
     /// <summary>The map's moons (position, step) used when RandomMoons is false (0041bdd0).</summary>
     public List<(int Pos, int Step)> Moons = new();
     /// <summary>The map's own SMoonCalendar (game path) or null for the default calendar.</summary>

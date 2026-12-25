@@ -289,9 +289,15 @@ public static class CharacterBuilder
         node.AddChild(skel);
         node.Skeleton = skel;
 
-        var mesh = new MeshInstance3D { Name = "Mesh", Mesh = t.Mesh, Skin = t.Skin };
-        skel.AddChild(mesh);
-        mesh.Skeleton = new NodePath("..");
+        // The Sanctuary shark creatures use a stock Footman as the skeleton carrier; their whole body is made of the
+        // bone-glued shark parts below, so drawing the carrier mesh would show a human inside the shark suit.
+        bool hideCarrier = t.SetPath != null && t.SetPath.Contains("/shark_warrior", StringComparison.OrdinalIgnoreCase);
+        if (!hideCarrier)
+        {
+            var mesh = new MeshInstance3D { Name = "Mesh", Mesh = t.Mesh, Skin = t.Skin };
+            skel.AddChild(mesh);
+            mesh.Skeleton = new NodePath("..");
+        }
 
         foreach (var m in t.Attachments)
         {

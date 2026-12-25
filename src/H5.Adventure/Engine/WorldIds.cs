@@ -149,9 +149,8 @@ public static class WorldIds
     {
         if (h.Shared == null || h.ExeArmyCreatures < 0) return null;
         if (h.Class is "" or "HERO_CLASS_NONE") return null;
-        const string Avenger = "HERO_SKILL_AVENGER";
-        bool avenger = h.Shared.PrimarySkill?.SkillId == Avenger || h.Perks.Contains(Avenger)
-            || h.Skills.Any(k => k.SkillId == Avenger && k.Mastery != 0);
+        bool avenger = Adventure.IsFavoredEnemySkill(h.Shared.PrimarySkill?.SkillId) || h.Perks.Any(Adventure.IsFavoredEnemySkill)
+            || h.Skills.Any(k => Adventure.IsFavoredEnemySkill(k.SkillId) && k.Mastery != 0);
         int machines = 1 + (h.Ballista ? 1 : 0) + (h.FirstAidTent ? 1 : 0) + (h.AmmoCart ? 1 : 0);
         return 5 + (avenger ? 2 : 0) + machines + h.Artifacts.Count(a => a.Length > 0) + armyPasses * h.ExeArmyCreatures;
     }
@@ -491,9 +490,8 @@ public static class WorldIds
         {
             if (t.Pool.Contains(d.SourcePath)) continue;
             t.Pool.Add(d.SourcePath);
-            const string Avenger = "HERO_SKILL_AVENGER";
-            bool avenger = d.PrimarySkill?.SkillId == Avenger || d.Perks.Contains(Avenger)
-                || d.Skills.Any(k => k.SkillId == Avenger && k.Mastery != 0);
+            bool avenger = Adventure.IsFavoredEnemySkill(d.PrimarySkill?.SkillId) || d.Perks.Any(Adventure.IsFavoredEnemySkill)
+                || d.Skills.Any(k => Adventure.IsFavoredEnemySkill(k.SkillId) && k.Mastery != 0);
             int n = 5 + (avenger ? 2 : 0) + 1 + (d.Ballista ? 1 : 0) + (d.FirstAidTent ? 1 : 0) + (d.AmmoCart ? 1 : 0);
             t.HeroIds.TryAdd(d.Id, t.Next);
             t.Add($"pool hero {d.Id}", "00ce8220 -> 009aafa0 -> 009aa5f0", n);

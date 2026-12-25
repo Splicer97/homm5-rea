@@ -46,6 +46,8 @@ public sealed class MapLoader
             InitialFloor = root.Int("InitialFloor"), CustomGameMap = root.Bool("CustomGameMap"),
             HeroMaxLevel = root.Int("HeroMaxLevel"), CustomTeams = root.Bool("CustomTeams"),
             RandomMoons = root.Bool("RandomMoons"),
+            IsRmgMap = root.Element("sRMGProps")?.Element("RMGmap")?.Value.Trim() == "true"
+                || path.Contains("/RMG/", StringComparison.OrdinalIgnoreCase),
             // Map moons (State, RotationRate; read by 0041bdd0 via 00508680), MoonCalendar (+0x244) and
             // MoonCalendarModifications/BlockMonstersWeeks (+0x224, reader 00ad6160).
             Moons = root.Items("moons").Select(i => (i.Int("State"), i.Int("RotationRate"))).ToList(),

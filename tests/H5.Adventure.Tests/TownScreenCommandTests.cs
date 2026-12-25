@@ -14,6 +14,21 @@ public class TownScreenCommandTests(Fixture f)
     }
 
     [Fact]
+    public void EnteringAnOwnTownEmitsTheTownVisitEvent()
+    {
+        var (g, h) = HeroOfCurrent(f);
+        var t = g.S.Towns.First(x => x.Owner == h.Owner);
+        foreach (var x in g.S.Heroes.Where(x => x != h && x.InTown == t.Object)) x.InTown = -1;
+        var gate = g.EntranceOf(t);
+        h.Pos = gate;
+        h.InTown = -1;
+        var r = g.Apply(new MoveHeroCmd(h.Id, gate) { Player = h.Owner });
+        Assert.True(r.Ok, r.Error);
+        Assert.Equal(t.Object, h.InTown);
+        Assert.Contains(r.Events, e => e is ObjectVisited ov && ov.What == "town" && ov.Object == t.Object && ov.HeroId == h.Id);
+    }
+
+    [Fact]
     public void SwapReordersAHerosSlots()
     {
         var (g, h) = HeroOfCurrent(f);

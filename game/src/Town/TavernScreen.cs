@@ -110,10 +110,7 @@ public sealed partial class TavernScreen : TownSubScreen
         {
             case 0 or 1:
                 if (game.TownHireStatus(Me, Owner.Town) != 0 || Offers()[_tab] == null) return;
-                if (Apply(new HireHeroCmd(Owner.Town.Object, _tab) { Player = Me.Index }))
-                {
-                    Audio.AudioSystem.PlayNamed("HIRE_HERO_SOUND");
-                }
+                Apply(new HireHeroCmd(Owner.Town.Object, _tab) { Player = Me.Index });
                 break;
             case 2:
                 if (Me.Purse[Purse.Gold] < game.RumourCost) return;

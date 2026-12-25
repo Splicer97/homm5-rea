@@ -69,15 +69,15 @@ public partial class CustomGameWaitScreen : UiScreen
             // 007746c0: single missions (type 2) and generated maps (type 4) lock every row but the first.
             bool lockOthers = m.Folder is CustomMapList.SingleMissions or CustomMapList.Generated;
             _setup = new CustomGameSetup(_map, AdventureSession.SharedDb, Profile, lockOthers);
-            // RMG maps whose player races were left random: let the human pick a faction here too; Start regenerates
-            // the same map (same seed, same layout) with that race as player 1's town race.
-            if (m.Rmg != null && _setup.Slots.Count > 0)
+            // RMG maps (fresh generator output or a saved RMG .h5m) let the player pick any of the nine factions
+            // here; a saved map's generated towns are converted to the picked race by Adventure.Setup, a fresh
+            // generated map is regenerated below with that race.
+            if ((m.Rmg != null || _map.IsRmgMap) && _setup.Slots.Count > 0)
             {
-                var s0 = _setup.Slots[0];
-                if (RmgRaceIsRandom(m.Rmg, s0.MapPlayer))
+                foreach (var s in _setup.Slots)
                 {
-                    s0.Races = CustomGameSetup.AllRaces.ToList();
-                    _setup.Revalidate(s0);
+                    s.Races = CustomGameSetup.AllRaces.ToList();
+                    _setup.Revalidate(s);
                 }
             }
         }

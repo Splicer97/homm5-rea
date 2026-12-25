@@ -40,6 +40,67 @@ TOWN_PRESERVE_DIR = 'GameMechanics/Creature/Creatures/Preserve/'
 TOWN_NAGA_DIR = 'GameMechanics/Creature/Creatures/Naga/'
 BLD_PRESERVE = 'GameMechanics/TownBuildingSharedStats/Preserve/'
 BLD_NAGA = 'GameMechanics/TownBuildingSharedStats/Naga/'
+# Crown of the Deep: two Sanctuary hero classes instead of the Preserve Ranger every hero inherited.
+NAGA_HERO_CLASSES = {
+    'NagaDiraya': 'HERO_CLASS_TIDEWARDEN', 'NagaElleshar': 'HERO_CLASS_TIDEWARDEN',
+    'NagaGillion': 'HERO_CLASS_TIDEWARDEN', 'NagaMetlirn': 'HERO_CLASS_TIDEWARDEN',
+    'NagaNadaur': 'HERO_CLASS_TIDEWARDEN',
+    'NagaHeam': 'HERO_CLASS_WAVESINGER', 'NagaIldar': 'HERO_CLASS_WAVESINGER',
+    'NagaItil': 'HERO_CLASS_WAVESINGER', 'NagaLinaas': 'HERO_CLASS_WAVESINGER',
+    'NagaOssir': 'HERO_CLASS_WAVESINGER',
+}
+NAGA_CLASS_SKILLS = {
+    'HERO_CLASS_TIDEWARDEN': [('HERO_SKILL_DEPTHS_HUNTER', 10), ('HERO_SKILL_DEFENCE', 15), ('HERO_SKILL_OFFENCE', 12),
+        ('HERO_SKILL_LEADERSHIP', 10), ('HERO_SKILL_LOGISTICS', 10), ('HERO_SKILL_LUCK', 10), ('HERO_SKILL_LEARNING', 8),
+        ('HERO_SKILL_WAR_MACHINES', 8), ('HERO_SKILL_LIGHT_MAGIC', 6), ('HERO_SKILL_DESTRUCTIVE_MAGIC', 5),
+        ('HERO_SKILL_SORCERY', 3), ('HERO_SKILL_SUMMONING_MAGIC', 3)],
+    'HERO_CLASS_WAVESINGER': [('HERO_SKILL_DEPTHS_HUNTER', 10), ('HERO_SKILL_SUMMONING_MAGIC', 15), ('HERO_SKILL_SORCERY', 12),
+        ('HERO_SKILL_LEARNING', 12), ('HERO_SKILL_LIGHT_MAGIC', 10), ('HERO_SKILL_DESTRUCTIVE_MAGIC', 10),
+        ('HERO_SKILL_DEFENCE', 10), ('HERO_SKILL_LOGISTICS', 8), ('HERO_SKILL_LUCK', 5), ('HERO_SKILL_OFFENCE', 4),
+        ('HERO_SKILL_WAR_MACHINES', 2), ('HERO_SKILL_DARK_MAGIC', 2)],
+}
+NAGA_CLASS_ATTRS = {'HERO_CLASS_TIDEWARDEN': (30, 40, 10, 20), 'HERO_CLASS_WAVESINGER': (10, 25, 35, 30)}
+NAGA_CLASS_NAMES = {
+    'HERO_CLASS_TIDEWARDEN': ('HeroClass/HeroClassTideWarden.txt', 'Tide Warden'),
+    'HERO_CLASS_WAVESINGER': ('HeroClass/HeroClassWavesinger.txt', 'Wavesinger'),
+}
+
+
+def naga_hero_class_xdb(stock_xdb):
+    def item(cid):
+        name_file, _ = NAGA_CLASS_NAMES[cid]
+        probs = ''.join('\n\t\t\t\t\t<Item>\n\t\t\t\t\t\t<SkillID>%s</SkillID>\n\t\t\t\t\t\t<Prob>%d</Prob>\n\t\t\t\t\t</Item>' % (s, p)
+                        for s, p in NAGA_CLASS_SKILLS[cid])
+        o, d, sp, k = NAGA_CLASS_ATTRS[cid]
+        return ('\n\t\t<Item>\n\t\t\t<ID>%s</ID>\n\t\t\t<obj>\n'
+                '\t\t\t\t<NameFileRef href="%s"/>\n'
+                '\t\t\t\t<SkillsProbs>%s\n\t\t\t\t</SkillsProbs>\n'
+                '\t\t\t\t<AttributeProbs>\n\t\t\t\t\t<OffenceProb>%d</OffenceProb>\n'
+                '\t\t\t\t\t<DefenceProb>%d</DefenceProb>\n\t\t\t\t\t<SpellpowerProb>%d</SpellpowerProb>\n'
+                '\t\t\t\t\t<KnowledgeProb>%d</KnowledgeProb>\n\t\t\t\t</AttributeProbs>\n'
+                '\t\t\t\t<PreferredSpellsFromSpellShop/>\n\t\t\t</obj>\n\t\t</Item>' % (cid, name_file, probs, o, d, sp, k))
+    if 'HERO_CLASS_TIDEWARDEN' not in stock_xdb:
+        stock_xdb = stock_xdb.replace('</objects>', item('HERO_CLASS_TIDEWARDEN') + item('HERO_CLASS_WAVESINGER') + '\n\t</objects>')
+    return stock_xdb
+
+
+NAGA_DEPTHS_HUNTER = 'HERO_SKILL_DEPTHS_HUNTER'
+NAGA_SKILL_TEXTS = {
+    1: ('Basic Depths Hunter', 'Unique Sanctuary skill. Allows a Sanctuary hero to choose 1 favored enemy in any Sanctuary town (selecting an initial creature will cover its upgrades as well). All Sanctuary troops will receive a 40% chance to inflict a critical hit upon that creature, giving double damage to it. Before choosing a creature as a favored enemy, the hero must kill two whole populations of those creatures.'),
+    2: ('Advanced Depths Hunter', 'Unique Sanctuary skill. Allows a Sanctuary hero to choose 2 favored enemies in any Sanctuary town (selecting an initial creature will cover its upgrades as well). All Sanctuary troops will receive a 40% chance to inflict a critical hit upon that creature, giving double damage to it. Before choosing a creature as a favored enemy, the hero must kill two whole populations of those creatures.'),
+    3: ('Expert Depths Hunter', 'Unique Sanctuary skill. Allows a Sanctuary hero to choose 3 favored enemies in any Sanctuary town (selecting an initial creature will cover its upgrades as well). All Sanctuary troops will receive a 40% chance to inflict a critical hit upon that creature, giving double damage to it. Before choosing a creature as a favored enemy, the hero must kill two whole populations of those creatures.'),
+    4: ('Ultimate Depths Hunter', 'Unique Sanctuary skill. Allows a Sanctuary hero to choose 4 favored enemies in any Sanctuary town (selecting an initial creature will cover its upgrades as well). All Sanctuary troops will receive a 40% chance to inflict a critical hit upon that creature, giving double damage to it. Before choosing a creature as a favored enemy, the hero must kill two whole populations of those creatures.'),
+}
+
+
+def naga_skills_xdb(stock_xdb):
+    if NAGA_DEPTHS_HUNTER in stock_xdb:
+        return stock_xdb
+    item = extract_item(stock_xdb, '<ID>HERO_SKILL_AVENGER</ID>')
+    item = item.replace('<ID>HERO_SKILL_AVENGER</ID>', f'<ID>{NAGA_DEPTHS_HUNTER}</ID>', 1)
+    item = item.replace('/Text/Game/Skills/Unique/Avenger/', '/Text/Game/Skills/Unique/DepthsHunter/')
+    item = item.replace('<HeroClass>HERO_CLASS_RANGER</HeroClass>', '<HeroClass>HERO_CLASS_TIDEWARDEN</HeroClass>')
+    return stock_xdb.replace('</objects>', item + '\n\t</objects>')
 
 
 def repair_xdb(data):
@@ -352,12 +413,27 @@ def main():
         raw = zmod.read(info).decode('utf-8')
         raw = raw.replace('TOWN_PRESERVE', 'TOWN_NAGA')
         raw = re.sub(r'<InternalName>[^<]+</InternalName>', f'<InternalName>{new_base}</InternalName>', raw)
+        cls = NAGA_HERO_CLASSES.get(new_base, 'HERO_CLASS_TIDEWARDEN')
+        raw = re.sub(r'<Class>[^<]*</Class>', f'<Class>{cls}</Class>', raw)
+        raw = raw.replace('<SkillID>HERO_SKILL_AVENGER</SkillID>', f'<SkillID>{NAGA_DEPTHS_HUNTER}</SkillID>')
         raw = patch_generic(raw)
         add(f'MapObjects/Naga/{new_base}.(AdvMapHeroShared).xdb', raw.encode('utf-8'))
         hero_links.append(f'\t\t<Item href="/MapObjects/Naga/{new_base}.(AdvMapHeroShared).xdb#xpointer(/AdvMapHeroShared)"/>')
     anyh = zs_data.read('MapObjects/_(AdvMapSharedGroup)/Heroes/Any.xdb').decode('utf-8')
     anyh = anyh.replace('</links>', '\n'.join(hero_links) + '\n\t</links>')
     add('MapObjects/_(AdvMapSharedGroup)/Heroes/Any.xdb', anyh.encode('utf-8'))
+    # Crown of the Deep: two Sanctuary hero classes (Tide Warden / Wavesinger).
+    add('GameMechanics/RefTables/HeroClass.xdb',
+        naga_hero_class_xdb(zs_data.read('GameMechanics/RefTables/HeroClass.xdb').decode('utf-8')).encode('utf-8'))
+    for cid, (rel, en) in NAGA_CLASS_NAMES.items():
+        add('GameMechanics/RefTables/' + rel, b'\xff\xfe' + en.encode('utf-16-le'))
+    add('GameMechanics/RefTables/Skills.xdb',
+        naga_skills_xdb(zs_data.read('GameMechanics/RefTables/Skills.xdb').decode('utf-8')).encode('utf-8'))
+    for i, (name, desc) in NAGA_SKILL_TEXTS.items():
+        add(f'Text/Game/Skills/Unique/DepthsHunter/{i}/Name.txt', b'\xff\xfe' + name.encode('utf-16-le'))
+        add(f'Text/Game/Skills/Unique/DepthsHunter/{i}/Description.txt', b'\xff\xfe' + desc.encode('utf-16-le'))
+    add('Text/Game/Skills/Unique/DepthsHunter/Common/Description.txt',
+        b'\xff\xfe' + 'Unique Sanctuary skill: chosen favored enemies take double damage from Sanctuary troops.'.encode('utf-16-le'))
 
     # ---- 5. UI: town build definition, town hall icons, race icon/texts
     raw = zmod.read('UI/TownBuildNew/Towns/preserve.(TownBuildDefinition).xdb')
@@ -519,6 +595,14 @@ def main():
     # a few texts referenced by our generated XML but missing from the mod text set
     add('Text/Game/Towns/Naga/Name.txt', 'Sanctuary City'.encode('utf-8'))
     add('Text/Game/Towns/Types/naga.txt', 'Sanctuary'.encode('utf-8'))
+    # Sanctuary-flavoured class/specialization labels instead of the Preserve ones the mod inherited.
+    add('Text/Game/Heroes/Specializations/Naga/Elven_Volley/Name.txt', b'\xff\xfe' + 'Volley of the Depths'.encode('utf-16-le'))
+    add('Text/Game/Heroes/Specializations/Naga/Talented_Warrior/Name.txt', b'\xff\xfe' + 'Battle-Hardened'.encode('utf-16-le'))
+    add('UI/FavoredEnemy/NagaCaption.txt', b'Altar of the Depths')
+    add('UI/FavoredEnemy/NagaDesc.txt', b'The Altar of the Depths lets a Sanctuary hero choose a favored enemy. But first the hero has to defeat two full populations of those creatures.')
+    add('UI/FavoredEnemy/NagaChooseEnemy.txt', b'Choose your favored enemy')
+    add('Text/Game/TownBuildings/Naga/Special_0/Description.txt', b'Supports the Depths Hunter ability. Allows selecting favored enemies.')
+    add('Text/Game/TownBuildings/Naga/Special_1/Description.txt', b'<color_default>An upgrade of the Altar of the Depths.<br>\r\n\r\n<color_bright>Supports the Depths Hunter ability and lets a Sanctuary hero choose more favored enemies.')
 
     # A few Sanctuary hero folders ship a truncated 32x32 Duncan-DunkanMetall_DS instead of the stock 256x256 metal
     # atlas (sword, shield, armour plates). Use the stock texture for those, as the model expects.

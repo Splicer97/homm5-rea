@@ -450,4 +450,16 @@ public static class CreatureModels
         var r = XdbRef.Parse((string?)Game.Instance.Xdb.Load(character).Root!.Element("Model")?.Attribute("href"), character);
         return r.IsEmpty ? null : r.Path;
     }
+
+    /// <summary>
+    /// The CreatureVisual DeadCharacter (Character xdb of the corpse / death animation model used by Iron, Steel and
+    /// Obsidian Golems, skeletons, Bone Dragon, Earth Elemental and the war machines): the live AnimCharacter often has
+    /// no death clip, the death is played by this separate model.
+    /// </summary>
+    public static string? DeadCharacterPathFor(string id)
+    {
+        if (VisualFor(id) is not { } visual) return null;
+        var r = XdbRef.Parse((string?)Game.Instance.Xdb.Load(visual).Root?.Element("DeadCharacter")?.Attribute("href"), visual);
+        return r.IsEmpty || !Game.Instance.Fs.Exists(r.Path) ? null : r.Path;
+    }
 }

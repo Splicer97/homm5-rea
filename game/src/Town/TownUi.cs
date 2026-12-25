@@ -62,7 +62,9 @@ public static class TownUi
     public static void SetPicture(Control? host, Texture2D? tex)
     {
         if (host == null) return;
-        var rect = host.GetNodeOrNull<TextureRect>("_pic");
+        TextureRect? rect = null;
+        foreach (var c in host.GetChildren())
+            if (c is TextureRect tr && (tr.Name == "_pic" || tr.HasMeta("h5_pic"))) { rect = tr; break; }
         if (rect == null)
         {
             rect = new TextureRect
@@ -71,6 +73,7 @@ public static class TownUi
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale,
                 ShowBehindParent = false,
             };
+            rect.SetMeta("h5_pic", true);
             host.AddChild(rect);
             host.MoveChild(rect, 0);
         }
