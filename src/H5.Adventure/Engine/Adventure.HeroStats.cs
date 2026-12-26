@@ -55,7 +55,7 @@ public sealed partial class Adventure
     /// </summary>
     public int HeroAttack(HeroState h)
     {
-        int v = h.Attack + WornSum(Core, h, a => a.WornAttackDefence(h.Town).Attack);
+        int v = h.Attack + GardenBonus(h, 1) + WornSum(Core, h, a => a.WornAttackDefence(h.Town).Attack);
         v += GrailAttackTerm(h);
         v -= GhostCurse(h, 0x38);
         return v < 1 ? 0 : v;
@@ -64,7 +64,7 @@ public sealed partial class Adventure
     /// <summary>vf 0x14 = 00b4ccc0: base + worn, below 1 → 0.</summary>
     public int HeroDefence(HeroState h)
     {
-        int v = h.Defence + WornSum(Core, h, a => a.WornAttackDefence(h.Town).Defence) - GhostCurse(h, 0x38);
+        int v = h.Defence + GardenBonus(h, 2) + WornSum(Core, h, a => a.WornAttackDefence(h.Town).Defence) - GhostCurse(h, 0x38);
         return v < 1 ? 0 : v;
     }
 
@@ -75,7 +75,7 @@ public sealed partial class Adventure
     /// </summary>
     public int HeroSpellPower(HeroState h)
     {
-        int v = h.SpellPower + WornSum(Core, h, a => a.SpellPower) + BookOfPower(h);
+        int v = h.SpellPower + GardenBonus(h, 3) + WornSum(Core, h, a => a.SpellPower) + BookOfPower(h);
         if (h.Town == Towns.Fortress && SetPieces(h, "ARTFSET_EFFECT_DWARVEN") > 1)
         {
             int b = (int)Core.Stats.Get("ArtifactsSetsEffectsConsts/Dwarven_2Dwarf_SpellpowerPercents", 10) * v / 100;
@@ -133,7 +133,7 @@ public sealed partial class Adventure
         const string k = "adventure/TownBuildingBonuses/";
         return Math.Clamp((int)Core.Stats.Get(k + "Heaven_GrailLuckBoost", 0), 0, 5) * GrailFlag(h, Towns.Haven)
              + Math.Clamp((int)Core.Stats.Get(k + "Sylvian_GrailLuckBoost", 0), 0, 5)
-               * (GrailFlag(h, Towns.Sylvan) + GrailFlag(h, Towns.Naga));
+               * GrailFlag(h, Towns.Sylvan);
     }
 
     /// <summary>vf 0x23c = 00b4c190: base attack / defence (below 0 → 0), spell power / knowledge (below 1 → 1), morale (+0x44), luck (+0x40).</summary>

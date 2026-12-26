@@ -224,8 +224,8 @@
 "Обстрел противника производится в начале каждого боя, общий урон зависит от уровня героя.\r\n(Применяется только к отрядам Сильвана дальнего боя)"
 ],
 "Text/Game/Heroes/Specializations/Naga/Elven_Volley/Name.txt": [
-"Elven Volley",
-"Эльфийский залп"
+"Volley of the Depths",
+"Залп глубин"
 ],
 "Text/Game/Heroes/Specializations/Naga/Forest_Guardian/Description.txt": [
 "All Sanctuary creatures under hero's command inflict +2% more damage to favoured enemy for every hero's level.",
@@ -604,8 +604,8 @@
 "Святилище"
 ],
 "UI/MPWait/PlayersList/Item/race_tooltip_naga.txt": [
-"Nagas",
-"Наги"
+"Sanctuary",
+"Святилище"
 ],
 "new_creatures/sanctuary/kappa/icon_and_text/naga_general1.txt": [
 "Kappa",

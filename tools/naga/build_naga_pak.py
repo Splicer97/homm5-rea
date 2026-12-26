@@ -12,6 +12,7 @@ Output:
   H5Reborn mounts all of them as overlays)
 """
 import honor
+import sanctuary
 import pak_parts
 import argparse, io, os, re, zipfile
 
@@ -593,6 +594,7 @@ def main():
     add('Text/Game/Heroes/Specializations/Naga/Talented_Warrior/Name.txt', b'\xff\xfe' + 'Battle-Hardened'.encode('utf-16-le'))
     for path, data in honor.icon_files():
         add(path, data)
+    sanctuary.apply(out)
     for path, text in honor.texts().items():
         add(path, text.encode('utf-8'))
 

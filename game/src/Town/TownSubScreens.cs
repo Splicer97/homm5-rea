@@ -77,7 +77,7 @@ public sealed partial class TownBuildScreen : TownSubScreen
 
     readonly Dictionary<(int X, int Y), List<(string Type, int Level)>> _cells = new();
     readonly List<(int X, int Y, int Length)> _arrows = new();
-    readonly List<((int X, int Y) From, (int X, int Y) To, UiScreen Node)> _arrowViews = new();
+    readonly List<((int X, int Y) From, (int X, int Y) To, Control Node)> _arrowViews = new();
     (int X, int Y)? _hover, _selected;
     readonly UiScreen _jog;
 
@@ -166,7 +166,8 @@ public sealed partial class TownBuildScreen : TownSubScreen
         {
             var path = $"UI/TownBuildNew/BuildingsHolder/Arrows/Arrow_{Math.Clamp(len, 1, 3)}.(WindowSimple).xdb";
             if (!Game.Instance.Fs.Exists(path) || Ui.Find($"building_{x}_{y}") is not { } cell) continue;
-            var arrow = new UiScreen(path) { MouseFilter = MouseFilterEnum.Ignore };
+            // The arrow is added inside the build screen's already-scaled root: do not apply UiScale a second time.
+            var arrow = new UiScreen(path) { MouseFilter = MouseFilterEnum.Ignore, ScaleOverride = 1f };
             var holder = cell.GetParent<Control>();
             holder.AddChild(arrow);
             holder.MoveChild(arrow, 0);

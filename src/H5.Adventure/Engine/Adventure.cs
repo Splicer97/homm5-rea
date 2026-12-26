@@ -115,6 +115,11 @@ public sealed partial class Adventure
         if (state.RandomObjects.Count > 0) ApplyRandomObjects();
         RestoreSpawnedMonsters();
         UpgradeLegacyTavernArmies();
+        // Pre-Garden saves omit the slot. Keep explicit map restrictions, including a zero limit.
+        if (db?.MaxLevel(H5.Combat.Towns.Naga, "TB_SPECIAL_6") > 0)
+            foreach (var t in S.Towns.Concat(S.UnplacedTowns ?? []))
+                if (t.Type == H5.Combat.Towns.Naga && t.MaxLevel.TryAdd("TB_SPECIAL_6", 1))
+                    t.Built.TryAdd("TB_SPECIAL_6", 0);
         EnsureStackIds();   // a save from before Stack.Id: every army stack is numbered here
     }
 
@@ -172,6 +177,7 @@ public sealed partial class Adventure
             BuildCmd c => DoBuild(c),
             RecruitCmd c => DoRecruit(c),
             HireAllCmd c => DoHireAll(c),
+            GardenCmd c => DoGarden(c),
             HireHeroCmd c => DoHire(c),
             ChooseLevelUpCmd c => DoChooseLevelUp(c),
             AnswerChoiceCmd c => DoAnswer(c),

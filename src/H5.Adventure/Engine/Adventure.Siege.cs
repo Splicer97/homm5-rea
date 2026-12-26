@@ -45,6 +45,7 @@ public sealed partial class Adventure
             // 00cd21c0: (built levels, +0x14) / (max levels, +0x18) over the same records — see SiegeState.TownLevelRatio.
             TownLevel = t.DevLevel,
             TownMaxLevel = TownMaxLevel(t.Type),
+            TideGates = t.Type == Towns.Naga && t.Level("TB_SPECIAL_2") >= 2,
             Stoneworks = t.Type == Towns.Fortress && t.Level("TB_SPECIAL_4") > 0,
             WallsSpecialization = spec == "TOWN_BONUS_WALLS",
             TowersSpecialization = spec == "TOWN_BONUS_TOWERS",
@@ -112,7 +113,7 @@ public sealed partial class Adventure
         {
             // Town ability 0xd (Preserve TB_SPECIAL_2 level 2, table 00f7c998): 00c549d4 → SPELL_TOWN_SPARKLING_FOUNTAIN 0x97
             // on each defending unit; 00989c40 adds RPGStats +0x13c (Sylvian_SparklingFountainDefenderLuckBonus) unclamped.
-            case Towns.Sylvan or Towns.Naga when t.Level("TB_SPECIAL_2") >= 2:
+            case Towns.Sylvan when t.Level("TB_SPECIAL_2") >= 2:
                 d.Luck += (int)V("Sylvian_SparklingFountainDefenderLuckBonus", 0); break;
             // Ability 5 (Inferno TB_SPECIAL_1): 00c54bed → 0x99 on each assailing unit (00989c40: − RPGStats +0x134,
             // unclamped) and 00c55621 on the assailing hero (00bbff00: − clamp(+0x134, −5, 5), the summoned stacks' base).

@@ -343,7 +343,8 @@ public static class SeaSurface
     /// float uvs (c6.x · their packed ×2048 texcoords): <paramref name="uvScale"/> 1. Without a reflection target bound
     /// (<see cref="SeaReflection"/>) the colour is the texture's.
     /// </summary>
-    public static ShaderMaterial ReflectMaterial(Texture2D? water, Texture2D? bump, float dielMirror, float uvScale)
+    public static ShaderMaterial ReflectMaterial(Texture2D? water, Texture2D? bump, float dielMirror, float uvScale,
+        Color? tint = null, float reflectionMix = 1f, float ripple = 1f)
     {
         _shader ??= new Shader
         {
@@ -359,6 +360,10 @@ public static class SeaSurface
                 uniform bool has_water_tex = false;
                 uniform float uv_scale = 1.0;     // c6.x
                 uniform float diel_mirror = 0.6;  // c34.z
+                uniform vec3 water_tint = vec3(0.0);
+                uniform float water_tint_mix = 0.0;
+                uniform float reflection_mix = 1.0;
+                uniform float ripple = 1.0;
                 varying float v_fog;
                 varying float v_war;
                 void vertex() {
@@ -381,12 +386,13 @@ public static class SeaSurface
                         vec3 n = texture(bump, UV).rgb * 2.0 - 1.0;  // tex t0, _bx2
                         // texm3x2pad / texm3x2tex: (u, v) = (sx·(0.1 nx + nz), sy·(0.1 ny + nz)), D3D screen 0..1, y up.
                         float sx = SCREEN_UV.x, sy = 1.0 - SCREEN_UV.y;
-                        vec2 r = vec2(sx * (0.055 * n.x + n.z), sy * (0.055 * n.y + n.z));
+                        vec2 r = vec2(sx * (0.055 * n.x * ripple + n.z), sy * (0.055 * n.y * ripple + n.z));
                         // SeaReflection renders the mirror image flipped left-right (a proper camera); y down in Godot.
                         // The target's texels are sRGB-encoded in both renderers, i.e. the gamma-space colours the exe's holds.
                         vec3 refl = texture(reflection, vec2(1.0 - r.x, 1.0 - r.y)).rgb;
-                        c = mix(w.rgb, refl, w.a);                   // lrp r0.rgb, t3.a, t2, t3
+                        c = mix(w.rgb, refl, w.a * reflection_mix);   // lrp r0.rgb, t3.a, t2, t3
                     }
+                    c = mix(c, water_tint, water_tint_mix);
                     c *= v_war;                                      // mul r0.rgb, r0, v1.a
                     c = mix(h5_fog_color, c, clamp(v_fog + 1.0 - v_war, 0.0, 1.0));
                     float a = COLOR.a * diel_mirror;                 // mov r0.a, v0.a (oD0.w = normal.w · c34.z)
@@ -405,6 +411,13 @@ public static class SeaSurface
         if (bump != null) m.SetShaderParameter("bump", bump);
         m.SetShaderParameter("uv_scale", uvScale);
         m.SetShaderParameter("diel_mirror", dielMirror);
+        if (tint is { } t)
+        {
+            m.SetShaderParameter("water_tint", new Vector3(t.R, t.G, t.B));
+            m.SetShaderParameter("water_tint_mix", 0.45f);
+        }
+        m.SetShaderParameter("reflection_mix", reflectionMix);
+        m.SetShaderParameter("ripple", ripple);
         return m;
     }
 

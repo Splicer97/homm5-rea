@@ -11,6 +11,24 @@ public sealed partial class Adventure
     public const int HeroHireCost = 2500;
     public const int MaxHeroesPerPlayer = 8; // 0098de60: 8 (AUDIT_ADVENTURE "Hero limit")
 
+    public const int GardenCost = 1000;
+    public int GardenPath(HeroState h) => h.GardenWeek == S.Week ? h.GardenPath : 0;
+    int GardenBonus(HeroState h, int path) => GardenPath(h) == path ? 2 : 0;
+
+    string? DoGarden(GardenCmd c)
+    {
+        if (S.Town(c.TownObject) is not { Type: H5.Combat.Towns.Naga } t || t.Owner != Current.Index
+            || t.Level("TB_SPECIAL_6") < 1) return "garden unavailable";
+        if (S.Hero(c.Hero) is not { Town: H5.Combat.Towns.Naga } h || h.InTown != t.Object || h.Owner != Current.Index)
+            return "hero must be in Sanctuary";
+        if (c.Path is < 1 or > 3 || GardenPath(h) != 0) return "invalid or already chosen path";
+        if (Current.Purse[Purse.Gold] < GardenCost) return "not enough gold";
+        GiveOne(Current, Purse.Gold, -GardenCost);
+        h.GardenWeek = S.Week;
+        h.GardenPath = c.Path;
+        return null;
+    }
+
     public static void VisitHonorHall(HeroState h, TownState t)
     {
         if (t.Type == H5.Combat.Towns.Naga && h.Town == t.Type && h.MasteryOf(H5.Combat.Honor.Skill) != Mastery.None)

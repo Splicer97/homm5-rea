@@ -2,6 +2,7 @@
 """Translate the Naga faction texts (English, from the mod) into Russian and add them to the embedded
 Russian localisation overlay src/H5.Core/Localization/ru.pak. Uses the public translate.googleapis.com endpoint."""
 import honor
+import sanctuary
 import pak_parts
 import io, json, os, sys, time, urllib.parse, urllib.request, zipfile
 
@@ -52,7 +53,7 @@ def main():
     if os.path.exists(cache_path):
         cache = json.load(open(cache_path, encoding='utf-8'))
     out = {}
-    custom = honor.texts(ru=True)
+    custom = honor.texts(ru=True) | sanctuary.texts(ru=True)
     for i, n in enumerate(keys):
         if n in custom: continue
         src = dec(read_entry(n))
@@ -84,6 +85,7 @@ def main():
         'Text/Game/Heroes/Specializations/Naga/Elven_Volley/Name.txt': 'Залп глубин',
         'Text/Game/Heroes/Specializations/Naga/Talented_Warrior/Name.txt': 'Закалённый в боях',
         **honor.texts(ru=True),
+        **sanctuary.texts(ru=True),
     }
     for key in list(entries):
         if key.startswith('UI/FavoredEnemy/Naga'):

@@ -131,6 +131,8 @@ public sealed class AdventureSession
 
         // A map without an active player (the placeholder Maps/Scenario/A2C3M5) is refused here: MapNotPlayableException.
         var setup = GameSetup.SinglePlayer(map, seed, humanMapPlayer, difficulty, campaign);
+        if (OS.GetCmdlineUserArgs().Contains("--adventure-sanctuary") && !campaign)
+            setup.Players.First(p => p.Human).Race = Towns.Naga;
         int human = setup.Players.First(p => p.Human).MapPlayer;
         if (campaignExtras != null) setup.CampaignExtras = CampaignHeroRecord.InMapOrder(campaignExtras);
         var (game, opening) = H5.Adventure.Engine.Adventure.NewGame(db, map, setup);

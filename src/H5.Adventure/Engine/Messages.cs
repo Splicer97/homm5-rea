@@ -14,6 +14,7 @@ namespace H5.Adventure.Engine;
 [JsonDerivedType(typeof(BuildCmd), "build")]
 [JsonDerivedType(typeof(RecruitCmd), "recruit")]
 [JsonDerivedType(typeof(HireAllCmd), "hire_all")]
+[JsonDerivedType(typeof(GardenCmd), "garden")]
 [JsonDerivedType(typeof(HireHeroCmd), "hire")]
 [JsonDerivedType(typeof(ChooseLevelUpCmd), "level_up")]
 [JsonDerivedType(typeof(AnswerChoiceCmd), "answer")]
@@ -118,6 +119,7 @@ public sealed record RecruitCmd(int TownObject, int Tier, int Count, int Variant
 /// screen's selected column per tier (index tier − 1, −1 = every variant), or null.
 /// </summary>
 public sealed record HireAllCmd(int TownObject, int[]? Variants = null) : AdvCommand;
+public sealed record GardenCmd(int TownObject, int Hero, int Path) : AdvCommand;
 public sealed record HireHeroCmd(int TownObject, int TavernSlot) : AdvCommand;
 /// <summary>Pick one option of the pending level-up: index into Skills then Perks.</summary>
 public sealed record ChooseLevelUpCmd(int HeroId, int Option) : AdvCommand;

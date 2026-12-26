@@ -455,6 +455,7 @@ public sealed class HeroState
     /// attack, defence, hit points percent, initiative, speed (Mother Earth Shrine, Fortuitous Sanctuary, GiveHeroBattleBonus).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int NextBattleHonor;
+    public int GardenWeek, GardenPath;
     public int NextBattleAttack, NextBattleDefence, NextBattleHitPoints, NextBattleInitiative, NextBattleSpeed;
     /// <summary>Permanent morale/luck changes made by map scripts (ChangeHeroStat STAT_MORALE/STAT_LUCK).</summary>
     public int ScriptMorale, ScriptLuck;

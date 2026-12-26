@@ -162,7 +162,9 @@ public static class TownLauncher
         await tree.ToSignal(tree.CreateTimer(3, processAlways: true, ignoreTimeScale: true), SceneTreeTimer.SignalName.Timeout);
         foreach (var key in keys.Prepend("town"))
         {
-            if (key != "town") screen.OpenSub(key);
+            // focus-<ModObjectName> captures a built model with the construction camera.
+            if (key.StartsWith("focus-")) screen.FocusBuilding(key[6..]);
+            else if (key != "town") screen.OpenSub(key);
             await tree.ToSignal(tree.CreateTimer(3, processAlways: true, ignoreTimeScale: true), SceneTreeTimer.SignalName.Timeout);
             if (tree.Root.GetTexture()?.GetImage() is { } img && !img.IsEmpty()) img.SavePng($"{Shots}/{key}.png");
             GD.Print($"[H5] --town-shots: {key}");
@@ -184,9 +186,12 @@ public static class TownLauncher
         if (what.StartsWith("def:", StringComparison.Ordinal)) h.DefId = what[4..];
         // `--town-dev-hero=class:HERO_CLASS_KNIGHT` sets the hero's class (class screens: Haven training, favoured enemies).
         if (what.StartsWith("class:", StringComparison.Ordinal)) h.Class = what[6..];
+        // `--town-dev-hero=naga` / `naga-pair`: the hero (and the garrison hero) belongs to the Sanctuary race,
+        // for the Garden of Silence screen checks.
+        if (what is "naga" or "naga-pair") h.Town = "TOWN_NAGA";
         // `--town-dev-hero=pair`: a second hero of the owner sits in the garrison, each with one artifact in the bag
         // (market artifact pages: Hero1 = the garrison hero, Hero2 = the visiting one).
-        if (what == "pair")
+        if (what is "pair" or "naga-pair")
         {
             var g = adv.Session.Game;
             var arts = g.Core.Artifacts.Values.Where(a => a.Name.Length > 0 && a.CostOfGold > 0).Select(a => a.Id).Take(2).ToList();
@@ -197,6 +202,7 @@ public static class TownLauncher
             {
                 Array.Fill(town.Garrison, null);
                 second.Pos = h.Pos; second.InTown = town.Object; second.Garrisoned = true;
+                if (what == "naga-pair") second.Town = "TOWN_NAGA";
                 if (arts.Count > 1) H5.Adventure.Engine.Adventure.BagAdd(second, arts[1]);
             }
             if (arts.Count > 0) H5.Adventure.Engine.Adventure.BagAdd(h, arts[0]);

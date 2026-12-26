@@ -435,7 +435,7 @@ public sealed partial class Adventure
             if (h != null && h.Owner >= 0)
             {
                 var hero = state.Heroes[side];
-                hero.HonorPoints = Math.Min(Honor.Capacity(hero), hero.HonorPoints + h.NextBattleHonor);
+                hero.HonorPoints = Math.Min(Honor.Capacity(hero), hero.HonorPoints + Math.Max(h.NextBattleHonor, 25 * GrailFlag(h, Towns.Naga)));
                 state.Heroes[side].ElementalAltars = PrimalChaosAltars(h.Owner);
                 // Player record +0x18 / +0x24 (recount 004fcc70: += ability 5 / 0xb), read through the hero's player.
                 state.Heroes[side].InfernalLooms = TownsOf(h.Owner).Count(t => t.Type == Towns.Inferno && t.Level("TB_SPECIAL_1") > 0);
@@ -642,7 +642,8 @@ public sealed partial class Adventure
         {
             DisplayName = h.Name, Shared = def, Experience = (int)Math.Min(int.MaxValue, h.Experience), Level = h.Level,
             Army = h.Army.ToSlots(), Artifacts = h.Artifacts.ToList(),
-            Attack = h.Attack, Defence = h.Defence, SpellPower = h.SpellPower, Knowledge = h.Knowledge,
+            Attack = h.Attack + GardenBonus(h, 1), Defence = h.Defence + GardenBonus(h, 2),
+            SpellPower = h.SpellPower + GardenBonus(h, 3), Knowledge = h.Knowledge,
             Skills = h.Skills.ToList(), Perks = h.Perks.ToList(), Spells = ManaBookSpells(h),
             Wands = WandEntries(h).Select(w => new SpellCharge { Spell = w.Spell!, Charges = w.Charges }).ToList(),
             Book = BookEntries(h),

@@ -26,7 +26,7 @@ public partial class HireCreaturePreview : SubViewportContainer
 
     static Dictionary<string, string>? _cameras;
 
-    public HireCreaturePreview()
+    public HireCreaturePreview(bool sanctuary = false)
     {
         Name = "HirePreview3D";
         AnchorRight = 1;
@@ -35,7 +35,7 @@ public partial class HireCreaturePreview : SubViewportContainer
         MouseFilter = MouseFilterEnum.Ignore;
         _vp = new SubViewport
         {
-            Name = "HirePreviewViewport", OwnWorld3D = true, HandleInputLocally = false,
+            Name = "HirePreviewViewport", TransparentBg = sanctuary, OwnWorld3D = true, HandleInputLocally = false,
             PhysicsObjectPicking = false, GuiDisableInput = true,
         };
         AddChild(_vp);

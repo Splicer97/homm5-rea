@@ -68,9 +68,27 @@ public sealed partial class TownHireScreen : TownSubScreen
             }
 
         // The original hire screen's 3D war-table scene with the highlighted / selected creature, behind the UI.
-        _preview = new HireCreaturePreview();
+        bool sanctuary = owner.Town.Type == "TOWN_NAGA";
+        _preview = new HireCreaturePreview(sanctuary);
         AddChild(_preview);
         MoveChild(_preview, 0);
+        if (sanctuary)
+        {
+            // The hire table has an open rear wall. Defocus the live city behind it.
+            var backdrop = new ColorRect {
+                AnchorRight = 1, AnchorBottom = 1, MouseFilter = MouseFilterEnum.Ignore,
+                Material = new ShaderMaterial { Shader = new Shader { Code = """
+                    shader_type canvas_item;
+                    uniform sampler2D city : hint_screen_texture, filter_linear_mipmap;
+                    void fragment() {
+                        vec3 view = textureLod(city, SCREEN_UV, 2.45).rgb;
+                        COLOR = vec4(view*vec3(0.58,0.72,0.8)+vec3(0.016,0.080,0.095),1.);
+                    }
+                    """ } }
+            };
+            AddChild(backdrop);
+            MoveChild(backdrop, 0);
+        }
         _jog = new UiScreen("UI/Common/JogDial/EditJogDial.(WindowSimple).xdb", Ui.Bus);
         AddChild(_jog);
         SetJogButton("button_0", "Exit", "UI/Town/TTExit.txt");

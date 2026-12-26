@@ -150,8 +150,9 @@ public static class ProtocolInfo
     /// 83: Howl takes Invisibility from the units on the wolves'-size footprint at the target's cell (00c558b0 flag 0).
     /// 84: Invisibility ends when an enemy is moved or teleported next to the stack (00a6d610 → vf 0x218 = 008a4b70).
     /// 85: the computer's town heroes meet an allied visitor too (004f50e0 has no owner test; the swap 004f58e0 refuses it); its grail value starts from an active BUILD_GRAAL objective (00bc7340).
-    /// 86: Sanctuary Honor command, turn effects and the next-battle town bonus.</summary>
-    public const int Version = 86;
+    /// 86: Sanctuary Honor command, turn effects and the next-battle town bonus.
+    /// 87: Garden of Silence choices and Tide Gates in Sanctuary sieges.</summary>
+    public const int Version = 87;
     public const int DefaultPort = 27615;
     public const int MaxFrameBytes = 8 * 1024 * 1024;
 }

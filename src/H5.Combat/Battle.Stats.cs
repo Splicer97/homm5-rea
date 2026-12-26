@@ -268,6 +268,7 @@ public sealed partial class Battle
         if (u.IsWarMachine || u.IsObject) return 0;
         var h = HeroOf(u);
         double sp = u.BaseSpeed;
+        if (S.Siege is { TideGates: true } && u.Side == 0 && S.Time < 2 && sp > 1) sp--;
         // Perk 0x8d (HERO_SKILL_FAST_AND_FURIOUS) is in BaseSpeed, inside the clamp of 004bc0b0 (BattleSetup.AddCreature).
         // Death Tread: the siege attacker's troops get DeathTread/SpeedBonus (exe FUN_008a0ea0).
         if (S.Siege != null && u.Side == 0 && h.HasPerk("HERO_SKILL_DEATH_TREAD"))

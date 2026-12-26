@@ -21,6 +21,7 @@ public sealed class SiegeSetup
     public int TownLevel = 1, TownMaxLevel = 1;
     /// <summary>Fortress Stoneworks (town ability 0x25): health / 2 + health, after the walls specialisation (exe 00bfe590).</summary>
     public bool Stoneworks;
+    public bool TideGates;
     /// <summary>Town specialisation TOWN_BONUS_WALLS (0x23): +50 hit points per structure, before Stoneworks (exe 00bfe590).</summary>
     public bool WallsSpecialization;
     /// <summary>Town towers specialisation (SPELL_TOWN_TOWERS): tower damage ×1.25 (exe 00bfdfb0).</summary>
@@ -83,6 +84,7 @@ public sealed class SiegeBuilding
 public sealed class SiegeState
 {
     public string Town = "";
+    public bool TideGates;
     /// <summary>The AdvMapTownCombat arena of an ambush (<see cref="SiegeSetup.Arena"/>), whose layout the buildings' DefIndex names; null = the town type's.</summary>
     public string? Arena;
     public int FortLevel;
@@ -132,7 +134,7 @@ public static class SiegeBuilder
         bool ambush = setup.Arena != null;
         var sg = new SiegeState
         {
-            Town = setup.Town,
+            Town = setup.Town, TideGates = setup.TideGates,
             Arena = setup.Arena,
             FortLevel = Math.Clamp(setup.FortLevel, 1, 3),
             TownLevelRatio = TownLevelFactor(setup.TownLevel, setup.TownMaxLevel),

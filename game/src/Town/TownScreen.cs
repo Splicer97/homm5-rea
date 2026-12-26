@@ -91,10 +91,11 @@ public partial class TownScreen : Control
             _scene = new TownScene3D(desc);
             _vp.AddChild(_scene);
             Callable.From(SyncBuildings).CallDeferred();
+            if (OS.GetCmdlineUserArgs().Contains("--town-audit")) Callable.From(AuditBuildings).CallDeferred();
             var scene = _scene;
             Callable.From(() =>
             {
-                scene.StartTownCamera(Options.OptionsStore.GetBool("town_enable_flyby", true) && !OS.GetCmdlineUserArgs().Contains("--town-no-flyby"));
+                scene.StartTownCamera(town.Type != "TOWN_NAGA" && Options.OptionsStore.GetBool("town_enable_flyby", true) && !OS.GetCmdlineUserArgs().Contains("--town-no-flyby"));
                 if (TownLauncher.OrbitBy is { } o) scene.Orbit(o.X, o.Y, 1);
             }).CallDeferred();
             PlayMusic(desc);
@@ -157,6 +158,33 @@ public partial class TownScreen : Control
         foreach (var (name, level) in levels) _scene.ShowLevel(name, level, appear: _sceneSynced == _scene);
         _sceneSynced = _scene;
     }
+    // Dev: exercise every visual level, including the preview and pick body, without modifying town state.
+    void AuditBuildings()
+    {
+        int count = 0, failed = 0;
+        foreach (var def in TownData.Defs(Session.Db, Town))
+        {
+            var v = TownData.View(def);
+            count++;
+            if (_scene.Buildings.TryGetValue(v.ModObjectName, out var b))
+            {
+                _scene.ShowLevel(b.Name, def.Level - 1);
+                _scene.SetPreview(b.Name, true);
+                bool preview = b.ShownLevel == def.Level;
+                _scene.SetPreview(b.Name, false);
+                _scene.ShowLevel(b.Name, def.Level);
+                if (preview && b.ShownLevel == def.Level && b.Current != null && b.Pick?.GetChildCount() > 0
+                    && v.IconHref != null && Game.Instance.LoadTexture(v.IconHref) != null) continue;
+            }
+            GD.PushError($"Town audit: {def.Type}/{def.Level} {v.ModObjectName}");
+            failed++;
+        }
+        SyncBuildings();
+        GD.Print($"[H5] town audit: {Town.Type} {count} levels, {failed} failed");
+        if (failed > 0 || count == 0) GetTree().Quit(1);
+        else if (Town.Type == "TOWN_NAGA") _auditPickFrames = 3;
+    }
+
     TownScene3D? _sceneSynced;
 
     /// <summary>The build screen's preview of a building's next level (ITownBuildingsVisualizer slot 0, 006168f0).</summary>
@@ -423,6 +451,7 @@ public partial class TownScreen : Control
         (string Building, string? Skill, bool Both) spec = Town.Type switch
         {
             "TOWN_HEAVEN" => ("TB_SPECIAL_1", "HERO_SKILL_TRAINING", true),
+            "TOWN_NAGA" => ("TB_SPECIAL_6", null, true),
             "TOWN_PRESERVE" => ("TB_SPECIAL_0", "HERO_SKILL_AVENGER", true),
             "TOWN_ACADEMY" => ("TB_SPECIAL_2", "HERO_SKILL_ARTIFICIER", false),
             "TOWN_DUNGEON" => ("TB_SPECIAL_3", null, true),
@@ -431,7 +460,6 @@ public partial class TownScreen : Control
             "TOWN_FORTRESS" => ("TB_SPECIAL_1", null, true),
             _ => ("", null, false),
         };
-        if (Town.Type == "TOWN_NAGA" && _hud.Find("EnterSpecial") is { } passive) passive.Visible = false;
         if (spec.Building.Length == 0 || _hud.Find("EnterSpecial") is not { } button) return;
         var name = Session.Db.Building(Town.Type, spec.Building, 1)?.Name ?? "";
         var tip = (UiResources.Instance.Text(button.Window.TooltipPath) ?? "").Replace("<value=special>", name, StringComparison.OrdinalIgnoreCase);
@@ -538,12 +566,17 @@ public partial class TownScreen : Control
         if (sub == null) return;
         // The hero screen, the marketplace, the hire screen, the tavern and the build screen (own resource bar and jog
         // dial, 006590a0) replace the town HUD.
-        _hud.Visible = sub is not HeroScreen and not MarketScreen and not TownHireScreen and not TavernScreen and not TownBuildScreen;
+        _hud.Visible = sub is not HeroScreen and not MarketScreen and not TownHireScreen and not TavernScreen and not TownBuildScreen and not SilentGardenScreen;
+        if (Town.Type == "TOWN_NAGA" && sub is TownHireScreen)
+        {
+            var scene = _scene;
+            sub.TreeExited += () => { if (IsInstanceValid(scene) && scene.IsInsideTree()) scene.RestoreSanctuaryLight(); };
+        }
         _subLayer.AddChild(sub);
     }
 
     /// <summary>
-    /// enter_special (FUN_0061b570): switch on the town type 3..11 — Haven FUN_006184f0 (training), Preserve and Naga
+    /// enter_special (FUN_0061b570): switch on the town type 3..11 — Haven FUN_006184f0 (training), Preserve
     /// FUN_00618ff0 (favoured enemies), Academy FUN_00618c10 (creature artifacts), Dungeon FUN_006187c0 (ritual
     /// pit), Necropolis FUN_00619e80 (transform), Inferno FUN_00618870 (sacrificial pit), Fortress FUN_00618d10,
     /// Stronghold FUN_00618dc0 (slave market).
@@ -551,6 +584,7 @@ public partial class TownScreen : Control
     Control? SpecialScreen(string townType) => townType switch
     {
         "TOWN_HEAVEN" => HavenTrainingScreen.CanOpen(this) ? new HavenTrainingScreen(this) : null,
+        "TOWN_NAGA" when OwnsTown() && Town.Level("TB_SPECIAL_6") > 0 => new SilentGardenScreen(this),
         "TOWN_PRESERVE" => FavoredEnemyScreen.CanOpen(this) ? new FavoredEnemyScreen(this) : null,
         "TOWN_NECROMANCY" => new NecropolisTransformScreen(this),
         "TOWN_INFERNO" => new SacrificeScreen(this, growth: false),
@@ -574,6 +608,7 @@ public partial class TownScreen : Control
     static string? SpecialBuildingKey(string townType, string building) => (townType, building) switch
     {
         ("TOWN_HEAVEN", "TB_SPECIAL_1") => "training",
+        ("TOWN_NAGA", "TB_SPECIAL_6") => "special",
         ("TOWN_PRESERVE", "TB_SPECIAL_0") => "special",
         ("TOWN_NECROMANCY", "TB_SPECIAL_2") => "special",
         ("TOWN_INFERNO", "TB_SPECIAL_5") => "special",
@@ -716,8 +751,34 @@ public partial class TownScreen : Control
         if (rot != 0 || pitch != 0 || fwd != 0 || zoom != 0) _scene.AddInput(rot * dt, pitch * dt, fwd * dt, zoom * dt);
     }
 
+    int _auditPickFrames;
+
+    // Test the same collision mask as hover after queued preview bodies leave the physics space.
+    void AuditTownPicking()
+    {
+        var camera = _scene.Camera;
+        var size = camera.GetViewport().GetVisibleRect().Size;
+        var space = _scene.GetWorld3D().DirectSpaceState;
+        var seen = new HashSet<string>();
+        var query = new PhysicsRayQueryParameters3D { CollisionMask = 1 << 1 };
+        for (int y = 5; y < 79; y++)
+            for (int x = 1; x < 159; x++)
+            {
+                var pixel = size * new Vector2(x / 160f, y / 100f);
+                query.From = camera.ProjectRayOrigin(pixel);
+                query.To = query.From + camera.ProjectRayNormal(pixel) * 3000;
+                var hit = space.IntersectRay(query);
+                if (hit.Count > 0 && hit["collider"].As<Node>() is { } node && node.HasMeta("building"))
+                    seen.Add(node.GetMeta("building").AsString());
+            }
+        var missed = _scene.Buildings.Values.Where(b => b.Current != null && !seen.Contains(b.Name)).Select(b => b.Name).ToArray();
+        GD.Print($"[H5] Sanctuary picking: {seen.Count} reached, {missed.Length} missed {string.Join(", ", missed)}");
+        if (missed.Length > 0) GetTree().Quit(1);
+    }
+
     public override void _PhysicsProcess(double delta)
     {
+        if (_auditPickFrames > 0 && --_auditPickFrames == 0) AuditTownPicking();
         // No building hover while the fly-up runs (0061b140: screen +0x294 = 0 → plain cursor, no pick).
         if (_scene?.FlybyActive == true) { _pickAt = null; return; }
         if (_pickAt is not { } pos || _scene?.Camera == null || !_scene.IsInsideTree()) return;
