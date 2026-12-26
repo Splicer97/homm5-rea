@@ -343,8 +343,7 @@ public static class SeaSurface
     /// float uvs (c6.x · their packed ×2048 texcoords): <paramref name="uvScale"/> 1. Without a reflection target bound
     /// (<see cref="SeaReflection"/>) the colour is the texture's.
     /// </summary>
-    public static ShaderMaterial ReflectMaterial(Texture2D? water, Texture2D? bump, float dielMirror, float uvScale,
-        Color? tint = null, float reflectionMix = 1f, float ripple = 1f)
+    public static ShaderMaterial ReflectMaterial(Texture2D? water, Texture2D? bump, float dielMirror, float uvScale, bool lake = false)
     {
         _shader ??= new Shader
         {
@@ -360,10 +359,9 @@ public static class SeaSurface
                 uniform bool has_water_tex = false;
                 uniform float uv_scale = 1.0;     // c6.x
                 uniform float diel_mirror = 0.6;  // c34.z
-                uniform vec3 water_tint = vec3(0.0);
-                uniform float water_tint_mix = 0.0;
-                uniform float reflection_mix = 1.0;
-                uniform float ripple = 1.0;
+                uniform bool lake = false;
+                varying vec2 next_uv;
+                varying float frame_weight;
                 varying float v_fog;
                 varying float v_war;
                 void vertex() {
@@ -371,10 +369,15 @@ public static class SeaSurface
                     v_fog = h5_fog_factor(-(VIEW_MATRIX * vec4(wp, 1.0)).z, wp.y);
                     v_war = h5_warfog_at(wp);
                     // c31.xy: frame = (tick / 75 ms) mod 16, (frame % 4, frame / 4) * 0.25; c32.xy = 0.25.
-                    // The bump frames were authored at a lower effective frequency; stepping them at the naively
-                    // converted rate made the reflection jitter/shimmer heavily, so use a calmer 150 ms step.
-                    int frame = int(mod(floor(TIME * (1000.0 / 150.0)), 16.0));
-                    UV = UV * uv_scale * 0.25 + vec2(float(frame % 4), float(frame / 4)) * 0.25;
+                    float tick = TIME * (1000.0 / (lake ? 75.0 : 150.0));
+                    int frame = int(mod(floor(tick), 16.0));
+                    int following = (frame + 1) % 16;
+                    vec2 local = UV * uv_scale * 0.25;
+                    // Keep the Preserve lake inside one tile even at lower mip levels.
+                    if (lake) local = mix(vec2(.0039), vec2(.2461), local * 4.0);
+                    next_uv = local + vec2(float(following % 4), float(following / 4)) * 0.25;
+                    frame_weight = fract(tick);
+                    UV = local + vec2(float(frame % 4), float(frame / 4)) * 0.25;
                 }
                 void fragment() {
                     // Not drawn into its own reflection: the mirrored camera is the one below the clip height (the sea
@@ -383,16 +386,21 @@ public static class SeaSurface
                     vec4 w = has_water_tex ? texture(water_tex, UV) : vec4(0.0, 0.0, 0.0, 1.0); // tex t3
                     vec3 c = w.rgb;
                     if (has_reflection) {
-                        vec3 n = texture(bump, UV).rgb * 2.0 - 1.0;  // tex t0, _bx2
+                        vec3 n = texture(bump, UV, lake ? 1.75 : 0.0).rgb * 2.0 - 1.0;  // tex t0, _bx2
                         // texm3x2pad / texm3x2tex: (u, v) = (sx·(0.1 nx + nz), sy·(0.1 ny + nz)), D3D screen 0..1, y up.
                         float sx = SCREEN_UV.x, sy = 1.0 - SCREEN_UV.y;
-                        vec2 r = vec2(sx * (0.055 * n.x * ripple + n.z), sy * (0.055 * n.y * ripple + n.z));
+                        vec2 r = vec2(sx,sy) * (0.055 * n.xy + n.z);
+                        if (lake) {
+                            // The lake has no diffuse layer. Use the animated slopes
+                            // alone, keeping the view stable between atlas frames.
+                            vec2 slope = mix(n.xy, texture(bump,next_uv,1.75).rg*2.0-1.0, frame_weight);
+                            r = vec2(sx,sy) * (1.0 + 0.1 * slope);
+                        }
                         // SeaReflection renders the mirror image flipped left-right (a proper camera); y down in Godot.
                         // The target's texels are sRGB-encoded in both renderers, i.e. the gamma-space colours the exe's holds.
                         vec3 refl = texture(reflection, vec2(1.0 - r.x, 1.0 - r.y)).rgb;
-                        c = mix(w.rgb, refl, w.a * reflection_mix);   // lrp r0.rgb, t3.a, t2, t3
+                        c = mix(w.rgb, refl, w.a);   // lrp r0.rgb, t3.a, t2, t3
                     }
-                    c = mix(c, water_tint, water_tint_mix);
                     c *= v_war;                                      // mul r0.rgb, r0, v1.a
                     c = mix(h5_fog_color, c, clamp(v_fog + 1.0 - v_war, 0.0, 1.0));
                     float a = COLOR.a * diel_mirror;                 // mov r0.a, v0.a (oD0.w = normal.w · c34.z)
@@ -410,14 +418,8 @@ public static class SeaSurface
         m.SetShaderParameter("has_water_tex", water != null);
         if (bump != null) m.SetShaderParameter("bump", bump);
         m.SetShaderParameter("uv_scale", uvScale);
+        m.SetShaderParameter("lake", lake && bump != null);
         m.SetShaderParameter("diel_mirror", dielMirror);
-        if (tint is { } t)
-        {
-            m.SetShaderParameter("water_tint", new Vector3(t.R, t.G, t.B));
-            m.SetShaderParameter("water_tint_mix", 0.45f);
-        }
-        m.SetShaderParameter("reflection_mix", reflectionMix);
-        m.SetShaderParameter("ripple", ripple);
         return m;
     }
 

@@ -47,6 +47,7 @@ public partial class TownScene3D : Node3D
     readonly ModelLoader _loader = new(Game.Instance.Xdb);
     MeshInstance3D? _sky;
 
+    SanctuaryCity.Districts? _districts;
     bool Sanctuary => DescPath.EndsWith("/sanctuary_fort.xdb", StringComparison.OrdinalIgnoreCase);
 
     public TownScene3D(string descPath)
@@ -60,6 +61,7 @@ public partial class TownScene3D : Node3D
         var xdb = Game.Instance.Xdb;
         var desc = xdb.Load(DescPath).Root!;
         LoadLightmaps((string?)desc.Element("uid"));
+        if (Sanctuary) _districts = new SanctuaryCity.Districts();
         // Locators first: building effects placed by ShowLevel below look theirs up by name.
         var items = (desc.Element("objects")?.Elements("Item") ?? Enumerable.Empty<XElement>()).ToList();
         foreach (var item in items.Where(IsLocator).Concat(items.Where(i => !IsLocator(i))))
@@ -89,7 +91,7 @@ public partial class TownScene3D : Node3D
             }
             catch (Exception e) { GD.PushWarning($"[H5] scene object {objPath}: {e.Message}"); }
         }
-        if (Sanctuary) SanctuaryCity.Populate(this);
+        if (_districts != null) SanctuaryCity.Populate(this, _districts);
         else AddWaterReflection();
 
         var ambient = desc.Element("AmbientLights")?.Elements("Item").FirstOrDefault();
@@ -166,14 +168,28 @@ public partial class TownScene3D : Node3D
         b.Pick = null;
         if (level >= b.Levels.Count) return;
         var (model, set, effects) = b.Levels[level];
-        var node = model != null ? BuildModel(model, set, $"{b.Name}_{level}")
-            : level > 0 ? b.Generate?.Invoke(level) : null;
-        if (node == null) return;
-        if (Sanctuary) SanctuaryCity.PlaceOriginal(b.Name, node, level);
+        // Effects with arena-space locators belong only to the archive models.
+        Node3D? node;
+        bool customModel = _districts != null && level > 0 && b.Name is "TownHall" or "Fort";
+        if (customModel && b.Name == "TownHall")
+            node = SanctuaryCity.Palace(level);
+        else if (customModel)
+        {
+            node = _districts!.House(b.Name, level);
+            node.Position = SanctuaryCity.Centre;
+        }
+        else
+        {
+            node = model != null ? BuildModel(model, set, $"{b.Name}_{level}")
+                : level > 0 ? b.Generate?.Invoke(level) : null;
+            if (node == null) return;
+            if (b.Name == "ForestNest" && level > 0) _districts?.AddShrine(node, level);
+        }
         b.Root.AddChild(node);
         b.Current = node;
-        foreach (var (fx, locator) in effects)
-            EffectPlayer.Play(fx, node, LocatorTransform(node, locator) ?? SceneLocator(b.Root.Transform * node.Transform, locator));
+        if (!customModel)
+            foreach (var (fx, locator) in effects)
+                EffectPlayer.Play(fx, node, LocatorTransform(node, locator) ?? SceneLocator(b.Root.Transform * node.Transform, locator));
         b.Pick = BuildPickBody(node, b.Name);
         if (b.Pick != null) b.Root.AddChild(b.Pick);
     }
@@ -405,14 +421,20 @@ public partial class TownScene3D : Node3D
             if (!_water.TryGetValue(src, out var m))
             {
                 string tex = a[0].AsString(), bump = a[1].AsString();
-                // The Preserve lake is a pure mirror in the data (no water texture); a subtle teal tint and
-                // calmer ripples keep it from reading as a dark starry void in the town lighting.
-                bool preserve = DescPath.Contains("/Rampart/", StringComparison.OrdinalIgnoreCase);
+                var waves = bump.Length > 0 ? Game.Instance.LoadTexture(bump) : null;
+                bool lake = DescPath.Contains("/Rampart/", StringComparison.OrdinalIgnoreCase) && !Sanctuary;
+                if (lake && waves != null)
+                {
+                    // The single-level RGB565 atlas aliases at grazing angles. Filter
+                    // a private copy without changing the map's cached texture.
+                    using var data = waves.GetImage();
+                    data.Convert(Image.Format.Rgba8);
+                    data.GenerateMipmaps();
+                    waves = ImageTexture.CreateFromImage(data);
+                }
                 _water[src] = m = Adventure.Water.SeaSurface.ReflectMaterial(
                     tex.Length > 0 ? Game.Instance.LoadTexture(tex) : null,
-                    bump.Length > 0 ? Game.Instance.LoadTexture(bump) : null, a[2].AsSingle(), 1f,
-                    preserve ? new Color(0.035f, 0.16f, 0.20f) : null,
-                    preserve ? 0.72f : 1f, preserve ? 0.55f : 1f);
+                    waves, a[2].AsSingle(), 1f, lake);
                 _reflection?.Bind(m);
             }
             mi.SetSurfaceOverrideMaterial(s, m);
@@ -658,16 +680,18 @@ public partial class TownScene3D : Node3D
             sun.ShadowOpacity = .74f;
             sun.LightAngularDistance = 1.2f;
             var env = GetChildren().OfType<WorldEnvironment>().First().Environment;
+            env.BackgroundMode = Godot.Environment.BGMode.Sky;
+            env.Sky = new Sky { SkyMaterial = SanctuaryCity.Surface("sky", "weather") };
             env.AmbientLightColor = new Color("91bfd9");
             env.AmbientLightEnergy = .42f;
             env.GlowEnabled = true;
             env.GlowIntensity = .55f;
-            env.GlowBloom = .045f;
+            env.GlowBloom = .018f;
             env.SsaoEnabled = true;
             env.SsaoRadius = 3.2f;
             env.SsaoIntensity = 3.6f;
             env.SsaoLightAffect = .58f;
-            var rim = new DirectionalLight3D { LightColor = new Color("73eeff"), LightEnergy = .54f };
+            var rim = new DirectionalLight3D { LightColor = new Color("9abfbc"), LightEnergy = .39f };
             AddChild(rim);
             rim.LookAtFromPosition(Vector3.Zero,new Vector3(-1,-.35f,1),Vector3.Up);
         }
@@ -744,7 +768,7 @@ public partial class TownScene3D : Node3D
         {
             _limitSet.Clear();
             _limits = new CamLimits(32, 370, 36, 110, -64, -6);
-            p = new Pose { Anchor = new(302, 280, 46), Pitch = Mathf.DegToRad(-39), Yaw = 0, Rod = 299 };
+            p = new Pose { Anchor = new(302, 285, 50), Pitch = Mathf.DegToRad(-28), Yaw = Mathf.DegToRad(8), Rod = 310 };
         }
         _initial = _cur = _tgt = p;
         _fovDeg = G("FOV", 54.4322f);

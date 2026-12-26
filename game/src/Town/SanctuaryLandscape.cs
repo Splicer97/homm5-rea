@@ -9,6 +9,8 @@ internal static partial class SanctuaryCity
         public void Rock(Vector3 p, Vector3 size, Color color, int seed)
         {
             var rng = new Random(seed);
+            // Rock also forms the interior mass of bushes and tree crowns.
+            color.A = color == Leaf || color.G > color.R * 1.24f || color.R > .66f ? .35f : .73f;
             var low = p - Y * size.Y * .48f;
             var high = p + Y * size.Y * .58f;
             Vector3[] belt = new Vector3[9];
@@ -79,7 +81,7 @@ internal static partial class SanctuaryCity
             {
                 var v = a * .91f;
                 terrain.Rock(v, new(5, 5, 4), Slate, i);
-                if (v.Z < 32) trees.Tree(v, 5 + rng.NextSingle() * 6, i % 12 == 0, i);
+                if (v.Z < 32) trees.Tree(v, 5 + rng.NextSingle() * 6, i % 21 == 0, i);
                 else
                 {
                     terrain.Ring(curb, 1, 2.45f, .35f, .29f, Bronze, 6);
@@ -88,30 +90,58 @@ internal static partial class SanctuaryCity
                 }
             }
         }
+        // A single bedrock island supports the districts. A sunken channel carries the falls
+        // through the forecourt, then curves around the shrine toward the sea gate.
+        Vector3 Ground(int ring, int sector)
+        {
+            var direction = Mason.Rad(sector, 120);
+            float fraction = ring / 26f;
+            var point = direction * fraction * new Vector3(97, 0, 72);
+            float channel = 8 + 14 * Mathf.Exp(-Mathf.Pow((point.Z - 23) / 10, 2));
+            float centre = 7 * Mathf.Sin((point.Z - 17) * .052f);
+            float bank = Mathf.SmoothStep(0, 1, (Mathf.Abs(point.X - centre) - channel) / 9);
+            float flood = point.Z > 8 ? bank : 1;
+            float relief = .34f * Mathf.Sin(point.X * .21f + point.Z * .18f)
+                         + .29f * Mathf.Cos(point.Z * .29f - point.X * .13f);
+            point.Y = Mathf.Lerp(-1.6f, 1.65f + relief, flood);
+            return point;
+        }
+        for (int ring = 0; ring < 26; ring++)
+            for (int sector = 0; sector < 120; sector++)
+                terrain.Quad(Ground(ring, sector), Ground(ring + 1, sector),
+                    Ground(ring + 1, sector + 1), Ground(ring, sector + 1),
+                    new Color("737061", .45f));
+
         // Raised terraces meet at narrow stone streets, leaving a canal down the middle.
         foreach (var lot in Lots)
         {
             var p = lot.Position;
             var foot = p - Y * lot.Rise;
-            terrain.Box(foot - Y, 22, lot.Rise + .72f, 21, Slate);
+            for (int course = 0; course < 3; course++)
+            {
+                float height = (lot.Rise + .73f) / 3;
+                float inset = course * .58f;
+                terrain.Box(foot - Y + Y * (course * height), 23 - inset,
+                    height, 22 - inset, course == 2 ? Stone : Slate);
+            }
             terrain.Box(p - Y * .58f, 22.4f, .42f, 21.4f, Bronze);
             terrain.Box(p - Y * .17f, 22.6f, .2f, 21.6f, Stone);
             // A stone-and-jade lotus mosaic stays visible until the building's foundation covers it.
-            terrain.Ring(p, .035f, .08f, 7.5f, 7.5f, Bronze, 32);
+            terrain.Ring(p, .035f, .08f, 7.5f, 7.5f, Slate, 32);
             terrain.Ring(p, .081f, .10f, 7.1f, 7.1f, Jade, 32);
             for (int j = 0; j < 12; j++)
             {
                 var v = Mason.Rad(j, 12);
                 var side = v.Cross(Y);
                 var centre = p + Y * .115f;
-                terrain.Quad(centre, centre + v * 3 + side * .76f, centre + v * 6.7f, centre + v * 3 - side * .76f, j % 2 == 0 ? Stone : Gold);
+                terrain.Quad(centre, centre + v * 3 + side * .76f, centre + v * 6.7f, centre + v * 3 - side * .76f, j % 2 == 0 ? Stone : Bronze);
             }
             terrain.Ring(p, .12f, .15f, 1.3f, 1.3f, Bronze);
             foreach (int s in Signs)
             {
                 var q = p + X * s * 9;
                 terrain.Box(q - Y * .1f, 2.4f, .4f, 19, Jade);
-                trees.Tree(q - Z * 7, 6 + rng.NextSingle() * 5, rng.Next(3) == 0, rng.Next());
+                trees.Tree(q - Z * 7, 6 + rng.NextSingle() * 5, rng.Next(5) == 0, rng.Next());
                 for (int j = -2; j < 4; j++)
                 {
                     trees.Rock(q + Z * j * 2.35f + Y * .56f, new(1.7f, 2, 1.9f), Leaf, rng.Next());
@@ -150,6 +180,16 @@ internal static partial class SanctuaryCity
             if (j % 3 == 0)
                 foreach (int side in Signs) terrain.Spire(q + X * 3 * side + Y * h, .55f, 2);
         }
+        var stele = GD.Load<PackedScene>("res://assets/sanctuary/gate_stele.glb");
+        if (stele != null)
+            foreach (int side in Signs)
+            {
+                var monument = stele.Instantiate<Node3D>();
+                monument.Position = Centre + new Vector3(side * 4.5f, 1.7f, 61);
+                monument.RotationDegrees = new Vector3(0, side * 12, 0);
+                scene.AddChild(monument);
+            }
+
         // Sloping rock mass under the palace and a split waterfall into its forecourt.
         terrain.Ring(new(0, 0, -10), -4, 6, 36, 29, Slate, 28);
         for (int i = 0; i < 64; i++)
@@ -188,8 +228,8 @@ internal static partial class SanctuaryCity
                 scene.AddChild(new OmniLight3D
                 {
                     Position = Centre + q + Y * 4,
-                    LightColor = q.Y < 1 ? new Color("56e8ff") : new Color("ffc166"),
-                    LightEnergy = 4.5f,
+                    LightColor = q.Y < 1 ? new Color("90c3c0") : new Color("f5b477"),
+                    LightEnergy = 2.7f,
                     OmniRange = 18,
                     OmniAttenuation = 1.5f
                 });
@@ -197,7 +237,7 @@ internal static partial class SanctuaryCity
         // Ferns and trailing vines break up the bare basalt between the two cascades.
         for (int i = 0; i < 32; i++)
         {
-            float x = rng.NextSingle() * 22 - 11;
+            float x = (i % 2 == 0 ? 1 : -1) * (5.5f + rng.NextSingle() * 5.5f);
             var p = new Vector3(x, 9, 21 - x * x * .013f);
             for (int j = 0; j < 7; j++)
             {
@@ -206,60 +246,99 @@ internal static partial class SanctuaryCity
                 if (rng.NextSingle() < .54f) trees.Rock(v + Z * 1.5f, new(1.38f, 1.4f, 1.3f), Leaf, rng.Next());
             }
         }
-        // A few distant karst outcrops, with gaps of open sea between them.
-        foreach (int i in new[] { 24, 26, 30, 31, 37, 39 })
+        // A descending causeway links the palace stair to the shrine across the pool.
+        for (int i = 0; i < 24; i++)
         {
-            var p = Mason.Rad(i, 42) * new Vector3(166, 0, 142);
-            for (int j = 0; j < 21; j++)
+            var step = new Vector3(0, 7.3f - .138f * i, 17 + .92f * i);
+            terrain.Box(step - Y * .85f, 6.7f, .85f, .96f, Stone);
+            foreach (int side in Signs)
             {
-                var off = Mason.Rad(j, 21) * rng.NextSingle() * 21;
-                var q = p + off;
-                float h = 4 + (24 - off.Length()) * (.28f + rng.NextSingle() * .84f);
-                terrain.Rock(q, new(7, h * 1.6f, 8), new Color("485e68"), rng.Next());
-                for (int l = 0; l < 6; l++)
+                var rail = step + X * side * 3.28f;
+                terrain.Tube(rail + Y, rail + Y * .862f + Z * .92f, .16f, .16f, Bronze, 6, false);
+                if (i % 4 == 0)
                 {
-                    var v = q + Mason.Rad(l, 6) * 3 + Y * (h * .62f + rng.NextSingle() * 3);
-                    trees.Rock(v, new(4, 5, 4), new Color("315852"), rng.Next());
+                    terrain.Ring(rail, -8, 1.4f, .53f, .34f, Slate, 8);
+                    terrain.Orb(rail + Y * 1.55f, .42f, Ivory, 8);
                 }
             }
         }
+        Gardens(terrain, trees);
+        var coast = GD.Load<PackedScene>("res://assets/sanctuary/coast.glb").Instantiate<Node3D>();
+        coast.Position = Centre;
+        var mist = Surface("coast", "weather");
+        mist.SetShaderParameter("centre", Centre);
+        foreach (var cliff in coast.GetChildren().OfType<MeshInstance3D>())
+        {
+            cliff.MaterialOverride = mist;
+            cliff.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        }
+        scene.AddChild(coast);
         foreach (var mesh in new[] { terrain.Finish(), trees.Finish() })
         {
             mesh.Position = Centre;
             scene.AddChild(mesh);
         }
-        scene.AddChild(new MeshInstance3D
+        var water = Surface("lagoon", "currents");
+        var lagoon = new MeshInstance3D
         {
             Name = "Lagoon",
             Position = Centre,
             Mesh = new PlaneMesh { Size = new(2300, 2300) },
-            MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
-                shader_type spatial;
-                render_mode cull_disabled;
-                varying vec2 p;
-                void vertex(){p=VERTEX.xz;}
-                void fragment(){
-                    float d=length(p*vec2(.76,1.));
-                    float t=TIME*.75;
-                    float a=sin(p.y*2.2+sin(p.x*.9+t)+1.9*sin(p.x*.29+p.y*.47+t)+t)
-                        +sin(p.y*.85-p.x*.12+sin(p.x*.32-p.y*.27-t));
-                    float ripple=sin(p.x*.17+t)+cos(p.y*.34-t);
-                    vec3 sea=mix(vec3(.006,.048,.095),vec3(.008,.26,.26),.82-.68*smoothstep(56.,115.,d)+.06*ripple);
-                    sea+=vec3(.012,.065,.074)*a*.31;
-                    sea+=vec3(.36,.3,.19)*smoothstep(1.76,2.,a)*(.16+.65*exp(-abs(p.x+44.)*.023));
-                    sea+=vec3(.1,.32,.28)*(1.-smoothstep(.2,3.5,abs(d-77.+a*.5)));
-                    float reflection=1.-smoothstep(.0,12.,abs(d-78.+a*.9));
-                    sea*=1.-.56*reflection;
-                    float gleam=pow(.5+.5*cos(48.*atan(p.x,p.y+.0001)+.72*a),9.);
-                    sea+=vec3(.39,.21,.045)*gleam*reflection*(.55+.24*ripple);
-                    float foam=length(vec2(abs(p.x)-20.,p.y-23.9)*vec2(.58,1.));
-                    sea+=vec3(.48,.8,.83)*(1.-smoothstep(1.,4.7,foam+.7*a));
-                    ALBEDO=sea*.48;
-                    EMISSION=mix(sea*.5,vec3(.8,.47,.23),smoothstep(95.,295.,d));
-                    ROUGHNESS=.69;
-                }
-                """ } }
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Layers = Adventure.Water.SeaSurface.SeaLayer,
+            MaterialOverride = water
+        };
+        scene.AddChild(lagoon);
+        scene.AddChild(new Adventure.Water.SeaReflection(water, Centre.Y, lagoon.GetAabb())
+        {
+            Name = "LagoonReflection", Position = Centre
         });
+    }
+
+    // Use a separate seed so changes here never reshuffle the main town.
+    static void Gardens(Mason stone, Mason trees)
+    {
+        var rng = new Random(121);
+        float RandomBetween(float low, float high) => Mathf.Lerp(low, high, rng.NextSingle());
+        foreach (int side in Signs)
+        {
+            foreach (var centre in new Vector3[] { new(74, 1, 26), new(16, 1, 57), new(0, 1, -56),
+                         new(59, 1, -28), new(37, 1, 34), new(82, 1, -3) })
+            {
+                var p = new Vector3(centre.X * side, centre.Y, centre.Z);
+                if (centre.X == 0) p.X = side * 6;
+                stone.Rock(p, new(5, 4, 4), Slate, rng.Next());
+                trees.Tree(p + Y * 1.4f, RandomBetween(5, 8), centre.Z > 0, rng.Next());
+                for (int i = 0; i < 16; i++)
+                {
+                    var q = p + Mason.Rad(i, 16) * RandomBetween(2, 5);
+                    trees.Rock(q + Y, new(1.7f, RandomBetween(1.6f, 4), 1.7f), Leaf, rng.Next());
+                    for (int j = 0; j < 9; j++)
+                    {
+                        var v = Mason.Rad(j, 9);
+                        var wing = v.Cross(Y) * .23f;
+                        var stem = q + Y * 1.46f + v;
+                        var tip = stem + Y * RandomBetween(.65f, 1.93f) + v * .73f;
+                        var middle = stem.Lerp(tip, .54f) + Y * .32f;
+                        trees.Quad(stem, middle + wing, tip, middle - wing, new Color("81a54b", .35f));
+                    }
+                }
+            }
+
+            // Tidal rocks are broken into groups to leave the entrance and
+            // the silhouettes of the lower buildings visible from the sea.
+            foreach (var centre in new Vector3[] { new(93, 0, 42), new(62, 0, 66), new(104, 0, -21),
+                         new(33, 0, -83), new(86, 0, -52) })
+            {
+                var p = new Vector3(centre.X * side, 0, centre.Z);
+                for (int i = 0; i < 21; i++)
+                {
+                    var q = p + Mason.Rad(i, 21) * RandomBetween(0, 9);
+                    float r = RandomBetween(.9f, 3.8f);
+                    stone.Rock(q - Y * .41f, new(r, r * RandomBetween(.8f, 2.2f), r * .78f), Slate, rng.Next());
+                }
+            }
+        }
     }
 
     static void Cascade(TownScene3D scene, Vector3 crest, float width, float height)
@@ -269,31 +348,25 @@ internal static partial class SanctuaryCity
         void Point(float u, float v)
         {
             mesh.SetUV(new Vector2(u, v));
-            mesh.AddVertex(new Vector3((u - .5f) * width * (1 + .12f * v), -height * v * v, 4 * v));
+            float strand = Mathf.Sin(31 * u + crest.X) + .58f * Mathf.Cos(17 * u + crest.Z);
+            mesh.AddVertex(new Vector3((u - .5f) * width * (1 + .18f * v),
+                -height * v * v, v * (4 + strand * .44f)));
         }
         for (int i = 0; i < 18; i++)
         {
             float a = i / 18f, b = (i + 1) / 18f;
-            Point(0, a); Point(1, a); Point(1, b); Point(0, a); Point(1, b); Point(0, b);
+            for (int j = 0; j < 20; j++)
+            {
+                float l = j / 20f, r = (j + 1) / 20f;
+                Point(l, a); Point(r, a); Point(r, b); Point(l, a); Point(r, b); Point(l, b);
+            }
         }
         scene.AddChild(new MeshInstance3D
         {
             Position = Centre + crest,
             Mesh = mesh.Commit(),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
-                shader_type spatial;
-                render_mode unshaded,cull_disabled;
-                void fragment(){
-                    float x=UV.x+.016*sin(UV.y*8.-TIME*3.)*UV.y;
-                    float t=UV.y*24.-TIME*12.;
-                    float lace=sin(x*381.+sin(t)*.5)*.11+sin(x*176.+sin(t))*.16+cos(x*79.+sin(t))*.15+sin(x*31.+t)*.16;
-                    lace+=.14*sin(x*11.+cos(t+x*98.));
-                    float foam=smoothstep(.72,1.,UV.y)+1.-smoothstep(.0,.2,UV.y);
-                    ALBEDO=mix(vec3(.015,.31,.43),vec3(.72,1.,1.),clamp(.45+lace+foam,.0,1.));
-                    ALPHA=smoothstep(0.,.11,min(x,1.-x))*(.89+.14*lace);
-                }
-                """ } }
+            MaterialOverride = Surface("cascade", "currents")
         });
         // Splash cloud at the foot of the fall, rising from an elliptical impact zone.
         if (width < 4) return;
