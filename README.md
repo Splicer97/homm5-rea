@@ -34,9 +34,6 @@ play (the last choice is preselected). Name the folders with `stock=<path>` and 
 `game_dir.txt` if they are not found automatically; `--target=stock` / `--target=mmh55` (or `H5_TARGET`) skips the
 question.
 
-**Beta builds:** Windows x64 and Linux x64 archives are in [`beta/`](beta/). See
-[`beta/README-BETA.md`](beta/README-BETA.md) for requirements and launch options.
-
 ## Building
 
 Requirements: .NET 10 SDK and Godot 4.8 .NET (mono) edition. On macOS both have official
