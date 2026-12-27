@@ -384,15 +384,16 @@ public partial class AdvHud : Control
         return _faces[h.DefId] = t;
     }
 
-    internal static Texture2D? TownIcon(TownState t)
+    /// <summary>The town's 55×55 icon from its AdvMapTownShared (Icon55x55, IconWithFort55x55 once a fort is built):
+    /// the HUD button is 55×55, unlike the Kingdom Overview's 128×128 kingdomTownIcons.</summary>
+    Texture2D? TownIcon(TownState t)
     {
-        const string table = "GameMechanics/RefTables/TownTypesInfo.xdb";
-        var item = Game.Instance.Xdb.Load(table).Root!.Element("objects")!.Elements("Item").FirstOrDefault(i => (string?)i.Element("ID") == t.Type);
-        var icons = item?.Element("obj")?.Element("kingdomTownIcons")?.Element("textures")?.Elements("Item").ToList();
-        if (icons is not { Count: > 0 }) return null;
-        int level = Math.Clamp(t.Level("TB_FORT"), 0, icons.Count - 1);
-        var href = (string?)icons[level].Attribute("href");
-        return string.IsNullOrEmpty(href) ? null : Game.Instance.LoadTexture(XdbRef.Parse(href, table).Path);
+        var db = _screen.Session.Db;
+        var shared = db.SharedGroup("TOWN_ANY").FirstOrDefault(p => db.Catalog.Get(p).TownType == t.Type);
+        if (shared == null || !Game.Instance.Fs.Exists(shared)) return null;
+        var icons = Game.Instance.Xdb.Load(shared).Root?.Element("icons");
+        var href = (string?)icons?.Element(t.Level("TB_FORT") < 1 ? "Icon55x55" : "IconWithFort55x55")?.Attribute("href");
+        return string.IsNullOrEmpty(href) ? null : UiResources.Instance.Texture(XdbRef.Parse(href, shared).Path);
     }
 
     // ---------------------------------------------------------------- enemy turn
