@@ -39,6 +39,14 @@ public class LocalizationOverlayTests
     }
 
     [Fact]
+    public void QuitGameConfirmationIsPlatformIndependent()
+    {
+        using var pak = Pak();
+        Assert.Equal("Выход из игры", ReadText(pak, "UI/ExitGameQuestion/Header.txt").Trim());
+        Assert.Equal("Вы точно хотите выйти из игры?", ReadText(pak, "UI/ExitGameQuestion/Question.txt").Trim());
+    }
+
+    [Fact]
     public void TavernHeroClassNamesAreRussian()
     {
         using var pak = Pak();
