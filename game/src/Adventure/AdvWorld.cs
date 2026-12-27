@@ -33,6 +33,8 @@ public partial class AdvWorld : Node3D
     readonly AnimSetLoader _anims = new(Game.Instance.Xdb);
     Node3D _pathRoot = null!;
     Node3D? _selection;
+    double _selectionAngle;
+    float _selectionSpin = 1f;
 
     public AdvCamera Camera { get; private set; } = null!;
     /// <summary>Ships (see <see cref="Water.BoatLayer"/>).</summary>
@@ -1527,9 +1529,14 @@ public partial class AdvWorld : Node3D
         if (h == null || !Game.Instance.Heroes.TryGetValue(h.DefId, out var def) || TryLoad(def.SourcePath)?.Root is not { } shared) return;
         var href = (string?)shared.Element("Selection")?.Attribute("href");
         if (string.IsNullOrEmpty(href) || Mesh(XdbRef.Parse(href, def.SourcePath).Path) is not { } entry) return;
+        if (HeroNode(h.Id) is not { } hero) return;
+        // The selection material's FloatParam is its spin factor: 1 for every hero, -1 for Stronghold's (Orc_Warrior_Path).
+        var fx = ModelBuilder.MaterialEffects(entry.Model);
+        _selectionSpin = fx.Count > 0 ? fx[0].Param : 1f;
         _selection = new MeshInstance3D { Name = "Selection", Mesh = SelfLitDecal((entry.Mesh, entry.Model)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-        if (HeroNode(h.Id) is { } hn) hn.AddChild(_selection);
+        hero.AddChild(_selection);
         _selection.Position = new Vector3(0, 0.05f, 0);
+        _selection.GlobalRotation = new Vector3(0, (float)_selectionAngle, 0);
     }
 
     // ---------------------------------------------------------------- path markers
@@ -1761,6 +1768,15 @@ public partial class AdvWorld : Node3D
     public override void _Process(double delta)
     {
         if (_terrainHolesDirty) { _terrainHolesDirty = false; ApplyTerrainHoles(); }
+        // Follow the hero's position, but keep the rune circle spinning smoothly through turns.
+        // The original turns it counter-clockwise; the measured rate is 60 degrees per second
+        // (one turn in 6 s), scaled by the Selection material's FloatParam.
+        if (IsInstanceValid(_selection) && _selection.IsInsideTree())
+        {
+            const double secondsPerTurn = 6;
+            _selectionAngle = (_selectionAngle + delta * Math.Tau / secondsPerTurn * _selectionSpin) % Math.Tau;
+            _selection.GlobalRotation = new Vector3(0, (float)_selectionAngle, 0);
+        }
         FollowCameraWithSkyDome();
         PauseOffscreenAnimations(delta);
         // Hidden behind the town screen: the town scene owns the shader globals.
