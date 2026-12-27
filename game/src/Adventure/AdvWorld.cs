@@ -1189,7 +1189,7 @@ public partial class AdvWorld : Node3D
     /// The owner's marker on a flagged object (CAdvMapFlagged 00452320): the effect is the PossesionMarker of the
     /// owner's colour scheme (UI/RefTables/PlayerColourSchemes, table 01022ce8 via 00a55b10) at the owner's race
     /// (008c0910: TownType − 3 for TOWN_HEAVEN..TOWN_STRONGHOLD, else 8; no owner → item 0 of the neutral scheme,
-    /// _BuildingFree_S). Owned mines use the footprint centre. Other markers use the object's position plus its shared PossessionMarkerTile (+0x84/+0x88, read by
+    /// _BuildingFree_S). Owned mines use the footprint centre above the roof. Other markers use the object's position plus its shared PossessionMarkerTile (+0x84/+0x88, read by
     /// 009ff010) turned by the object's rotation (vf 0xa8), at the object's height, with the object's angle (004b6170).
     /// On a change of owner (its 4th argument) 00452320 also plays RPGRoot's FLAGGED_CHANGEOWNER effect (00bcb530:
     /// Effects/_(Effect)/Buildings/Capture/Start_dust_S, a dust burst) through the same 004b6170 with a zero offset —
@@ -1215,11 +1215,25 @@ public partial class AdvWorld : Node3D
         }
         if (href == null || node == null) return;
         var origin = node.Position;
+        var markerBase = origin;
         float x, y;
         if (owner >= 0 && o.Kind is ObjectKind.Mine or ObjectKind.AbandonedMine or ObjectKind.DwarvenWarren)
         {
             // Some mine markers sit on a corner. Keep the fractional centre of the rotated footprint.
             (x, y) = H5.Rmg.RmgMinimap.Centre(o);
+            // Measure only the building, excluding terrain overlays and capture effects.
+            var mesh = node.GetNodeOrNull<MeshInstance3D>("Mesh")
+                ?? node.GetNodeOrNull<MeshInstance3D>("Skeleton3D/Mesh");
+            if (mesh?.Mesh is { } model)
+            {
+                // Floors are still outside the scene tree during initial map loading.
+                var toFloor = node.Transform * (mesh.GetParent() is Skeleton3D skeleton
+                    ? skeleton.Transform * mesh.Transform : mesh.Transform);
+                // The stock sign is already centred about one tile above its effect origin.
+                // Keep low pits clear of the terrain and cap the lift on tall mine towers.
+                float roof = (toFloor * model.GetAabb()).End.Y - origin.Y;
+                markerBase.Y += Mathf.Clamp(roof - 0.25f * Unit, Unit, 2f * Unit);
+            }
         }
         else
         {
@@ -1227,7 +1241,7 @@ public partial class AdvWorld : Node3D
             var at = Footprint.Place(o.Pos, (tile.Int("x", 0), tile.Int("y", 0)), o.Rot);
             (x, y) = (at.X, at.Y);
         }
-        var pos = origin + new Vector3((x - o.Pos.X) * Unit, 0, -(y - o.Pos.Y) * Unit);
+        var pos = markerBase + new Vector3((x - o.Pos.X) * Unit, 0, -(y - o.Pos.Y) * Unit);
         var fx = Effects.EffectPlayer.PlayAt(href, _floors[o.Pos.Floor], pos, o.Rot);
         if (fx != null) fx.AutoFree = false;
         _markers[index] = (href, fx);
