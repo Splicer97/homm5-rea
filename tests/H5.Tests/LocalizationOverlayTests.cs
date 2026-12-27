@@ -31,13 +31,11 @@ public class LocalizationOverlayTests
     }
 
     [Fact]
-    public void QuitToDesktopIsTranslatedInTheOverlay()
+    public void QuitGameUsesDefaultMenuFont()
     {
         using var pak = Pak();
         var text = ReadText(pak, "UI/EscMenu/QuitToWindows.txt").Trim();
-        // The label carries a smaller font tag so the longer Russian text stays on one line in the fixed-width menu.
-        var plain = System.Text.RegularExpressions.Regex.Replace(text, "<[^>]+>", "").Trim();
-        Assert.Equal("Выйти на рабочий стол", plain);
+        Assert.Equal("Выйти из игры", text);
     }
 
     [Fact]
