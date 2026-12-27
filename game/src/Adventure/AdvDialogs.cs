@@ -71,12 +71,19 @@ public static partial class AdvDialogs
 
     /// <summary>A message with an OK button; with no <paramref name="face"/> it shows the standard message (or warning) icon.</summary>
     public static void Message(Control parent, string title, string text, Texture2D? face, Action? onClose = null, bool warning = false,
-        string? header = null, string? titleTooltip = null, string? faceTooltip = null)
+        string? header = null, string? titleTooltip = null, string? faceTooltip = null, bool fitTitle = false)
     {
         Control? blocker = null;
         var s = Open(parent, Box0p, b => blocker = b);
         // The box's Title window carries its own format (TitleFormat_Text.txt: <h1>, Header face, color_title).
-        s.Find("Title")?.SetText(title);
+        if (s.Find("Title") is { } caption)
+        {
+            caption.SetText(title);
+            // Long localized week names can wrap into the message body. Keep the stock box and font face.
+            if (fitTitle)
+                for (int size = 28; size >= 14 && caption.MeasureText(0).X > caption.Window.Rect.W; size--)
+                    caption.SetText($"<font size={size}>{title}");
+        }
         // 00675960(1, …): the header goes to the box's header element when it has one (+0x124).
         if (header != null) s.Find("HeaderMain")?.SetText(header);
         s.Find("MsgText")?.SetValue("text", text);

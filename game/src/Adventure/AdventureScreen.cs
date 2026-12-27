@@ -1816,7 +1816,9 @@ public partial class AdventureScreen : Control
                     int cw = H5.Adventure.Engine.MoonCalendar.CreatureOf(Session.Db.MoonWeekIndex(ws.MoonWeek));
                     var icon = cw != 0 && Session.Db.EnumName("CreatureType", cw) is { } cid ? H5Reborn.Town.TownUi.CreatureIcon(cid)
                         : AdvTexts.RpgIcon("TEXTURE_INFO");
-                    await Dialog(done => Message(AdvTexts.Get(AdvTexts.StartOfWeek, ("weektype", week)), AdvTexts.WeekDescription(ws.MoonWeek), icon, done));
+                    var title = AdvTexts.Get(AdvTexts.StartOfWeek, ("weektype", week));
+                    await Dialog(done => AdvDialogs.Message(_dialogLayer, title, AdvTexts.WeekDescription(ws.MoonWeek),
+                        icon, done, fitTitle: true));
                 }
                 break;
             case PlayerEliminated pe:
