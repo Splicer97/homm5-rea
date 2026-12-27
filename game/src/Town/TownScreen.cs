@@ -689,6 +689,14 @@ public partial class TownScreen : Control
 
     void On3DInput(InputEvent e)
     {
+        // Sub-screens and dialogs are modal in the original: the town camera behind them must not orbit,
+        // zoom or start a mouse drag (the town SubViewport still gets input through the Ignore-filtered UI).
+        if (_subLayer.GetChildCount() > 0 || _dialogLayer.GetChildCount() > 0)
+        {
+            _rotating = _middleDown = false;
+            _pickAt = null;
+            return;
+        }
         switch (e)
         {
             case InputEventMouseMotion mm:
@@ -730,7 +738,8 @@ public partial class TownScreen : Control
     /// </summary>
     public override void _Input(InputEvent e)
     {
-        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left } && _scene?.FlybyActive == true && _subLayer.GetChildCount() == 0)
+        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left } && _scene?.FlybyActive == true
+            && _subLayer.GetChildCount() == 0 && _dialogLayer.GetChildCount() == 0)
             _scene.EndFlyby();
     }
 
@@ -779,8 +788,14 @@ public partial class TownScreen : Control
     public override void _PhysicsProcess(double delta)
     {
         if (_auditPickFrames > 0 && --_auditPickFrames == 0) AuditTownPicking();
-        // No building hover while the fly-up runs (0061b140: screen +0x294 = 0 → plain cursor, no pick).
-        if (_scene?.FlybyActive == true) { _pickAt = null; return; }
+        // No building hover while the fly-up runs (0061b140: screen +0x294 = 0 → plain cursor, no pick),
+        // and no town picking behind a modal sub-screen or dialog.
+        if (_scene?.FlybyActive == true || _subLayer.GetChildCount() > 0 || _dialogLayer.GetChildCount() > 0)
+        {
+            _pickAt = null;
+            _rotating = _middleDown = false;
+            return;
+        }
         if (_pickAt is not { } pos || _scene?.Camera == null || !_scene.IsInsideTree()) return;
         _pickAt = null;
         var cam = _scene.Camera;

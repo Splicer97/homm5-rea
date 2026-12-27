@@ -47,6 +47,7 @@ public partial class TownScreen
         if (e is not InputEventMouseButton { ButtonIndex: MouseButton.Right } rb) return;
         _buildingTip?.QueueFree();
         _buildingTip = null;
+        if (_subLayer.GetChildCount() > 0 || _dialogLayer.GetChildCount() > 0) return;
         if (!rb.Pressed || _hoverBuilding == null || ViewFor(_hoverBuilding) is not { } view) return;
         ShowBuildingTooltip(view, rb.GlobalPosition, _hoverBuilding);
     }

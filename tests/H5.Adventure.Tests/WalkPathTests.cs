@@ -69,4 +69,43 @@ public class WalkPathTests(Fixture f)
         // No walk path: nothing in the saved hero (the state of games without routes is unchanged).
         Assert.DoesNotContain("WalkPath", g.S.Serialize());
     }
+
+    [Fact]
+    public void AttackingAMonsterConsumesTheStoredRoute()
+    {
+        var g = f.NewGame("A2M1");
+        var h = g.S.Heroes.First(x => x.Alive && x.Owner == g.Current.Index);
+        h.MovePoints = h.MaxMovePoints = 5000;
+        // Stand on a free tile next to a stack and plot the route onto its tile.
+        MapObject m = null!;
+        bool plotted = false;
+        foreach (var cand in g.Map.Objects.Where(x => x.Kind == ObjectKind.Monster && !g.S.Obj(x.Index).Removed))
+        {
+            var fl = g.Map.Floor(cand.Pos.Floor)!;
+            for (int dx = -1; dx <= 1 && !plotted; dx++)
+                for (int dy = -1; dy <= 1 && !plotted; dy++)
+                {
+                    if ((dx == 0 && dy == 0) || !fl.InBounds(cand.Pos.X + dx, cand.Pos.Y + dy) || fl.IsBlocked(cand.Pos.X + dx, cand.Pos.Y + dy)) continue;
+                    h.Pos = new Tile(cand.Pos.X + dx, cand.Pos.Y + dy, cand.Pos.Floor);
+                    h.InBoat = false;
+                    h.WalkPath = null;
+                    if (!Do(g, new SetWalkPathCmd(h.Id, cand.Pos)).Ok || h.WalkPath == null) continue;
+                    m = cand;
+                    plotted = true;
+                }
+            if (plotted) break;
+        }
+        Assert.True(plotted);
+        m.Mood = "MONSTER_MOOD_AGGRESSIVE";
+        m.Courage = "MONSTER_COURAGE_ALWAYS_FIGHT";
+        Assert.NotEqual(m.Pos, h.Pos);
+
+        // The fight is met before walking onto the stack's tile (the last step is paid, 008dffd0 / 008dbb40);
+        // the route ends there and is consumed, so no kept path or target marker stays after the battle.
+        var r = Do(g, new MoveHeroCmd(h.Id, m.Pos) { Route = h.WalkPath });
+        Assert.True(r.Ok, r.Error);
+        Assert.Contains(r.Events, e => e is BattleRequested);
+        Assert.NotEqual(m.Pos, h.Pos);
+        Assert.Null(h.WalkPath);
+    }
 }

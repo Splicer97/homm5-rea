@@ -16,9 +16,10 @@ namespace H5Reborn.Combat;
 /// same camera — the exe never re-poses it when combat starts (005464a0).
 ///
 /// Input (CCameraOperator::Update 007d4ee0, stock bindings in profiles/default_profile/input_a2.cfg):
-/// arrows pan, PG_DOWN/PG_UP zoom, CTRL+arrows pitch/rotate, INSERT/DELETE lift, wheel zoom,
-/// right-drag rotates/pitches (MOUSE_BUTTON1 = DirectInput rgbButtons[1]), middle-drag or
-/// CTRL+right-drag pans, and the screen edge scrolls (combat_scroll_* setvars, 007ad410/007d2d90).
+/// arrows (or WASD, as on the adventure map) pan, PG_DOWN/PG_UP zoom, CTRL+arrows pitch/rotate,
+/// INSERT/DELETE lift, wheel zoom, right-drag rotates/pitches (MOUSE_BUTTON1 = DirectInput
+/// rgbButtons[1]), middle-drag or CTRL+right-drag pans, and the screen edge scrolls
+/// (combat_scroll_* setvars, 007ad410/007d2d90).
 /// The target pose integrates input and clamps to hard limits (007d4340); the rendered pose glides
 /// to it exponentially (007cccb0).
 /// </summary>
@@ -191,6 +192,10 @@ public sealed class CombatCamera
         if (keyboardFree && _cinematic == null)
         {
             bool ctrl = Held(Key.Ctrl);
+            // WASD pans like the arrow keys (physical keys so any keyboard layout works), as on the
+            // adventure map. The stock combat shortcuts on W/A/S/D moved to free neighbouring keys.
+            bool Pan(Key arrow, Key physical) =>
+                Held(arrow) || Input.IsPhysicalKeyPressed(physical) || _devHeld.Contains(physical);
             if (ctrl)
             {
                 if (Held(Key.Up)) keyPitch -= 1;      // -camera_pitch CTRL+UP
@@ -200,10 +205,10 @@ public sealed class CombatCamera
             }
             else
             {
-                if (Held(Key.Up)) keyFwd += 1;        // +camera_forward UP
-                if (Held(Key.Down)) keyFwd -= 1;
-                if (Held(Key.Right)) keyStrafe += 1;  // +camera_strafe RIGHT
-                if (Held(Key.Left)) keyStrafe -= 1;
+                if (Pan(Key.Up, Key.W)) keyFwd += 1;        // +camera_forward UP / W
+                if (Pan(Key.Down, Key.S)) keyFwd -= 1;
+                if (Pan(Key.Right, Key.D)) keyStrafe += 1;  // +camera_strafe RIGHT / D
+                if (Pan(Key.Left, Key.A)) keyStrafe -= 1;
             }
             if (Held(Key.Pagedown)) keyZoom += 1;     // +camera_zoom PG_DOWN
             if (Held(Key.Pageup)) keyZoom -= 1;
@@ -306,7 +311,7 @@ public sealed class CombatCamera
 
     /// <summary>
     /// Scripted input for off-screen verification, steps separated by ';':
-    /// `wait:S`, `hold:KEY:S` (KEY = up/down/left/right/pgup/pgdn/ins/del, optionally `ctrl+`),
+    /// `wait:S`, `hold:KEY:S` (KEY = up/down/left/right/w/a/s/d/pgup/pgdn/ins/del, optionally `ctrl+`),
     /// `wheel:N` (notches, negative = towards the user = zoom in), `rdrag:DX,DY`, `mdrag:DX,DY` (pixels).
     /// </summary>
     public static string? DevScript;
@@ -333,6 +338,7 @@ public sealed class CombatCamera
                         _devHeld.Add(name switch
                         {
                             "ctrl" => Key.Ctrl, "up" => Key.Up, "down" => Key.Down, "left" => Key.Left, "right" => Key.Right,
+                            "w" => Key.W, "a" => Key.A, "s" => Key.S, "d" => Key.D,
                             "pgup" => Key.Pageup, "pgdn" => Key.Pagedown, "ins" => Key.Insert, "del" => Key.Delete, _ => Key.None,
                         });
                     _devWait = Num(2);

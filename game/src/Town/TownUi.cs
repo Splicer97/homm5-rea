@@ -205,13 +205,15 @@ public sealed class ArmySlots
     bool _dndActive => _dnd is { Active: true };
 
     /// <summary>
-    /// Heroes 3 HotA-style quick splitting by a modifier click on a stack: Shift+click half, Ctrl+click one,
-    /// Ctrl+Shift+click one into every empty slot, Ctrl+Alt+Shift+click spread evenly over itself and every empty slot.
+    /// Heroes 3 HotA-style quick splitting by a modifier click on a stack: Shift+click halves (repeated Shift+click
+    /// spreads the creature's stacks evenly into one more stack), Ctrl+click one, Ctrl+Shift+click one into every
+    /// empty slot, Ctrl+Alt+Shift+click spread evenly over itself and every empty slot.
     /// Runs before the pickup drag so a modifier click does not pick the stack up; dragging still works without it.
     /// </summary>
     bool QuickSplit(ArmySlotView v, InputEventMouseButton mb)
     {
-        bool ctrl = mb.CtrlPressed, shift = mb.ShiftPressed, alt = mb.AltPressed;
+        // HotA uses Ctrl; on macOS Ctrl+click can be consumed as a secondary click, so Command works too.
+        bool ctrl = mb.CtrlPressed || mb.MetaPressed, shift = mb.ShiftPressed, alt = mb.AltPressed;
         H5.Adventure.Engine.ArmySplit.QuickSplit? mode =
             ctrl && shift && alt ? H5.Adventure.Engine.ArmySplit.QuickSplit.Distribute
             : ctrl && shift ? H5.Adventure.Engine.ArmySplit.QuickSplit.FillOnes

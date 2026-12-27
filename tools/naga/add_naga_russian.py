@@ -84,6 +84,12 @@ def main():
         'GameMechanics/RefTables/HeroClass/HeroClassWavesinger.txt': 'Песнопевец волн',
         'Text/Game/Heroes/Specializations/Naga/Elven_Volley/Name.txt': 'Залп глубин',
         'Text/Game/Heroes/Specializations/Naga/Talented_Warrior/Name.txt': 'Закалённый в боях',
+        # Spring Spirit = дух родника/источника (not the season): keep it consistent with the
+        # Sacred Spring dwelling ("Священный источник") and the other references to these units.
+        'Text/Game/Creatures/Sanctuary/Water_Ghost/Water_Ghost.txt': 'Дух источника',
+        'Text/Game/Creatures/Sanctuary/Water_Ghost/Water_Ghost_Desc.txt': 'Духи источника — это главные духи воды, связанные с чистейшими водами. Таким образом, их можно найти в источниках и водопадах, расположенных рядом с жилами или нексусами Водного Дракона. Часто вызываемые жречеством наг для участия в одном из обрядов очищения, они также охраняют воинов-наг на поле битвы, объединяясь с этими союзниками и обеспечивая им духовную и магическую защиту.',
+        'Text/Game/Heroes/Specializations/Naga/Blade_Master/Description.txt': 'Духи источника, ледяные фантомы и кристальные призраки в армии героя получают +1 бонус к атаке и защите за каждые два уровня героя, начиная с уровня 1.',
+        'Text/Game/Heroes/Specializations/Naga/Elven_Fury/Description.txt': 'Духи источника, каппы и мирмидоны в армии героя получают способность «Ярость».',
         **honor.texts(ru=True),
         **sanctuary.texts(ru=True),
     }

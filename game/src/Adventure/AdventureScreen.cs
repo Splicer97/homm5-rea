@@ -905,6 +905,14 @@ public partial class AdventureScreen : Control
         // nodes, vf 0x38 = 008d9c70, + 1 must exceed 1) raises the movable's vf 0x48 = 008db000 instead of moving:
         // HERO_NO_MOVEPOINTS over the hero, started at the world time itself (world vf 0x9c, off the sign clock).
         if (!moved.Ok) OnMoveRefused(hero.Id, moved.Error);
+        // An encounter on the target tile with the hero already next to it has no walk ("HeroMoved"): only the
+        // paid last step, and the engine consumes the route. Drop its markers now (no AnimateMove will pass them).
+        if (moved.Ok && hero.Id == SelectedHeroId && hero.WalkPath == null && _plotted == null
+            && !moved.Events.OfType<HeroMoved>().Any() && !moved.Events.OfType<HeroEmbarked>().Any() && !moved.Events.OfType<HeroDisembarked>().Any())
+        {
+            _plotPick = null;
+            World.ClearPath();
+        }
         // The rest of the route stays with the hero (the engine keeps it; shown again once the move has played).
         _routeDirty = true;
     }
@@ -1546,7 +1554,20 @@ public partial class AdventureScreen : Control
                 break;
             case HeroMoved m:
                 await AnimateMove(m, player);
-                if (s.Hero(m.HeroId) is { } hm) World.SyncHero(hm);
+                if (s.Hero(m.HeroId) is { } hm)
+                {
+                    World.SyncHero(hm);
+                    // An encounter on the route's target stops the walker on the neighbouring tile, so its target
+                    // marker is never passed by AnimateMove; the engine has consumed the route (WalkPath null), so
+                    // drop the rest of the markers now instead of leaving the red target line behind the fight
+                    // or an encounter box. A partial walk keeps its route for _routeDirty to re-show.
+                    if (hm.WalkPath == null && m.HeroId == SelectedHeroId)
+                    {
+                        _plotted = null;
+                        _plotPick = null;
+                        World.ClearPath();
+                    }
+                }
                 World.Boats?.Sync();
                 Hud.Refresh();
                 break;
@@ -1897,6 +1918,19 @@ public partial class AdventureScreen : Control
         return tcs.Task;
     }
 
+    /// <summary>The pickup objects of <paramref name="tile"/> whose state is already removed (visited by this move).</summary>
+    List<int> PickupsRemovedAt(Tile tile)
+    {
+        var list = new List<int>();
+        foreach (var o in Session.Map.Objects)
+        {
+            if (o.Kind is not (ObjectKind.Treasure or ObjectKind.Artifact) || o.Pos.Floor != tile.Floor) continue;
+            if (o.Pos != tile && !o.ActiveTiles.Contains(tile)) continue;
+            if (Session.S.Objects.TryGetValue(o.Index, out var os) && os.Removed) list.Add(o.Index);
+        }
+        return list;
+    }
+
     async Task AnimateMove(HeroMoved m, int player)
     {
         var hero = World.HeroNode(m.HeroId);
@@ -1931,11 +1965,29 @@ public partial class AdventureScreen : Control
         var pts = new List<Vector3> { hero.Position };
         foreach (var t in m.Path)
         {
-            var c = World.StandPoint(t);
+            var c = World.HeroStandPoint(t);
             if (c.DistanceSquaredTo(pts[^1]) < 1e-6f) continue;
             pts.Add(c);
         }
-        if (pts.Count < 2) { if (hero.Has("idle00")) hero.Play("idle00", loop: true); return; }
+        // Pickups removed by this move (resource piles, artifacts) lie on the tile the hero walks onto. The state
+        // already has them removed while the walk plays: hide their models as the hero reaches the pile, so the
+        // pickup happens in front of its sprite rather than the hero riding through the model until the event.
+        var pickups = PickupsRemovedAt(m.Path[^1]);
+        const float hideDistance = 0.9f * AdvWorld.Unit;
+        void HidePickups(Vector3 at)
+        {
+            float distance = at.DistanceTo(pts[^1]);
+            if (pickups.Count == 0 || distance > hideDistance) return;
+            if (Verbose) GD.Print($"[H5] pickup hidden at distance {distance:F2}");
+            foreach (int index in pickups) World.HidePickedObject(index);
+            pickups.Clear();
+        }
+        if (pts.Count < 2)
+        {
+            HidePickups(pts[0]);
+            if (hero.Has("idle00")) hero.Play("idle00", loop: true);
+            return;
+        }
         float yaw = hero.Rotation.Y;
 
         // Map +y is Godot −Z; original models face local +Z (see ArenaGrid.FacingYaw).
@@ -1954,7 +2006,7 @@ public partial class AdventureScreen : Control
             float len = 0;
             foreach (var t in m.Path)
             {
-                var c = World.StandPoint(t);
+                var c = World.HeroStandPoint(t);
                 len += c.DistanceTo(at);
                 at = c;
                 reach.Add((t, Mathf.Round(len / msSpeed) - 200));
@@ -1962,6 +2014,7 @@ public partial class AdventureScreen : Control
         }
         int passed = 0;
         ulong walkStart = Time.GetTicksMsec();
+        HidePickups(pts[0]);
         void Pass()
         {
             float now = Time.GetTicksMsec() - walkStart;
@@ -2006,7 +2059,11 @@ public partial class AdventureScreen : Control
             float d = (Time.GetTicksMsec() - legStart) * msSpeed;
             float progress = total > 0 ? Math.Clamp(d / total, 0f, 1f) : 1f;
             Hud.SetHeroMovePoints(m.HeroId, fromMp + (toMp - fromMp) * progress);
-            if (d >= total) break;
+            if (d >= total)
+            {
+                HidePickups(pts[^1]);
+                break;
+            }
             int leg = 0;
             while (leg < chord.Length - 1 && d >= chord[leg]) d -= chord[leg++];
             float u = d / chord[leg];
@@ -2015,6 +2072,7 @@ public partial class AdventureScreen : Control
             Vector3 m0 = (p1 - pm) * 0.5f, m1 = (p2 - p0) * 0.5f, dd = p1 - p0;
             Vector3 ca = m0 + m1 - 2 * dd, cb = 3 * dd - 2 * m0 - m1;
             hero.Position = ((ca * u + cb) * u + m0) * u + p0;
+            HidePickups(hero.Position);
             var tangent = (2 * cb + 3 * ca * u) * u + m0;
             if (tangent.X * tangent.X + tangent.Z * tangent.Z > 1e-8f)
             {
@@ -2073,9 +2131,20 @@ public partial class AdventureScreen : Control
             switch (c.Kind)
             {
                 case "chest":
-                    await Dialog(done => AdvDialogs.Choose2(_dialogLayer, AdvTexts.Get(AdvTexts.ChestTitle), AdvTexts.Get(AdvTexts.ChestDesc), null,
-                        (null, AdvTexts.Get(AdvTexts.ChestGold, ("gold", c.Gold))), (null, AdvTexts.Get(AdvTexts.ChestExp, ("exp", c.Experience))), p => { option = p; done(); }));
+                {
+                    // CChestBox: the hero's portrait on the left, the "Choose the Reward" header, gold / exp
+                    // choices with their textures and the stock Chest tooltips.
+                    const string chestTexts = "UI/Chest/Texts.(WindowRelatedTexts).xdb";
+                    string? Tip(string key) => UiGameRoot.RelatedTextAt(chestTexts, key);
+                    var hero = Session.S.Hero(c.Hero);
+                    await Dialog(done => AdvDialogs.Choose2(_dialogLayer, AdvTexts.Get(AdvTexts.ChestTitle), AdvTexts.Get(AdvTexts.ChestDesc),
+                        hero != null ? AdvDialogs.HeroFace(hero) : null,
+                        (RootTex("CHEST_GOLD_TEXTURE"), AdvTexts.Get(AdvTexts.ChestGold, ("gold", c.Gold))),
+                        (RootTex("CHEST_EXP_TEXTURE"), AdvTexts.Get(AdvTexts.ChestExp, ("exp", c.Experience))),
+                        p => { option = p; done(); }, AdvTexts.Get(AdvTexts.ChestChoose),
+                        tooltips: (null, Tip("T_GOLD_TOOLTIP"), Tip("T_EXP_TOOLTIP"))));
                     break;
+                }
                 case "bank_search":
                     await Dialog(done => AdvDialogs.YesNo(_dialogLayer, ObjectName(c.Object), ObjectMessage(c.Object, 2), null, y => { accept = y; done(); }));
                     break;

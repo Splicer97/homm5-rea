@@ -504,7 +504,11 @@ public sealed partial class TownBuildScreen : TownSubScreen
         if (SelectedBuildable() is not { } def) return;
         ClearPreview();
         Owner.FocusBuilding(null);
-        if (Apply(new BuildCmd(Owner.Town.Object, def.Type))) { _selected = null; _checkNow = true; UpdateJog(); UpdateFrames(); }
+        if (Apply(new BuildCmd(Owner.Town.Object, def.Type)))
+        {
+            Audio.AdventureEventAudio.BuildingBuiltNow(Owner.Town.Object, Owner.Town.Type, def.Type);
+            _selected = null; _checkNow = true; UpdateJog(); UpdateFrames();
+        }
     }
 
     // The building watcher, build screen +0x1ac (0065dc00, vtable 00e2d934, made by 0065b300 over the screen's

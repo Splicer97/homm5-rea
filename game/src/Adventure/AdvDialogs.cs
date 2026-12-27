@@ -75,9 +75,10 @@ public static partial class AdvDialogs
     {
         Control? blocker = null;
         var s = Open(parent, Box0p, b => blocker = b);
-        s.Find("Title")?.SetText($"<h3_header><center>{title}");
+        // The box's Title window carries its own format (TitleFormat_Text.txt: <h1>, Header face, color_title).
+        s.Find("Title")?.SetText(title);
         // 00675960(1, …): the header goes to the box's header element when it has one (+0x124).
-        if (header != null) s.Find("HeaderMain")?.SetText($"<center>{header}");
+        if (header != null) s.Find("HeaderMain")?.SetText(header);
         s.Find("MsgText")?.SetValue("text", text);
         SetFace(s, "Face", face ?? DefaultIcon(false, warning));
         // 00675910: the title's tooltip; the picture's own tooltip (vf 0x68 on +0x11c) where the caller sets one.
@@ -104,7 +105,7 @@ public static partial class AdvDialogs
         Control? blocker = null;
         var s = Open(parent, Box0p2, b => blocker = b);
         EnableButtons(s, "ButtonOk", "ButtonCancel");
-        s.Find("Title")?.SetText($"<h3_header><center>{title}");
+        s.Find("Title")?.SetText(title);
         s.Find("MsgText")?.SetValue("text", text);
         if (cost is { } c) AddMoney(s, c, purse);
         // 00677d80: a question box with no picture of its own shows ID_CONFIRM_ICO.
@@ -124,8 +125,10 @@ public static partial class AdvDialogs
     {
         Control? blocker = null;
         var s = Open(parent, box, b => blocker = b);
-        s.Find("Title")?.SetText($"<h3_header><center>{title}");
-        if (header != null) s.Find("HeaderMain")?.SetText($"<center>{header}");
+        // The box's Title / HeaderMain windows carry their own formats (TitleFormat_Text.txt: <h1>; HeaderFormat_Text.txt:
+        // <h3_block>): prepending another <h3_header>/<center> overrode the stock dark title with gold on the parchment.
+        s.Find("Title")?.SetText(title);
+        if (header != null) s.Find("HeaderMain")?.SetText(header);
         s.Find("MsgText")?.SetValue("text", text);
         if (cost is { } c) AddMoney(s, c, purse);
         SetFace(s, "Face", face);

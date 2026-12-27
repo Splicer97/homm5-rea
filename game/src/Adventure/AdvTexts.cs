@@ -29,6 +29,7 @@ public static class AdvTexts
     public const string FleeDesc = "Text/Interface/JoinFlee/Flee_Desc_Text.txt";
     public const string ChestTitle = "Text/Chest/TreasureChest.txt";
     public const string ChestDesc = "Text/Chest/Desc.txt";
+    public const string ChestChoose = "Text/Chest/Choose.txt";
     public const string ChestGold = "Text/Chest/GoldPieces.txt";
     public const string ChestExp = "Text/Chest/Experience.txt";
     public const string StartOfWeek = "Text/Game/start-of-week.txt";

@@ -413,10 +413,10 @@ public partial class CombatE2E : Node
             if (hud.Screen.Find("OnJog-Spellbook") is { } bbtn && bbtn.IsVisibleInTree()) await Click(bbtn.GetGlobalRect().GetCenter());
             else
             {
-                // The button is hidden (Special shown instead): the S key still opens the book.
-                bookNote = "; Spellbook button hidden" + (hud.Screen.Find("OnJog-Special")?.IsVisibleInTree() == true ? " (Special shown instead)" : "") + ", book opened with S";
+                // The button is hidden (Special shown instead): the X key still opens the book.
+                bookNote = "; Spellbook button hidden" + (hud.Screen.Find("OnJog-Special")?.IsVisibleInTree() == true ? " (Special shown instead)" : "") + ", book opened with X";
                 foreach (var pressed in new[] { true, false })
-                    Input.ParseInputEvent(new InputEventKey { Keycode = Key.S, PhysicalKeycode = Key.S, Pressed = pressed });
+                    Input.ParseInputEvent(new InputEventKey { Keycode = Key.X, PhysicalKeycode = Key.X, Pressed = pressed });
             }
             await Frames(10);
             if (hud.DevSpellBook is null) return ("FAIL", "the spellbook did not open");

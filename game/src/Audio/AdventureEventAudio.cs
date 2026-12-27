@@ -65,6 +65,9 @@ public static class AdventureEventAudio
                 MapSoundEmitters.Current?.Remove(or_.Object);
                 break;
             case BuildingBuilt bb when human:
+                // The build screen already played the sound on the click (0065c530); skip the queued event.
+                int immediate = _immediateBuilds.FindIndex(x => x.Town == bb.TownObject && x.Building == bb.Building);
+                if (immediate >= 0) { _immediateBuilds.RemoveAt(immediate); break; }
                 if (bb.Building == "TB_GRAIL") AudioSystem.PlayNamedMusicOnce("BUILD_GRAIL_MUSIC");
                 else if (session.S.Towns.Find(t => t.Object == bb.TownObject) is { } town
                          && AudioSystem.Data.Race(town.Type)?.UpgradeTownBuildingSound is { } up)
@@ -73,6 +76,24 @@ public static class AdventureEventAudio
             case ArtifactGained ag when human && AdventureSession.SharedDb.ArtifactClass.GetValueOrDefault(ag.Artifact) == "ARTF_CLASS_GRAIL":
                 AudioSystem.PlayNamedMusicOnce("HERO_FIND_GRAIL_MUSIC");
                 break;
+        }
+    }
+
+    static readonly List<(int Town, string Building)> _immediateBuilds = new();
+
+    /// <summary>
+    /// Plays the building-finished sound at once (0065c530: the build screen click, 00818c40 / 0081af90:
+    /// TableRaceMusic UpgradeTownBuildingSound — Constr.xdb / Build.wav, not the coin Buy.xdb). The queued
+    /// BuildingBuilt event is played only after the town screen closes, so it is suppressed for this build.
+    /// </summary>
+    public static void BuildingBuiltNow(int townObject, string townType, string building)
+    {
+        _immediateBuilds.Add((townObject, building));
+        if (building == "TB_GRAIL") AudioSystem.PlayNamedMusicOnce("BUILD_GRAIL_MUSIC");
+        else if (AudioSystem.Data.Race(townType)?.UpgradeTownBuildingSound is { } up)
+        {
+            AudioSystem.Trace($"build sound {building}: {up}");
+            SoundLibrary.PlayUi(up);
         }
     }
 

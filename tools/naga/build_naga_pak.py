@@ -202,6 +202,19 @@ def dds_rgba8_bytes(w, h, bgra):
     return bytes(hdr) + bytes(bgra)
 
 
+def opaque_nonzero_dds_alpha(data):
+    """Make every non-transparent texel of an uncompressed BGRA8 DDS opaque, keeping alpha-0 cutouts."""
+    if len(data) < 128 or data[:4] != b'DDS ' or data[84:88] != b'\x00\x00\x00\x00': return data
+    import struct
+    h, w = struct.unpack_from('<II', data, 12)
+    end = 128 + w * h * 4
+    if w <= 0 or h <= 0 or len(data) < end: return data
+    out = bytearray(data)
+    for p in range(128, end, 4):
+        if out[p + 3]: out[p + 3] = 255
+    return bytes(out)
+
+
 def upscale_dds_2x(data):
     """Scale an uncompressed 32-bit BGRA DDS (the mod's 64x64 town icons) to 128x128 for the kingdom overview."""
     import struct
@@ -614,11 +627,21 @@ def main():
                 replaced_metal += 1
     if replaced_metal: print('restored stock metal textures:', replaced_metal)
 
+    # Spring Spirit (Water_Ghost, the Dryad model) ships a 60%-alpha main texture with AM_TRANSPARENT.
+    # In H5Reborn it reads as an unloaded ghost sprite; make the main body opaque with alpha-test cutouts
+    # (the texture's alpha-0 shapes are branches/hair masks), while keeping the add/plant materials as they are.
+    spring_mat = 'Characters/Creatures/Sanctuary/Water_Ghost/T1_Dryad-Pixie_Main_M.(Material).xdb'
+    spring_tex = 'Characters/Creatures/Sanctuary/Water_Ghost/T1_Dryad-pixie.(Texture).dds'
+    if spring_mat in out:
+        out[spring_mat] = out[spring_mat].replace(b'<AlphaMode>AM_TRANSPARENT</AlphaMode>', b'<AlphaMode>AM_ALPHA_TEST</AlphaMode>')
+
     # ---- write output (repair model textures with an empty alpha channel first)
     fixed_tex = 0
     for name in list(out):
         if is_model_texture(name):
             fixed = fix_dds_model_alpha(out[name])
+            if name == spring_tex:
+                fixed = opaque_nonzero_dds_alpha(fixed)
             if fixed is not out[name] and fixed != out[name]:
                 out[name] = fixed; fixed_tex += 1
     print('fixed model textures:', fixed_tex)

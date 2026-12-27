@@ -96,6 +96,8 @@ rectangle grown by 8 units on every side. Speeds, glide and the default pose are
 Bindings (profiles/default_profile/input_a2.cfg): arrows forward/strafe, PG_DOWN/PG_UP zoom, CTRL+arrows
 pitch/rotate, wheel zoom, MOUSE_BUTTON1 (= DirectInput rgbButtons[1] = right button; descriptor table
 00e8d090) + drag rotate/pitch, MOUSE_BUTTON2 (middle) or CTRL+right drag pan, combat_screen INSERT/DELETE lift.
+H5Reborn extension: WASD pans forward/strafe too (physical keys, as on the adventure map); the stock
+W/A/S/D combat shortcuts are on Q/Z/X/F instead (AUDIT_COMBAT_UI "Keyboard shortcuts").
 There is no reset key in the combat sections (HOME is adventure/town only). The OnJog-Camera1/2/Left/Right/Ways
 buttons belong to the combat **replay** screen only (UI/CombatReplayScreen/MovieJogDial).
 

@@ -223,6 +223,43 @@ public partial class AdvWorld : Node3D
     /// </summary>
     public Vector3 StandPoint(Tile t) => AboveSea(StandPointAt(TileCenter(t)), t.Floor);
 
+    // Building entrances: a building's active tile is often one corner cell of its footprint, where the
+    // model's porch/roof overhang covers the tile centre and hides the hero ("falls through the building").
+    // Nudge the hero's visual stand point outwards along the tile's direction from the footprint centre
+    // (game state and movement rules still use the tile itself).
+    const float BuildingEntranceNudge = 0.45f;
+    Dictionary<Tile, (float X, float Y)>? _entranceNudges;
+
+    Dictionary<Tile, (float X, float Y)> EntranceNudges()
+    {
+        if (_entranceNudges != null) return _entranceNudges;
+        var nudges = new Dictionary<Tile, (float X, float Y)>();
+        foreach (var o in Map.Objects)
+        {
+            if (o.Kind != ObjectKind.Building || o.Pos.Floor is < 0 or > 1) continue;
+            var cells = o.ActiveTiles.Concat(o.BlockedTiles).Distinct().ToList();
+            if (cells.Count <= 1) continue;
+            float cx = cells.Average(c => c.X + 0.5f), cy = cells.Average(c => c.Y + 0.5f);
+            foreach (var t in o.ActiveTiles)
+            {
+                float dx = t.X + 0.5f - cx, dy = t.Y + 0.5f - cy, len = MathF.Sqrt(dx * dx + dy * dy);
+                if (len < 0.01f) continue;
+                nudges[t] = (dx / len * BuildingEntranceNudge, dy / len * BuildingEntranceNudge);
+            }
+        }
+        return _entranceNudges = nudges;
+    }
+
+    /// <summary>Where a hero stands on a tile: <see cref="StandPoint"/>, nudged just outside a building's model.</summary>
+    public Vector3 HeroStandPoint(Tile t)
+    {
+        if (!EntranceNudges().TryGetValue(t, out var n)) return StandPoint(t);
+        return StandPointAt(t.X + 0.5f + n.X, t.Y + 0.5f + n.Y, t.Floor);
+    }
+
+    /// <summary>Invalidates the building entrance nudge map after map objects move or change.</summary>
+    public void InvalidateEntranceNudges() => _entranceNudges = null;
+
     /// <summary>Sea surface height per floor (see <see cref="Water.SeaSurface.StandLevel"/>), -inf without sea.</summary>
     readonly float[] _seaLevel = { float.NegativeInfinity, float.NegativeInfinity };
 
@@ -1063,6 +1100,17 @@ public partial class AdvWorld : Node3D
         return keys;
     }
 
+    /// <summary>
+    /// Hides a removed pickup (a resource pile / artifact) immediately while the hero's walk is still playing,
+    /// before its <see cref="ObjectRemoved"/> event removes the node: the visit happens on arrival, but the pile
+    /// must vanish as the hero comes up to it instead of overlapping him as he rides into its model.
+    /// </summary>
+    public void HidePickedObject(int index)
+    {
+        if (_objects.TryGetValue(index, out var node) && IsInstanceValid(node)) node.Visible = false;
+        SyncObject(index);
+    }
+
     /// <summary>Creates, updates or removes the node of a non-static object to match the game state.</summary>
     public void SyncObject(int index)
     {
@@ -1376,7 +1424,7 @@ public partial class AdvWorld : Node3D
             node.GetParent()?.RemoveChild(node);
             _floors[h.Pos.Floor].AddChild(node);
         }
-        node.Position = StandPoint(h.Pos);
+        node.Position = HeroStandPoint(h.Pos);
     }
 
     Character? BuildHero(H5.Adventure.State.HeroState h)
@@ -1477,7 +1525,7 @@ public partial class AdvWorld : Node3D
             var node = new MeshInstance3D { Mesh = entry.Mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             // Markers are projected on the terrain in the original; lifted a little so the
             // tile-centre height (bilinear) never puts them under the actual triangles.
-            node.Position = StandPoint(tile) + new Vector3(0, 0.3f, 0);
+            node.Position = HeroStandPoint(tile) + new Vector3(0, 0.3f, 0);
             if (!last)
             {
                 // Points are oriented along the path towards the next step.

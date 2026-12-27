@@ -224,7 +224,15 @@ public partial class AdventureScreen
         }
         if (town != null)
         {
-            if (doubleClick) { World.ClearPath(); _plotted = null; Town.TownScreen.Open(this, town); return; }
+            // With a selected hero a double click on an own town is the ordinary same-pick click: the hero
+            // walks to its gate and the visit event ("town") opens the town screen once he arrives. Only
+            // without a selected hero does a double click open the town screen at once.
+            if (doubleClick && Selected == null)
+            {
+                World.ClearPath(); _plotted = null; _plotPick = null;
+                Town.TownScreen.Open(this, town);
+                return;
+            }
             if (Selected == null) { World.Camera.CenterOn(town.Pos); return; }
         }
         if (Selected is not { } hero) return;

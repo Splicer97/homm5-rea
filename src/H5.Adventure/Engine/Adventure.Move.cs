@@ -693,17 +693,31 @@ public sealed partial class Adventure
 
     string? DoMove(MoveHeroCmd c, bool scripted = false)
     {
-        var err = DoMoveSteps(c, scripted);
-        if (err == null && S.Hero(c.HeroId) is { } mh) TrimWalkPath(mh, c.To);
+        var err = DoMoveSteps(c, scripted, out bool reachedTarget);
+        if (err == null && S.Hero(c.HeroId) is { } mh)
+        {
+            // A move that reached its target interaction (a monster / hero / caravan on the target tile stops the
+            // walker on the neighbouring node and pays the last step without walking onto it) consumes the route:
+            // no kept path or route marker to the target may stay, after a battle or behind the encounter box either
+            // (008dc270 clears the route and its ends-at-object flag together).
+            if (reachedTarget) mh.WalkPath = null;
+            else TrimWalkPath(mh, c.To);
+        }
         return err;
     }
 
-    string? DoMoveSteps(MoveHeroCmd c, bool scripted)
+    string? DoMoveSteps(MoveHeroCmd c, bool scripted, out bool reachedTarget)
     {
+        reachedTarget = false;
         var h = S.Hero(c.HeroId);
         if (h == null || (!scripted && h.Owner != Current.Index)) return "not your hero";
         if (h.PendingLevelUps.Count > 0) return "resolve the level-up first";
-        if (c.To == h.Pos) return VisitTile(h, h.Pos) ? null : "nothing to do here";
+        if (c.To == h.Pos)
+        {
+            if (!VisitTile(h, h.Pos)) return "nothing to do here";
+            reachedTarget = true;
+            return null;
+        }
         var path = c.Route is { } given ? GivenRoute(h, c.To, given) : FindPath(h, c.To);
         if (path == null) return "no path";
         // 00ceb000 → 00ceadc0 (movement type 4): the route ends where the day's points let a move end.
@@ -725,6 +739,7 @@ public sealed partial class Adventure
                 if (StopsShortOf(h, other)) h.MovePoints -= cost;
                 else WalkLastNode(h, next, cost, walked);
                 MoveStep(h, walked);
+                reachedTarget = true;
                 return NoArrival(h) ? null : MeetHero(h, other);
             }
             if (isTarget && CaravanAt(next) is { } caravan)
@@ -732,14 +747,19 @@ public sealed partial class Adventure
                 // A caravan: 00c27d20 answers −1 (no monster, no garrison, no hero) → stop count 0, the last node walked.
                 if (!Allied(h.Owner, caravan.Owner) || caravan.Owner == h.Owner) WalkLastNode(h, next, cost, walked);
                 MoveStep(h, walked);
+                reachedTarget = true;
                 return NoArrival(h) ? null : MeetCaravan(h, caravan);
             }
             if (isTarget && IsWaterTile(next) != h.InBoat && TryShoreStep(h, next, walked, cost))
+            {
+                reachedTarget = true;
                 return null;
+            }
             if (isTarget && MonsterAt(next) is { } mon)
             {
                 MoveStep(h, walked);
                 h.MovePoints -= cost; // a monster: stop count 1 (00c27d20, IAdvMapObject vf 0x1c), see StopsShortOf
+                reachedTarget = true;
                 if (!NoArrival(h)) StartNeutralEncounter(h, mon);
                 return null;
             }
@@ -762,6 +782,7 @@ public sealed partial class Adventure
             if (GuardAt(next, h) is { } guard && (guard.Hero != null || guard.Object!.Kind == ObjectKind.Monster))
             {
                 MoveStep(h, walked);
+                reachedTarget = isTarget;
                 if (NoArrival(h)) return null;
                 if (guard.Hero is { } enemy) return MeetHero(h, enemy);
                 StartNeutralEncounter(h, guard.Object!);
@@ -770,6 +791,7 @@ public sealed partial class Adventure
             if (isTarget)
             {
                 MoveStep(h, walked);
+                reachedTarget = true;
                 if (!NoArrival(h)) VisitTile(h, next);
                 return null;
             }

@@ -447,11 +447,7 @@ public partial class CombatScreen : Control
             if (now < at) continue;
             _nextStir[v.UnitId] = now + StirPeriod;
             if (!v.Dead && v.Has("stir00") && v.Character?.Player.CurrentAnimation.ToString().EndsWith("idle00") == true)
-            {
-                v.Play("stir00");
-                v.Character.Player.AnimationFinished += OnStirDone;
-                void OnStirDone(StringName _) { v.Character!.Player.AnimationFinished -= OnStirDone; v.Idle(); }
-            }
+                v.Play("stir00");    // its one-shot end returns the stack to idle (UnitView.HookIdleAfterOneShot)
         }
     }
 
@@ -1827,7 +1823,9 @@ public partial class CombatScreen : Control
     /// The melee strike's effect (exe 008ced40, melee branch): RPGRoot SpellVisuals KNIGHT_MELEE_PLACEHOLDER for a hero
     /// of class 1 (hero class vf 0x258; HERO_CLASS_KNIGHT), DEMONLORD_MELEE_PLACEHOLDER for every other class (00bcb5d0
     /// by name; both are CatapultShot.(SpellVisual) in the stock data: the CatapultChargeExplosion effect, no sound),
-    /// played at the target's position (vf 0xa0) so that its HitDelay (record +0x5c) ends at the hit.
+    /// played at the target's position (vf 0xa0) at the hit. The effect is an immediate blast (its bake starts with the
+    /// explosion, not a charge-up), so starting it HitDelay earlier showed the explosion while a charging strike clip
+    /// (Knight/Duncan: action @ 1.67–1.83 s) had not reached the target yet.
     /// </summary>
     void HeroStrikeEffect(int side, UnitView? target, float hit)
     {
@@ -1837,9 +1835,8 @@ public partial class CombatScreen : Control
         var item = Game.Instance.Xdb.Load(root).Root?.Element("SpellVisuals")?.Elements("Item").FirstOrDefault(i => (string?)i.Element("ID") == id);
         var path = H5.Core.Xdb.XdbRef.Parse((string?)item?.Element("Visual")?.Attribute("href"), root).Path;
         if (string.IsNullOrEmpty(path) || !Game.Instance.Fs.Exists(path)) return;
-        float delay = hit - (Effects.EffectAssets.Loader.LoadSpellVisual(path)?.HitDelay ?? 0f);
         void Play() { if (IsInstanceValid(target)) Effects.SpellVisualPlayer.Play(path, Arena.Units, target.GlobalPosition); }
-        if (delay > 0.01f) GetTree().CreateTimer(delay).Timeout += Play; else Play();
+        if (hit > 0.01f) GetTree().CreateTimer(hit).Timeout += Play; else Play();
     }
 
     /// <summary>Real-time moment of a character clip's "action"/"hit" event, or the fallback.</summary>
@@ -2917,7 +2914,11 @@ public partial class CombatScreen : Control
         _ => CombatCursor.AttackLeftUp,
     };
 
-    /// <summary>Stock combat key bindings (input_a2.cfg sections combat_screen / combat_screen_tactic).</summary>
+    /// <summary>
+    /// Stock combat key bindings (input_a2.cfg sections combat_screen / combat_screen_tactic), except that WASD
+    /// pans the camera like on the adventure map: the stock W/A/S/D shortcuts moved to the free neighbouring
+    /// keys Q (Wait), Z (AutoCombat / autoplace), X (Cast) and F (Defend).
+    /// </summary>
     bool HandleKey(InputEventKey k)
     {
         if (Session is ReplayCombatSession)
@@ -2927,21 +2928,23 @@ public partial class CombatScreen : Control
             return !Hud.EscMenuOpen && Hud.ReplayKey(k);
         }
         if (!k.Pressed || k.Echo || k.CtrlPressed) return false;
+        // Letter shortcuts also answer on their physical key (a non-Latin layout's Keycode is not Key.A..Z).
+        Key key = k.Keycode is >= Key.A and <= Key.Z || k.PhysicalKeycode is not (>= Key.A and <= Key.Z) ? k.Keycode : k.PhysicalKeycode;
         bool tactics = Session.Battle.State.Phase == BattlePhase.Tactics;
         // esc_menu section: close_menu 'ESC' / 'E' while the in-game menu is open.
-        if (Hud.EscMenuOpen && k.Keycode is Key.Escape or Key.E) { Hud.CloseEscMenu(); return true; }
-        switch (k.Keycode)
+        if (Hud.EscMenuOpen && key is Key.Escape or Key.E) { Hud.CloseEscMenu(); return true; }
+        switch (key)
         {
             case Key.Escape or Key.F4 or Key.F10: Hud.ShowOptions(); return true;
             case Key.Tab when !tactics: Hud.ToggleLogPublic(); return true;
             case Key.Enter or Key.KpEnter or Key.Space when tactics: CmdEndTactics(); return true;
-            case Key.A or Key.V when tactics: CmdAutoplace(); return true;   // input_autoplace_army
-            case Key.Enter or Key.KpEnter or Key.Space or Key.D when !tactics: CmdDefend(); return true;
+            case Key.Z or Key.V when tactics: CmdAutoplace(); return true;   // input_autoplace_army (A moved for WASD)
+            case Key.Enter or Key.KpEnter or Key.Space or Key.F when !tactics: CmdDefend(); return true;
             case Key.H when !tactics: CmdHonor(); return true;
-            case Key.W when !tactics: CmdWait(); return true;
-            case Key.A or Key.V when !tactics: CmdAutoCombat(); return true;
+            case Key.Q when !tactics: CmdWait(); return true;
+            case Key.Z or Key.V when !tactics: CmdAutoCombat(); return true;
             case Key.R when !tactics: CmdSurrender(); return true;
-            case Key.C or Key.S when !tactics: Hud.ToggleSpellsPublic(); return true;
+            case Key.C or Key.X when !tactics: Hud.ToggleSpellsPublic(); return true;
         }
         return false;
     }

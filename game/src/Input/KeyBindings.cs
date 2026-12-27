@@ -54,11 +54,21 @@ public static class KeyBindings
         var result = new List<string>();
         foreach (var keys in list)
         {
-            var s = string.Join(delim, keys);
+            var s = string.Join(delim, keys.Select(k => CombatRemap(action, k)));
             if (!result.Contains(s)) result.Add(s);
         }
         return result;
     }
+
+    /// <summary>Combat WASD camera pan: the stock combat shortcuts' W/A/S/D moved to Q/Z/X/F; tooltips show the new keys.</summary>
+    static string CombatRemap(string action, string key) => (action, key.ToUpperInvariant()) switch
+    {
+        ("input_Combat_Wait", "W") => "Q",
+        ("input_Combat_Defend", "D") => "F",
+        ("input_Combat_Cast", "S") => "X",
+        ("input_Combat_AutoCombat", "A") or ("input_autoplace_army", "A") => "Z",
+        _ => key,
+    };
 
     /// <summary>The file the bindings were read from (null: none, so no key bindings — as the exe).</summary>
     public static string? SourcePath { get; private set; }

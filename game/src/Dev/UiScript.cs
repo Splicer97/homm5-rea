@@ -224,7 +224,7 @@ public partial class UiScript : Node
             case "autocombat":
             {
                 // As a player on the combat screen: ends the tactics phase (Enter) if it is on, then turns auto combat on
-                // (A) once the battle proper runs.
+                // (Z, moved from A for the WASD camera) once the battle proper runs.
                 var (_, t) = Arg0();
                 if (!await Until(t, () => ActiveCombat() != null)) return "no battle";
                 var c = ActiveCombat()!;
@@ -241,16 +241,16 @@ public partial class UiScript : Node
                     if (!c.Ended && c.Battle.State.Phase == H5.Combat.BattlePhase.Tactics) return "the tactics phase did not end";
                     await Wait(1);
                 }
-                // A (the toggle stays on from an earlier battle: then nothing), then the jog dial's button while auto combat
+                // Z (the toggle stays on from an earlier battle: then nothing), then the jog dial's button while auto combat
                 // is still off (a key lost on a slow page, e.g. the browser)
-                if (!Combat.CombatScreen.Autoplay) PressKey(Key.A);
+                if (!Combat.CombatScreen.Autoplay) PressKey(Key.Z);
                 for (int i = 0; i < 10 && !Combat.CombatScreen.Autoplay && !c.Ended; i++)
                 {
                     await Wait(3);
                     if (Combat.CombatScreen.Autoplay || c.Ended) break;
                     if (Buttons().FirstOrDefault(b => b.Key.EndsWith("OnJog-AutoCombat")).Control is { } auto)
                     { Say("click auto combat"); ClickAt(auto.GetGlobalRect().GetCenter()); }
-                    else PressKey(Key.A);
+                    else PressKey(Key.Z);
                 }
                 return Combat.CombatScreen.Autoplay || c.Ended ? "" : "auto combat did not turn on";
             }

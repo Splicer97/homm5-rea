@@ -123,6 +123,34 @@ public class ArmySplitTests(Fixture f)
         Assert.Null(h.Army[2]);
     }
 
+    /// <summary>
+    /// Repeated Shift+click on a stack of the same creature spreads it evenly into one more stack each time:
+    /// 12 → 6+6 → 4+4+4 → 3+3+3+3 → 3+3+2+2+2 → 2×6.
+    /// </summary>
+    [Fact]
+    public void RepeatedQuickHalfSpreadsTheSameCreatureIntoMoreEqualStacks()
+    {
+        var (g, h, _) = HeroAtTown(f);
+        h.Army[0] = new Stack("CREATURE_PEASANT", 12);
+        List<ArmySplit.Side> Empties() => Enumerable.Range(0, 7)
+            .Where(i => h.Army[i] == null).Select(i => HeroSide(h, i)).ToList();
+        void Click(int slot)
+        {
+            foreach (var cmd in ArmySplit.QuickSplitCommands(HeroSide(h, slot), Empties(), ArmySplit.QuickSplit.Half)) Send(g, cmd);
+        }
+        Click(0);
+        Assert.Equal(new[] { 6, 6 }, h.Army.Take(2).Select(x => x!.Count));
+        Click(1);
+        Assert.Equal(new[] { 4, 4, 4 }, h.Army.Take(3).Select(x => x!.Count));
+        Click(2);
+        Assert.Equal(new[] { 3, 3, 3, 3 }, h.Army.Take(4).Select(x => x!.Count));
+        Click(0);
+        Assert.Equal(new[] { 3, 3, 2, 2, 2 }, h.Army.Take(5).Select(x => x!.Count));
+        Click(4);
+        Assert.Equal(new[] { 2, 2, 2, 2, 2, 2 }, h.Army.Take(6).Select(x => x!.Count));
+        Assert.Null(h.Army[6]);
+    }
+
     /// <summary>Ctrl+click splits one unit off into the first empty slot.</summary>
     [Fact]
     public void QuickOneSplitsASingleCreature()
@@ -149,6 +177,12 @@ public class ArmySplitTests(Fixture f)
         Assert.Equal(1, h.Army[2]!.Count);
         Assert.Equal(1, h.Army[3]!.Count);
         Assert.Null(h.Army[4]);
+        // More creatures than free slots: every empty slot gets one and the remainder stays in the source.
+        Array.Fill(h.Army, null);
+        h.Army[0] = new Stack("CREATURE_PEASANT", 12);
+        foreach (var cmd in ArmySplit.QuickSplitCommands(HeroSide(h, 0), empties, ArmySplit.QuickSplit.FillOnes)) Send(g, cmd);
+        Assert.Equal(6, h.Army[0]!.Count);
+        for (int i = 1; i <= 6; i++) Assert.Equal(1, h.Army[i]!.Count);
     }
 
     /// <summary>Ctrl+Alt+Shift+click spreads the stack evenly over itself and every empty slot.</summary>

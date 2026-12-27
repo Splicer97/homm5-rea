@@ -81,11 +81,11 @@
 ],
 "Text/Game/Creatures/Sanctuary/Water_Ghost/Water_Ghost.txt": [
 "Spring Spirit",
-"Весенний дух"
+"Дух источника"
 ],
 "Text/Game/Creatures/Sanctuary/Water_Ghost/Water_Ghost_Desc.txt": [
 "Spring Spirits are major Water Spirits linked to the purest waters. As such, they are found in the springs and waterfalls that are close to Water Dragon veins or nexuses. Often summoned by the Naga priesthood to participate in one of their rites of cleansing, They also guard Naga warriors on the field of battle by melding with these allies and providing them with spiritual and magical protection.",
-"Весенние духи — это главные духи воды, связанные с чистейшими водами. Таким образом, их можно найти в источниках и водопадах, расположенных рядом с жилами или нексусами Водного Дракона. Часто вызываемые жречеством наг для участия в одном из обрядов очищения, они также охраняют воинов-наг на поле битвы, объединяясь с этими союзниками и обеспечивая им духовную и магическую защиту."
+"Духи источника — это главные духи воды, связанные с чистейшими водами. Таким образом, их можно найти в источниках и водопадах, расположенных рядом с жилами или нексусами Водного Дракона. Часто вызываемые жречеством наг для участия в одном из обрядов очищения, они также охраняют воинов-наг на поле битвы, объединяясь с этими союзниками и обеспечивая им духовную и магическую защиту."
 ],
 "Text/Game/Creatures/Sanctuary/Water_Horse/Water_Horse.txt": [
 "Myrmidon",
@@ -189,7 +189,7 @@
 ],
 "Text/Game/Heroes/Specializations/Naga/Blade_Master/Description.txt": [
 "Spring Spirits, Ice Pahntoms and Crystal Specters in hero's army recieve +1 bonus to their Attack and Defense per every two hero levels, starting at level 1.",
-"Весенние духи, ледяные призраки и кристальные призраки в армии героя получают +1 бонус к атаке и защите за каждые два уровня героя, начиная с уровня 1."
+"Духи источника, ледяные фантомы и кристальные призраки в армии героя получают +1 бонус к атаке и защите за каждые два уровня героя, начиная с уровня 1."
 ],
 "Text/Game/Heroes/Specializations/Naga/Blade_Master/Name.txt": [
 "The Lady of Frost",
@@ -209,7 +209,7 @@
 ],
 "Text/Game/Heroes/Specializations/Naga/Elven_Fury/Description.txt": [
 "Spring Spirits, Kappas and Myrmidions in hero's army gain the \"Rage\" ability.",
-"Духи Весны, Каппы и Мирмидионы в армии героя получают способность «Ярость»."
+"Духи источника, каппы и мирмидоны в армии героя получают способность «Ярость»."
 ],
 "Text/Game/Heroes/Specializations/Naga/Elven_Fury/Name.txt": [
 "The Tide of Fury",
@@ -313,7 +313,7 @@
 ],
 "Text/Game/TownBuildings/Naga/Dwelling_2/Description.txt": [
 "Allows recruitment of Spring Spirits.",
-"Позволяет нанимать Духов Весны."
+"Позволяет нанимать духов источника."
 ],
 "Text/Game/TownBuildings/Naga/Dwelling_2/Name.txt": [
 "Sacred Source",

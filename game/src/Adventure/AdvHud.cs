@@ -413,6 +413,24 @@ public partial class AdvHud : Control
             var name = UiResources.Instance.Text($"UI/AdventureScreen/EnemyTurnBox/color_{Math.Max(1, ci)}.txt") ?? $"{playerIndex + 1}";
             Screen.Find("EnemyTurnBox/Text")?.SetValue("PlayerID", UiResources.StripMarkup(name).Trim());
         }
+        CenterEnemyTurnText();
+    }
+
+    /// <summary>
+    /// The stock Text window sits at y 22 with no vertical alignment while its &lt;h2&gt; / &lt;h3&gt; block is taller
+    /// than the window (the text renders below the centre of the 37-px player bar at y 16). Vertically centre the
+    /// block on the Progress bar for the current text (still horizontally centred by its &lt;center&gt; tag).
+    /// </summary>
+    void CenterEnemyTurnText()
+    {
+        if (Screen.Find("EnemyTurnBox/Text") is not { } text || Screen.Find("EnemyTurnBox/Progress") is not { } bar) return;
+        float h = text.MeasureText(text.Size.X).Y;
+        if (h <= 0) return;
+        int y = (int)bar.Position.Y + UiLayout.HalfEven((int)bar.Size.Y - (int)MathF.Ceiling(h));
+        var p = text.Window.Placement;
+        if (p.Position.Set && p.Position.Value.Y == y) return;
+        text.Window.Placement = p.MergedWith(new UiPlacement { Position = (new Int2(p.Position.Value.X, y), true) });
+        Screen.QueueRelayout();
     }
 
     // ---------------------------------------------------------------- simultaneous turns

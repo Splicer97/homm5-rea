@@ -97,7 +97,11 @@ public static class ArmySplit
     /// <summary>Heroes 3 HotA-style quick army clicks on one stack (same army's empty slots are the targets).</summary>
     public enum QuickSplit
     {
-        /// <summary>Shift+click: move half (rounded up) to the first empty slot (10 → 5 + 5).</summary>
+        /// <summary>
+        /// Shift+click: first click moves half (rounded up) to the first empty slot (12 → 6 + 6); a repeated
+        /// Shift+click on any stack of that creature redistributes all its stacks plus one new empty slot
+        /// evenly (12 → 4 + 4 + 4 → 3 + 3 + 3 + 3, remainder spread over the first stacks).
+        /// </summary>
         Half,
         /// <summary>Ctrl+click: move one creature to the first empty slot.</summary>
         One,
@@ -119,6 +123,45 @@ public static class ArmySplit
         var slots = empties.Where(e => !(e.SameArmy(from) && e.Slot == from.Slot))
             .Where(e => e.Stack == null).ToList();
         if (slots.Count == 0) return list;
+        if (mode == QuickSplit.Half)
+        {
+            // Count every stack of this creature in the same army; a repeated Shift+click grows the
+            // number of equal shares by one instead of halving one stack again.
+            var army = from.Army;
+            var same = new List<Side>();
+            if (army != null)
+                for (int i = 0; i < army.Length; i++)
+                    if (army[i] is { Count: > 0 } st && st.Creature == src.Creature)
+                        same.Add(new Side(from.Hero, from.Town, from.Caravan, i, army, from.Foreign));
+            if (same.Count > 1)
+            {
+                int totalSame = same.Sum(x => x.Stack!.Count);
+                var groups = same.OrderBy(x => x.Slot).ToList();
+                int groupCount = groups.Count + 1;
+                if (totalSame < groupCount) return list;
+                var nextEmpty = slots.OrderBy(x => x.Slot).FirstOrDefault(x => groups.All(g => !(g.SameArmy(x) && g.Slot == x.Slot)));
+                if (nextEmpty.Stack != null) return list;
+                groups.Add(nextEmpty);
+                int share = totalSame / groupCount, rem = totalSame % groupCount;
+                var current = groups.Select(x => x.Stack?.Count ?? 0).ToArray();
+                var targets = Enumerable.Range(0, groupCount).Select(i => share + (i < rem ? 1 : 0)).ToArray();
+                for (int i = 0; i < groupCount; i++)
+                {
+                    while (current[i] < targets[i])
+                    {
+                        int donor = -1;
+                        for (int j = 0; j < groupCount; j++)
+                            if (current[j] > targets[j]) { donor = j; break; }
+                        if (donor < 0) break;
+                        int amount = Math.Min(targets[i] - current[i], current[donor] - targets[donor]);
+                        list.Add(Move(groups[donor], groups[i], amount));
+                        current[donor] -= amount;
+                        current[i] += amount;
+                    }
+                }
+                return list;
+            }
+        }
         int total = src.Count;
         int move = mode switch
         {

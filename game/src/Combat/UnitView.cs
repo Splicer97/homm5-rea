@@ -198,10 +198,33 @@ void fragment() {
         if (characterPath != null && Game.Instance.Fs.Exists(characterPath))
         {
             Hull = CharacterBuilder.AiGeometryOf(characterPath);
-            try { return _aliveModel = CharacterBuilder.Build(characterPath); }
+            try
+            {
+                var alive = CharacterBuilder.Build(characterPath);
+                _aliveModel = alive;
+                HookIdleAfterOneShot(alive);
+                return alive;
+            }
             catch (Exception e) { GD.PushWarning($"[H5] unit model {characterPath}: {e.Message}"); }
         }
         return new Node3D();
+    }
+
+    /// <summary>
+    /// A stack's one-shot clip returns to its idle loop when the clip ends, as a hero's does (0054d700 blend): the
+    /// state-driven Idle calls (FinishAttack, EndFight, TurnHome, stirs) missed a hit or attack clip that was still
+    /// playing when they ran, leaving the unit frozen on its last frame for the rest of the wait (Kappa and others
+    /// standing idle after being hit). Movement transitions idle themselves after the sequence.
+    /// </summary>
+    void HookIdleAfterOneShot(Character c)
+    {
+        c.Player.AnimationFinished += name =>
+        {
+            if (!IsInstanceValid(this) || !IsInstanceValid(c) || Dead || !ReferenceEquals(c, Character)) return;
+            if (c.CurrentLoops || c.CurrentKind is null or "idle00" or "moveStart" or "moveEnd") return;
+            if (name.ToString() != Render.Character.Lib + c.CurrentKind) return;
+            Idle();
+        };
     }
 
     /// <summary>The separate corpse / death model (CreatureVisual DeadCharacter), built on first use.</summary>
@@ -355,8 +378,48 @@ void fragment() {
 
     public void Play(string kind, bool loop = false)
     {
-        if (kind == "death" && Character is { } alive && !alive.Has("death")) SwapToDeadModel();
-        if (Character is { } c && c.Has(kind)) c.Play(kind, loop, BlendSeconds(c.CurrentKind, kind));
+        if (kind == "death" && Character is { } alive && !alive.Has("death"))
+        {
+            FreeClipEffect();   // the idle aura/loop must not stay on the alive model once the body swaps or dies
+            SwapToDeadModel();
+        }
+        if (Character is { } c && c.Has(kind))
+        {
+            SyncClipEffect(Entry(kind)?.EffectHref);
+            c.Play(kind, loop, BlendSeconds(c.CurrentKind, kind));
+        }
+    }
+
+    // The (BasicSkelAnim) effect of the clip that is playing (Spring Spirit's water aura, weapon trails, dust):
+    // its looping particles never finish by themselves, so an old effect must go when the clip changes (above all
+    // on death: the body's death clip lays the model down, while an effect still parented to the standing model root
+    // would stay on the field as an aura; the effect of death plays on and frees itself by its Duration/cycles).
+    Effects.EffectPlayer? _clipEffect;
+    string? _clipEffectHref;
+    Node3D? _clipEffectModel;
+
+    void FreeClipEffect()
+    {
+        if (_clipEffect != null && IsInstanceValid(_clipEffect))
+        {
+            _clipEffect.Visible = false;
+            _clipEffect.QueueFree();
+        }
+        _clipEffect = null;
+        _clipEffectHref = null;
+        _clipEffectModel = null;
+    }
+
+    void SyncClipEffect(string? href)
+    {
+        if (_clipEffect != null && IsInstanceValid(_clipEffect)
+            && ReferenceEquals(_clipEffectModel, Model)
+            && string.Equals(_clipEffectHref, href, StringComparison.OrdinalIgnoreCase)) return;
+        FreeClipEffect();
+        _clipEffectHref = href;
+        _clipEffectModel = Model;
+        if (href != null && Model is { } m)
+            _clipEffect = Effects.EffectPlayer.Play(href, m);
     }
 
     /// <summary>combat_anim_blend setvar default (exe 0054ed50: 300 ms).</summary>
@@ -471,15 +534,14 @@ void fragment() {
     }
 
     /// <summary>
-    /// Plays an animation the way the original does for one-shot actions: the clip, its
-    /// (BasicSkelAnim) sound and its effect (e.g. a sword trail) attached to the character.
+    /// Plays an animation the way the original does: the clip and its (BasicSkelAnim) effect (e.g. a sword trail or
+    /// an idle aura — started and stopped by <see cref="Play"/>), plus the clip's sound for a one-shot action.
     /// </summary>
     public void PlayAction(string kind, bool loop = false)
     {
         Play(kind, loop);
         if (Entry(kind) is not { } e) return;
         if (e.SoundHref is { } snd) Audio.SoundLibrary.Play(snd, this);
-        if (!loop && e.EffectHref is { } fx && Model is { } m) Effects.EffectPlayer.Play(fx, m);
     }
 
     public bool Has(string kind) => CharacterFor(kind) is { } c && c.Has(kind);
