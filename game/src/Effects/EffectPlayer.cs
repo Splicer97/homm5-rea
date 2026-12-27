@@ -56,6 +56,9 @@ public partial class EffectPlayer : Node3D
             {
                 using var _ = H5Reborn.Dev.LoadTrace.Time("fx particle node");
                 var node = new ParticleInstanceNode(p, bake);
+                if (p.GlueToNamedBone is { Length: > 0 } name && GetParent() is Character { AnimSetPath: { } set } character
+                    && CharacterBuilder.IsSanctuaryCreature(set))
+                    node.BindTo(character, name);
                 AddChild(node);
                 _instances.Add(node);
             }
@@ -154,6 +157,15 @@ internal partial class ParticleInstanceNode : MeshInstance3D, EffectPlayer.IEffe
     float _stopFrame = -1f;
     int _cycleOverride = -1;
 
+    Skeleton3D? _skeleton;
+    int _bone;
+
+    public void BindTo(Character character, string name)
+    {
+        _bone = character.FindAttachmentBone(name);
+        if (_bone >= 0) _skeleton = character.Skeleton;
+    }
+
     public ParticleInstanceNode(ParticleInstanceDef def, ParticleBake bake)
     {
         _def = def;
@@ -191,7 +203,10 @@ internal partial class ParticleInstanceNode : MeshInstance3D, EffectPlayer.IEffe
         if (cam == null) return finished;
 
         GlobalTransform = Transform3D.Identity;
-        var world = EffectPlayer.PlacementToWorld(_def.Position, _def.Rotation, _def.Scale, owner.GlobalTransform);
+        // The authored offset is relative to the moving joint, including the skeleton's
+        // in-place correction. Using the unit origin puts auras and weapon glows underground.
+        var anchor = _skeleton == null ? owner.GlobalTransform : _skeleton.GlobalTransform * _skeleton.GetBoneGlobalPose(_bone);
+        var world = EffectPlayer.PlacementToWorld(_def.Position, _def.Rotation, _def.Scale, anchor);
         var cb = cam.GlobalBasis;
         SN.Vector3 V(Vector3 v) => new(v.X, v.Y, v.Z);
         SN.Vector3 right = V(cb.X), up = V(cb.Y), fwd = V(-cb.Z);
@@ -348,6 +363,15 @@ internal partial class ModelInstanceNode : Node3D, EffectPlayer.IEffectInstance
 
     /// <summary>A permanent model instance glued to a character bone (head, shoulder, chest, tail, weapon).</summary>
     public static ModelInstanceNode? CreateAttachment(ModelInstanceDef def) => Create(def, attachment: true);
+
+    internal void SetAttachmentActive(bool active, bool death)
+    {
+        if (_player == null || _anim == null) return;
+        if (!active) { _player.Pause(); return; }
+        _anim.LoopMode = death ? Animation.LoopModeEnum.None : Animation.LoopModeEnum.Linear;
+        _player.Play("fx");
+        _player.Seek(0, update: true);
+    }
 
     static ModelInstanceNode? Create(ModelInstanceDef def, bool attachment)
     {

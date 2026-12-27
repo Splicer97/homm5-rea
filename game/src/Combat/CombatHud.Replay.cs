@@ -90,7 +90,7 @@ public partial class CombatHud
     /// Surrender (the same place) shown but off; the xdb places stay (no relayout).</summary>
     void ShowReplayMenu()
     {
-        var menu = new UiScreen("UI/EscMenu.(WindowScreen).xdb") { MouseFilter = MouseFilterEnum.Stop };
+        var menu = Save.InGameMenu.Create();
         void Label(string button, string text, string tip)
         {
             if (menu.Find(button) is not { } b) return;

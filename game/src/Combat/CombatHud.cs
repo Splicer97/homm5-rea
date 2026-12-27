@@ -255,7 +255,7 @@ public partial class CombatHud : Control
     {
         if (_escMenu != null) { CloseOptions(); return; }
         if (IsReplay) { ShowReplayMenu(); return; }
-        var menu = new UiScreen("UI/EscMenu.(WindowScreen).xdb") { MouseFilter = MouseFilterEnum.Stop };
+        var menu = Save.InGameMenu.Create();
         if (menu.Find("SaveBtn") is { } save) save.Enabled = false;
         // Load keeps the rule of the adventure-map menu (layout 00759d90: LoadBtn stays enabled when the menu owner's
         // vf 0x30 and the game-wide flag 0058bb20 hold; mode 1 only turns Save off, hides Restart and shows the

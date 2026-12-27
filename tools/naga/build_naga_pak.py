@@ -314,6 +314,64 @@ def zlib_zip(name, entry, zs_data):
     return zs_data.read(entry).decode('utf-8')
 
 
+def lotus_markers(schemes_xml):
+    """Add the ninth faction after the stock fallback slot (8). Reuse the installed
+    sign rig and capture glow, with our own emblem for both the mesh and particles."""
+    from pathlib import Path
+    palette = dict(RED='02Red', BLUE='07Blue', GREEN='05Green', YELLOW='04Yellow',
+                   ORANGE='03Orange', TEAL='06Azure', PURPLE='08Violet', BROWN='01Brown')
+    root = 'Effects/_(Effect)/Buildings/Capture/Sanctuary/'
+    entries = {}
+    def sign(folder, icon, colour):
+        glow = palette[colour]
+        base = folder + colour
+        entries[base + '.dds'] = (Path(__file__).parent / 'icons' / f'{icon}_{colour}.dds').read_bytes()
+        entries[base + '.xdb'] = f'''<Texture><DestName href="{colour}.dds"/>
+<ConversionType>CONVERT_ORDINARY</ConversionType><Width>128</Width><Height>128</Height></Texture>'''.encode()
+        entries[base + '-effect.xdb'] = f'''<Effect>
+<Instances><Item href="#n:inline(ParticleInstance)"><ParticleInstance>
+<Particle href="/Effects/_(Particle)/Buildings/Capture/Possession.xdb#xpointer(/Particle)"/>
+<EndCycle>2</EndCycle><CycleCount>0</CycleCount>
+<Textures>{'<Item/>' * 9}<Item href="{colour}.xdb#xpointer(/Texture)"/><Item/>
+<Item href="/Textures/Effects/BuildingsCapture/Glow/{glow}.xdb#xpointer(/Texture)"/></Textures>
+</ParticleInstance></Item></Instances>
+<Models><Item href="#n:inline(ModelInstance)"><ModelInstance>
+<Model href="{colour}-model.xdb#xpointer(/Model)"/>
+<SkelAnim href="/_(BasicSkelAnim)/Buildings/Capture/Sign.(BasicSkelAnim).xdb#xpointer(/BasicSkelAnim)"/>
+<CycleCount>0</CycleCount></ModelInstance></Item></Models><Duration>2.5</Duration></Effect>'''.encode()
+        entries[base + '-model.xdb'] = f'''<Model>
+<Materials><Item href="#n:inline(Material)"><Material>
+<Texture href="{colour}.xdb#xpointer(/Texture)"/><LightingMode>L_SELFILLUM</LightingMode>
+<Effect>M_GENERIC</Effect><AlphaMode>AM_TRANSPARENT</AlphaMode></Material></Item></Materials>
+<Skeleton href="/_(Model)/Effects/Buildings/Capture/Academy/02Red-skel.xdb#xpointer(/Skeleton)"/>
+<Geometry href="/_(Model)/Effects/Buildings/Capture/Academy/02Red-geom.xdb#xpointer(/Geometry)"/></Model>'''.encode()
+
+    for colour in palette:
+        sign(root, 'Lotus', colour)
+    # Stock PCOLOR_TEAL points both Haven and Sylvan to the Haven cross.
+    sylvan = 'Effects/_(Effect)/Buildings/Capture/Sylvan/'
+    sign(sylvan, 'Sylvan', 'TEAL')
+
+    def add_scheme(match):
+        block, colour = match.group(0), match.group(1)
+        if colour not in palette:
+            return block
+        end = block.index('</schemes>')
+        items = re.findall(r'<Item>.*?</Item>', block[block.index('<schemes>'):end], re.S)
+        if len(items) != 9:
+            raise ValueError(f'Unexpected scheme count for {colour}: {len(items)}')
+        banner = re.sub(r'<PossesionMarker href="[^"]*"', f'<PossesionMarker href="/{root}{colour}-effect.xdb#xpointer(/Effect)"', items[1])
+        if colour == 'TEAL':
+            tree = items[1].replace('Buildings/Capture/Haven/06Azure.xdb', 'Buildings/Capture/Sylvan/TEAL-effect.xdb')
+            block = block[:end].replace(items[1], tree, 1) + block[end:]
+            end = block.index('</schemes>')
+        return block[:end] + '\n\t\t\t\t\t' + banner + '\n\t\t\t\t' + block[end:]
+
+    schemes_xml = re.sub(r'<ID>PCOLOR_([A-Z]+)</ID>.*?</obj>', add_scheme, schemes_xml, flags=re.S)
+    entries['UI/RefTables/PlayerColourSchemes.xdb'] = schemes_xml.encode()
+    return entries
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--stock', required=True)
@@ -495,21 +553,8 @@ def main():
         add(base + '.dds', scaled)
         add(base + '.xdb', texture_xdb(f'Naga_{i}.(Texture).dds', f'/UI/MissionObjectives/KingdomOverview/Naga_{i}.tga', 128, 128, icon_tpl))
 
-    # ---- 6b. player colour schemes: append the Naga banner (item 9) to every colour from the coloured Sylvan banner
-    # (the Sanctuary mod has no own flag textures; using the Rampart-coloured banner keeps the player colour readable).
-    schemes_xml = zs_data.read('UI/RefTables/PlayerColourSchemes.xdb').decode('utf-8')
-    colour_rx = re.compile(r'<ID>(PCOLOR_(?:RED|BLUE|GREEN|YELLOW|ORANGE|TEAL|PURPLE|BROWN))</ID>.*?</obj>', re.S)
-    def add_naga_scheme(m):
-        block = m.group(0)
-        ss = block.find('<schemes>'); se = block.find('</schemes>')
-        if ss < 0 or se < 0: return block
-        inner = block[ss + len('<schemes>'):se]
-        items = re.findall(r'<Item>.*?</Item>', inner, re.S)
-        if len(items) < 2: return block
-        rampart = items[1]  # index 1 = Rampart (Preserve) banner, copy as the Naga banner entry at index 9
-        return block[:se] + '\n\t\t\t\t\t' + rampart + '\n\t\t\t\t' + block[se:]
-    schemes_xml = colour_rx.sub(add_naga_scheme, schemes_xml)
-    add('UI/RefTables/PlayerColourSchemes.xdb', schemes_xml.encode('utf-8'))
+    # ---- 6b. player colour schemes and the Sanctuary possession marker
+    out.update(lotus_markers(zs_data.read('UI/RefTables/PlayerColourSchemes.xdb').decode('utf-8')))
 
     # ---- 7. race music: new descriptors + TableRaceMusic entry
     music_map = {

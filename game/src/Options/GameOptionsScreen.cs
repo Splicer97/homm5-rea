@@ -444,9 +444,12 @@ public partial class GameOptionsScreen : UiScreen
             scale.SelectionChanged += i => { VideoSettings.UiScaleSetting = Scales[i].Value; VideoSettings.Apply(); VideoSettings.Save(); RefreshAll(); };
         // Extended adventure zoom: a user-requested extension (not in the original) that lets the
         // adventure camera pull back much further and tilt more; stored per profile as h5r_adv_extended_zoom.
+        bool russianUi = H5.Core.Localization.RussianTexts.EnabledForOption(OptionsStore.Get(LanguageVar, "auto"));
         var zoomRow = cursor.Add("CheckBoxPanelTemplate");
-        Child(zoomRow, "DescView")?.SetText("<body>Extended map zoom");
-        zoomRow.TooltipText = "Lets the adventure map camera zoom out further and tilt from nearly top-down to a low view, beyond the original limits (H5Reborn extension).";
+        Child(zoomRow, "DescView")?.SetText(russianUi ? "<body>Расширенный зум карты" : "<body>Extended map zoom");
+        zoomRow.TooltipText = russianUi
+            ? "Позволяет камере на карте приключений сильнее отдаляться и наклоняться почти от вида сверху до низкого ракурса — сверх ограничений оригинала (расширение H5Reborn)."
+            : "Lets the adventure map camera zoom out further and tilt from nearly top-down to a low view, beyond the original limits (H5Reborn extension).";
         if (Child(zoomRow, "Button") is { } zoomBox)
         {
             int on = CheckedState(zoomBox);
@@ -463,8 +466,10 @@ public partial class GameOptionsScreen : UiScreen
         // camera limits (free rotation, wider pitch and zoom, more pan); off by default, so the stock
         // limits apply. Stored per profile as h5r_combat_extended_camera.
         var camRow = cursor.Add("CheckBoxPanelTemplate");
-        Child(camRow, "DescView")?.SetText("<body>Extended combat camera");
-        camRow.TooltipText = "Lets the combat camera rotate freely and zoom and tilt beyond the original limits (H5Reborn extension).";
+        Child(camRow, "DescView")?.SetText(russianUi ? "<body>Расширенная камера боя" : "<body>Extended combat camera");
+        camRow.TooltipText = russianUi
+            ? "Позволяет боевой камере свободно вращаться, а также сильнее отдаляться и наклоняться сверх ограничений оригинала (расширение H5Reborn)."
+            : "Lets the combat camera rotate freely and zoom and tilt beyond the original limits (H5Reborn extension).";
         if (Child(camRow, "Button") is { } camBox)
         {
             int on = CheckedState(camBox);

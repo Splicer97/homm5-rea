@@ -46,6 +46,13 @@ public partial class Character : Node3D
         else anim.LoopMode = mode;
         Player.SpeedScale = SpeedFactor(kind);
         Player.Play(Lib + kind, blendSeconds > 0 ? blendSeconds : 0);
+        if (ClipAttachments != null)
+            foreach (var (holder, part, kinds) in ClipAttachments)
+            {
+                bool active = kinds.Contains(kind);
+                holder.Visible = active;
+                part.SetAttachmentActive(active, kind == "death");
+            }
         CurrentKind = kind;
         CurrentLoops = loop;
         PlayCount++;
@@ -60,6 +67,15 @@ public partial class Character : Node3D
 
     /// <summary>The (AnimSet) the clips came from (for each kind's Sound/Effect refs), if any.</summary>
     public string? AnimSetPath { get; internal set; }
+
+    internal int FindAttachmentBone(string name)
+    {
+        for (int i = 0; i < Skeleton.GetBoneCount(); i++)
+            if (string.Equals(Skeleton.GetBoneName(i).ToString(), name, StringComparison.OrdinalIgnoreCase)) return i;
+        return -1;
+    }
+
+    internal List<(BoneAttachment3D Holder, Effects.ModelInstanceNode Part, HashSet<string> Kinds)>? ClipAttachments;
 
     internal const string Lib = "h5/";
 
@@ -179,6 +195,7 @@ public static class CharacterBuilder
         public readonly Dictionary<string, ClipVariants> ByKind = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Bone-glued model instances from the clips' (BasicSkelAnim) Effect refs (head, shoulders, chest, tail, weapon).</summary>
         public readonly List<H5.Assets.Effects.ModelInstanceDef> Attachments = new();
+        public readonly Dictionary<H5.Assets.Effects.ModelInstanceDef, HashSet<string>> AttachmentKinds = new();
     }
 
     /// <summary>A converted clip as built (loop mode None) and, made on first use, its looping copy. Neither is changed afterwards.</summary>
@@ -221,6 +238,49 @@ public static class CharacterBuilder
         return set;
     }
 
+    // These mod models reuse stock skeletons, with replacement body parts supplied by the
+    // animation effects. The bundled DDS conversion made parts of the old cutout masks opaque.
+    internal static bool IsSanctuaryCreature(string path) =>
+        path.StartsWith("Characters/Creatures/Sanctuary/", StringComparison.OrdinalIgnoreCase) ||
+        path.StartsWith("Characters/Creatures/Sanktuary/", StringComparison.OrdinalIgnoreCase) ||
+        path.StartsWith("new_creatures/sanctuary/", StringComparison.OrdinalIgnoreCase);
+
+    static void TrimCarrier(ModelAsset asset, SkeletonData skeleton)
+    {
+        asset.Mesh.Parts.RemoveAll(p => p.Name is "StaffShape" or "BodyGlowShape_0" or "BodyGlowShape_1" ||
+            asset.Materials.ElementAtOrDefault(p.MaterialIndex)?.DiffuseTexture?.EndsWith("/Blank.dds", StringComparison.OrdinalIgnoreCase) == true);
+        foreach (var part in asset.Mesh.Parts)
+        {
+            if (part.Skin is not { } skin) continue;
+            Func<string, bool>? hidden = part.Name switch
+            {
+                "Rakshasa_Kshatri_BodyShape" => b => b is not ("Neck|Head" or "Jaw" or "Chest" or "Spine"),
+                "bodyShape_0" => b => b.StartsWith("Lian"),
+                "Demon_meshShape" => b => b is "Head" or "Jaw" || b.Contains("Finger") || b.Contains("Thumb"),
+                "BodyShape_0" or "BodyShape_1" when asset.SourcePath.Contains("Kirin", StringComparison.OrdinalIgnoreCase)
+                    => b => b.Contains("_W") || b.EndsWith("_Thorn") || b is "Tail7" or "Tail8" or "Tail9" or "Tail10" or "Tail11" or "Tail12",
+                "BodyShape_0" or "BodyShape_1" when asset.SourcePath.Contains("Minotaur") || asset.SourcePath.Contains("Myrmidon")
+                    => b => b.StartsWith("Axe_") || b.StartsWith("Tail") || b.Contains("_Leg") || b.EndsWith("_Toe"),
+                _ => null
+            };
+            if (hidden == null) continue;
+            // The first skin slot identifies the carrier region. Drop whole triangles
+            // so no stretched slivers remain between a hidden limb and the visible body.
+            var omit = skeleton.Bones.Select(b => hidden(b.Name)).ToArray();
+            var skip = skin.Select(v => v.W0 > 0 && v.B0 < omit.Length && omit[v.B0]).ToArray();
+            var indices = part.Indices;
+            int count = 0;
+            for (int i = 0; i < indices.Length; i += 3)
+            {
+                if (skip[indices[i]] || skip[indices[i + 1]] || skip[indices[i + 2]]) continue;
+                indices[count++] = indices[i];
+                indices[count++] = indices[i + 1];
+                indices[count++] = indices[i + 2];
+            }
+            Array.Resize(ref part.Indices, count);
+        }
+    }
+
     static Template BuildTemplate(string modelPath, string? setPath)
     {
         var asset = new ModelLoader(Game.Instance.Xdb).Load(modelPath);
@@ -240,18 +300,32 @@ public static class CharacterBuilder
         if (skeleton == null || skeleton.Bones.Count == 0)
             return new Template { SetPath = setPath, Mesh = ModelBuilder.BuildMesh(asset, skinned: false) };
 
+        bool sanctuary = IsSanctuaryCreature(modelPath);
+        if (sanctuary) TrimCarrier(asset, skeleton);
         var t = new Template { SetPath = setPath, Skeleton = skeleton, Mesh = ModelBuilder.BuildMesh(asset, skinned: true) };
-        // The clips' Effect refs carry the worn model instances (Effects/Global.xdb): in the original engine the
-        // animation attaches them to named skeleton bones (GlueToNamedBone), e.g. the Sanctuary heroes' heads, chest,
-        // shoulders, tails and weapons. Keep one of each for the whole character.
-        foreach (var effectPath in animations.Values.Select(a => a.Entry.EffectHref)
-                     .Where(h => !string.IsNullOrEmpty(h)).Distinct(StringComparer.OrdinalIgnoreCase))
+        // A Sanctuary effect describes the outfit for that clip. In particular the same
+        // tail mesh has idle, move and death animations, and witches swap heads on death.
+        // Share identical parts across actions, but never combine mutually exclusive variants.
+        var seenEffects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (kind, animation) in animations)
         {
-            if (Effects.EffectAssets.Loader.LoadEffect(effectPath!) is not { } effect) continue;
+            var path = animation.Entry.EffectHref;
+            if (string.IsNullOrEmpty(path) || (!sanctuary && !seenEffects.Add(path))) continue;
+            if (Effects.EffectAssets.Loader.LoadEffect(path) is not { } effect) continue;
             foreach (var m in effect.Models)
-                if (!string.IsNullOrEmpty(m.GlueToNamedBone)
-                    && !t.Attachments.Any(x => x.ModelPath == m.ModelPath && x.GlueToNamedBone == m.GlueToNamedBone))
-                    t.Attachments.Add(m);
+            {
+                if (string.IsNullOrEmpty(m.GlueToNamedBone)) continue;
+                var part = t.Attachments.FirstOrDefault(x => x.ModelPath == m.ModelPath && x.GlueToNamedBone == m.GlueToNamedBone
+                    && (!sanctuary || (x.SkelAnimPath == m.SkelAnimPath && x.Position == m.Position
+                        && x.Rotation == m.Rotation && x.Scale == m.Scale)));
+                if (part == null)
+                {
+                    part = m;
+                    t.Attachments.Add(part);
+                    if (sanctuary) t.AttachmentKinds[part] = new(StringComparer.OrdinalIgnoreCase);
+                }
+                if (sanctuary) t.AttachmentKinds[part].Add(kind);
+            }
         }
         // Skinning uses Granny's stored inverse bind matrices (not the inverse of the rest
         // pose, which differs for some skeletons — see docs/formats/granny.md).
@@ -310,15 +384,15 @@ public static class CharacterBuilder
         foreach (var m in t.Attachments)
         {
             if (m.GlueToNamedBone is not { Length: > 0 } boneName) continue;
-            int bone = -1;
-            for (int i = 0; i < skel.GetBoneCount(); i++)
-                if (string.Equals(skel.GetBoneName(i).ToString(), boneName, StringComparison.OrdinalIgnoreCase)) { bone = i; break; }
+            int bone = node.FindAttachmentBone(boneName);
             if (bone < 0) continue;
             if (Effects.ModelInstanceNode.CreateAttachment(m) is not { } attachment) continue;
             var holder = new BoneAttachment3D { Name = "Attach_" + attachment.Name };
             holder.BoneIdx = bone;
             skel.AddChild(holder);
             holder.AddChild(attachment);
+            if (t.AttachmentKinds.TryGetValue(m, out var kinds) && kinds.Count < t.Clips.Count)
+                (node.ClipAttachments ??= new()).Add((holder, attachment, kinds));
         }
 
         var player = new AnimationPlayer { Name = "AnimationPlayer" };

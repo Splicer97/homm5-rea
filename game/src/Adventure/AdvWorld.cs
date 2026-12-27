@@ -1052,7 +1052,7 @@ public partial class AdvWorld : Node3D
             _session.S.Objects.TryGetValue(o.Index, out var os);
             if (os?.Removed == true) continue;
             (string?, string?) v;
-            try { var (model, animSet, _) = VisualFor(o, os); v = (model, animSet); } catch (Exception) { continue; /* the object pass reports it */ }
+            try { var (model, animSet, _) = VisualFor(o, os, out _); v = (model, animSet); } catch (Exception) { continue; /* the object pass reports it */ }
             yield return v;
         }
     }
@@ -1092,7 +1092,7 @@ public partial class AdvWorld : Node3D
             if (os?.Removed == true) continue;
             try
             {
-                var (model, animSet, _) = VisualFor(o, os);
+                var (model, animSet, _) = VisualFor(o, os, out _);
                 if (model != null && animSet != null) keys.UnionWith(CharacterBuilder.DecodedCacheKeys(model, animSet));
             }
             catch (Exception) { /* the object pass reports it */ }
@@ -1126,8 +1126,8 @@ public partial class AdvWorld : Node3D
             SyncMarker(index, o, os, null);
             return;
         }
-        var (model, animSet, localTransform) = VisualFor(o, os);
-        var key = model + "|" + animSet + "|" + localTransform;
+        var (model, animSet, localTransform) = VisualFor(o, os, out var exteriorEffect);
+        var key = model + "|" + animSet + "|" + localTransform + "|" + exteriorEffect;
         if (_objects.TryGetValue(index, out var existing))
         {
             if ((string?)existing.GetMeta("visual", "") == key) { SyncMarker(index, o, os, existing); return; }
@@ -1176,6 +1176,7 @@ public partial class AdvWorld : Node3D
         node.SetMeta("object", index);
         _floors[o.Pos.Floor].AddChild(node);
         _objects[index] = node;
+        if (exteriorEffect != null) Effects.EffectPlayer.Play(exteriorEffect, node);
         SyncMarker(index, o, os, node);
     }
 
@@ -1188,7 +1189,7 @@ public partial class AdvWorld : Node3D
     /// The owner's marker on a flagged object (CAdvMapFlagged 00452320): the effect is the PossesionMarker of the
     /// owner's colour scheme (UI/RefTables/PlayerColourSchemes, table 01022ce8 via 00a55b10) at the owner's race
     /// (008c0910: TownType − 3 for TOWN_HEAVEN..TOWN_STRONGHOLD, else 8; no owner → item 0 of the neutral scheme,
-    /// _BuildingFree_S), played at the object's position plus its shared PossessionMarkerTile (+0x84/+0x88, read by
+    /// _BuildingFree_S). Owned mines use the footprint centre. Other markers use the object's position plus its shared PossessionMarkerTile (+0x84/+0x88, read by
     /// 009ff010) turned by the object's rotation (vf 0xa8), at the object's height, with the object's angle (004b6170).
     /// On a change of owner (its 4th argument) 00452320 also plays RPGRoot's FLAGGED_CHANGEOWNER effect (00bcb530:
     /// Effects/_(Effect)/Buildings/Capture/Start_dust_S, a dust burst) through the same 004b6170 with a zero offset —
@@ -1197,10 +1198,12 @@ public partial class AdvWorld : Node3D
     void SyncMarker(int index, MapObject o, ObjState? os, Node3D? node)
     {
         string? href = null;
+        int owner = -1;
         if (node != null && AdvHud.IsFlagged(o))
         {
             var s = _session.S;
-            href = MarkerHref(s.Town(index)?.Owner ?? (os != null && os.Owner >= 0 ? os.Owner : o.Owner));
+            owner = s.Town(index)?.Owner ?? (os != null && os.Owner >= 0 ? os.Owner : o.Owner);
+            href = MarkerHref(owner);
         }
         bool ownerChanged = false;
         if (_markers.TryGetValue(index, out var cur))
@@ -1211,11 +1214,20 @@ public partial class AdvWorld : Node3D
             _markers.Remove(index);
         }
         if (href == null || node == null) return;
-        var tile = o.Shared.Raw?.Element("PossessionMarkerTile");
-        int mx = tile.Int("x", 0), my = tile.Int("y", 0);
-        var at = H5.Adventure.Map.Footprint.Place(o.Pos, (mx, my), o.Rot);
         var origin = node.Position;
-        var pos = new Vector3(origin.X + (at.X - o.Pos.X) * Unit, origin.Y, origin.Z - (at.Y - o.Pos.Y) * Unit);
+        float x, y;
+        if (owner >= 0 && o.Kind is ObjectKind.Mine or ObjectKind.AbandonedMine or ObjectKind.DwarvenWarren)
+        {
+            // Some mine markers sit on a corner. Keep the fractional centre of the rotated footprint.
+            (x, y) = H5.Rmg.RmgMinimap.Centre(o);
+        }
+        else
+        {
+            var tile = o.Shared.Raw?.Element("PossessionMarkerTile");
+            var at = Footprint.Place(o.Pos, (tile.Int("x", 0), tile.Int("y", 0)), o.Rot);
+            (x, y) = (at.X, at.Y);
+        }
+        var pos = origin + new Vector3((x - o.Pos.X) * Unit, 0, -(y - o.Pos.Y) * Unit);
         var fx = Effects.EffectPlayer.PlayAt(href, _floors[o.Pos.Floor], pos, o.Rot);
         if (fx != null) fx.AutoFree = false;
         _markers[index] = (href, fx);
@@ -1224,11 +1236,13 @@ public partial class AdvWorld : Node3D
     }
 
     /// <summary>The PossesionMarker effect of <paramref name="owner"/> (−1 none): its colour's scheme, item by race
-    /// (TownType − 3, else 8); no owner is PCOLOR_NEUTRAL item 0.</summary>
+    /// (TownType − 3 for stock, 9 for Sanctuary, else 8); no owner is PCOLOR_NEUTRAL item 0.</summary>
     public string? MarkerHref(int owner)
     {
         var player = owner >= 0 ? _session.S.Players.Find(p => p.Index == owner) : null;
-        int race = player == null ? 0 : TownTypeValue(player.Race) is int t and >= 3 and < 11 ? t - 3 : 8;
+        // Index 8 is the neutral fallback even in a coloured scheme. The Naga pak appends its lotus after it.
+        int race = player == null ? 0 : player.Race == "TOWN_NAGA" ? 9
+            : TownTypeValue(player.Race) is int t and >= 3 and < 11 ? t - 3 : 8;
         if (MarkerSchemes().TryGetValue(player?.Colour is { Length: > 0 } c ? c : "PCOLOR_NEUTRAL", out var list) && race < list.Count)
             return list[race] is { Length: > 0 } m ? m : null;
         return null;
@@ -1286,8 +1300,9 @@ public partial class AdvWorld : Node3D
     }
 
     /// <summary>Model, animation set and extra local transform (an exterior Effect's glued/placed ModelInstance) for an object in its current state.</summary>
-    (string? Model, string? AnimSet, Transform3D Local) VisualFor(MapObject o, ObjState? os)
+    (string? Model, string? AnimSet, Transform3D Local) VisualFor(MapObject o, ObjState? os, out string? exteriorEffect)
     {
+        exteriorEffect = null;
         string? Href(XElement? root, string name, string file)
         {
             var h = (string?)root?.Element(name)?.Attribute("href");
@@ -1296,6 +1311,11 @@ public partial class AdvWorld : Node3D
         var shared = o.Shared;
         switch (o.Kind)
         {
+            case ObjectKind.Building when shared.Type == "BUILDING_MONOLITH_TWO_WAY":
+                // The building mesh is only the frame. The shared effect supplies the
+                // portal surface, animated lightning and glow at the same origin.
+                exteriorEffect = Href(shared.Raw, "Effect", shared.Path);
+                break;
             case ObjectKind.Monster:
             {
                 // Random monsters are rolled by the engine; show the creature actually standing there.
@@ -1345,8 +1365,13 @@ public partial class AdvWorld : Node3D
                     var exteriorFile = exterior!.Document?.Root == raw ? file : Href(raw, "Exterior", file) ?? file;
                     var modelHref = Href(item, "Model", exteriorFile);
                     var effectHref = Href(item, "Effect", exteriorFile);
-                    var local = modelHref != null && effectHref != null ? EffectModelTransform(effectHref, modelHref) : Transform3D.Identity;
-                    return (modelHref, null, local);
+                    var (local, effect) = TownExterior(modelHref, effectHref);
+                    exteriorEffect = effect;
+                    // Inferno shares one animation set, but only its city and capital have skeletons.
+                    var animSet = Href(exterior, "AnimSet", exteriorFile);
+                    if (animSet != null && (modelHref == null || Href(TryLoad(modelHref)?.Root, "Skeleton", modelHref) == null))
+                        animSet = null;
+                    return (modelHref, animSet, local);
                 }
                 if (!ReferenceEquals(raw, shared.Raw)) return (Href(raw, "Model", file), Href(raw, "AnimSet", file), Transform3D.Identity);
                 break;
@@ -1355,22 +1380,19 @@ public partial class AdvWorld : Node3D
         return (shared.ModelPath, Href(shared.Raw, "AnimSet", shared.Path), Transform3D.Identity);
     }
 
-    /// <summary>
-    /// The placement of an exterior model inside its Effect (Naga's sanctuary_fort is authored at ~30 units and wrapped
-    /// in a ModelInstance with Scale 0.335 and an offset). Stock town effects have no ModelInstance for the town model,
-    /// so they keep the identity transform.
-    /// </summary>
-    static Transform3D EffectModelTransform(string effectHref, string model)
+    // Stock upgrades add particles and animated geometry at the town origin. The Sanctuary
+    // effect instead wraps the town itself, so apply its placement once without spawning a duplicate.
+    static (Transform3D Local, string? Effect) TownExterior(string? model, string? effectHref)
     {
-        var def = Effects.EffectAssets.Loader.LoadEffect(effectHref);
-        if (def == null) return Transform3D.Identity;
+        if (model == null || effectHref == null || Effects.EffectAssets.Loader.LoadEffect(effectHref) is not { } def)
+            return (Transform3D.Identity, null);
         foreach (var m in def.Models)
         {
             if (!string.Equals(H5.Core.IO.PakFileSystem.Normalize(m.ModelPath), H5.Core.IO.PakFileSystem.Normalize(model), StringComparison.OrdinalIgnoreCase)) continue;
             var src = System.Numerics.Matrix4x4.CreateFromQuaternion(m.Rotation) * System.Numerics.Matrix4x4.CreateTranslation(m.Position);
-            return ModelBuilder.ToGodot(src).ScaledLocal(Vector3.One * m.Scale);
+            return (ModelBuilder.ToGodot(src).ScaledLocal(Vector3.One * m.Scale), null);
         }
-        return Transform3D.Identity;
+        return (Transform3D.Identity, effectHref);
     }
 
     /// <summary>Stock town object per faction (MapObjects/*.(AdvMapTownShared).xdb).</summary>
@@ -1501,16 +1523,12 @@ public partial class AdvWorld : Node3D
     /// <summary>One step of a plotted path: tile and marker kind.</summary>
     public enum Marker { Available, Gray, Contested }
 
-    readonly Dictionary<string, (ArrayMesh Mesh, ModelAsset Model)?> _plotCache = new();
+    readonly Dictionary<string, Godot.Mesh?> _plotCache = new();
 
-    /// <summary>
-    /// Shows a plotted path with the original HeroPlotitng markers for the hero's town type
-    /// (TownTypesInfo plotting): Point* along the way, Target* at the end; Available (green)
-    /// for steps reachable this turn, Gray for later days, Contested (red) when the target is a fight.
-    /// </summary>
     /// <summary>The shown route markers with their tiles, in route order (for <see cref="PassPath"/>).</summary>
     readonly List<(Tile Tile, Node3D Node)> _pathNodes = new();
 
+    /// <summary>Draws the town's route points and final target, coloured by reachability and danger.</summary>
     /// <param name="ghost">A ghost's route: 00ce9a80 returns TownTypesInfo GhostPlotting (+0x68) instead of plotting when the
     /// army's vf 0x30 (its ghost) is set.</param>
     public void ShowPath(string townType, IReadOnlyList<(Tile Tile, Marker Kind)> steps, bool ghost = false)
@@ -1521,8 +1539,8 @@ public partial class AdvWorld : Node3D
         {
             bool last = i == steps.Count - 1;
             var (tile, kind) = steps[i];
-            if (PlotMesh(townType, last, kind, ghost) is not { } entry) continue;
-            var node = new MeshInstance3D { Mesh = entry.Mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            if (PlotMesh(townType, last, kind, ghost) is not { } mesh) continue;
+            var node = new MeshInstance3D { Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             // Markers are projected on the terrain in the original; lifted a little so the
             // tile-centre height (bilinear) never puts them under the actual triangles.
             node.Position = HeroStandPoint(tile) + new Vector3(0, 0.3f, 0);
@@ -1556,10 +1574,13 @@ public partial class AdvWorld : Node3D
         if (IsInstanceValid(n)) n.QueueFree();
     }
 
-    (ArrayMesh Mesh, ModelAsset Model)? PlotMesh(string townType, bool target, Marker kind, bool ghost = false)
+    Godot.Mesh? PlotMesh(string townType, bool target, Marker kind, bool ghost = false)
     {
         var key = $"{townType}|{target}|{kind}|{ghost}";
         if (_plotCache.TryGetValue(key, out var cached)) return cached;
+        if (townType == "TOWN_NAGA" && !ghost)
+            return _plotCache[key] = SanctuaryMarker(target, kind);
+
         const string table = "GameMechanics/RefTables/TownTypesInfo.xdb";
         string field = (target ? "Target" : "Point") + kind switch { Marker.Available => "Available", Marker.Contested => "Contested", _ => "Gray" };
         string? PathFor(string type)
@@ -1569,9 +1590,25 @@ public partial class AdvWorld : Node3D
             return string.IsNullOrEmpty(h) ? null : XdbRef.Parse(h, table).Path;
         }
         // Heroes without a town of their own (neutral races) fall back to the Haven markers.
-        (ArrayMesh Mesh, ModelAsset Model)? result = null;
-        if (Mesh(PathFor(townType) ?? PathFor("TOWN_HEAVEN")) is { } r) result = (SelfLitDecal((r.Mesh, r.Model)), r.Model);
-        return _plotCache[key] = result;
+        return _plotCache[key] = Mesh(PathFor(townType) ?? PathFor("TOWN_HEAVEN")) is { } r
+            ? SelfLitDecal((r.Mesh, r.Model)) : null;
+    }
+
+    static PlaneMesh SanctuaryMarker(bool target, Marker kind)
+    {
+        // The wave points along local +X, the same heading as the other towns' steps.
+        var texture = GD.Load<Texture2D>(target ? "res://assets/sanctuary/route_lotus.svg" : "res://assets/sanctuary/route_step.svg");
+        var tint = kind switch
+        {
+            Marker.Contested => new Vector3(1f, 0.16f, 0.08f),
+            Marker.Gray => new Vector3(0.48f, 0.48f, 0.48f),
+            _ => new Vector3(0.08f, 0.95f, 0.68f),
+        };
+        var material = new ShaderMaterial { Shader = SelfLitDecalShader, RenderPriority = 10 };
+        material.SetShaderParameter("tex", texture);
+        material.SetShaderParameter("has_tex", true);
+        material.SetShaderParameter("tint", tint);
+        return new PlaneMesh { Size = Vector2.One * Unit * (target ? 1.48f : 0.9f), Material = material };
     }
 
     // As the StandardMaterial3D it replaces (unshaded, additive, both sides, no depth write, no repeat), times the fog of
@@ -1587,12 +1624,13 @@ public partial class AdvWorld : Node3D
             #include "res://src/Render/H5Lit.gdshaderinc"
             uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
             uniform bool has_tex = false;
+            uniform vec3 tint = vec3(1.0);
             varying float war;
             void vertex() { war = h5_warfog_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz); }
             void fragment() {
                 vec4 t = has_tex ? texture(tex, UV) : vec4(1.0);
                 // Added on the target in gamma space as D3D9 does (h5_blend_add; Forward+ alone adds in linear space).
-                vec3 add = h5_gamma(t.rgb) * war;
+                vec3 add = h5_gamma(t.rgb) * tint * war;
                 ALBEDO = h5_blend_add(OUTPUT_IS_SRGB ? add : add * t.a, H5_SCREEN_DST);
                 ALPHA = OUTPUT_IS_SRGB ? t.a : 1.0;
             }

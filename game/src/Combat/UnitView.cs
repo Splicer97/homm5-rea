@@ -544,6 +544,16 @@ void fragment() {
         if (e.SoundHref is { } snd) Audio.SoundLibrary.Play(snd, this);
     }
 
+    // Playback and the cinematic timeline must use the same action key and duration.
+    // The basic Sanctuary Myrmidon has only attack01.
+    internal string AttackClip(AttackKind attack, int variation)
+    {
+        if (attack == AttackKind.Ranged && Has("rangeattack")) return "rangeattack";
+        if (attack is AttackKind.Melee or AttackKind.Retaliation && Has("attack01")
+            && (!Has("attack00") || variation % 2 == 1)) return "attack01";
+        return Has("attack00") ? "attack00" : "attack";
+    }
+
     public bool Has(string kind) => CharacterFor(kind) is { } c && c.Has(kind);
 
     /// <summary>Real-time length of a clip (its (BasicSkelAnim) SpeedFactor applied).</summary>

@@ -528,20 +528,24 @@ public partial class HeroScreen : Control
     }
 
     /// <summary>WindowProgressBar: its Forward texture (BackgroundSimpleScallingTexture) cropped to the fraction.</summary>
-    internal static void SetProgress(UiNode bar, float fraction)
+    internal static void SetProgress(UiNode bar, float fraction, Texture2D? forward = null)
     {
         bar.SetMeta("progress", Math.Clamp(fraction, 0f, 1f));
         if (bar.GetNodeOrNull<Control>("_Fill") is not { } clip)
         {
             clip = new Control { Name = "_Fill", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
-            clip.AddChild(new TextureRect
+            var rect = new TextureRect
             {
-                Texture = ProgressTexture(bar), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.Scale, MouseFilter = MouseFilterEnum.Ignore,
-            });
+            };
+            clip.AddChild(rect);
             bar.AddChild(clip);
             bar.Resized += () => LayoutProgress(bar, clip);
+            SetProgressTexture(bar, rect, forward);
         }
+        else if (forward != null)
+            SetProgressTexture(bar, (TextureRect)clip.GetChild(0), forward);
         LayoutProgress(bar, clip);
     }
 
@@ -550,6 +554,38 @@ public partial class HeroScreen : Control
         float f = bar.HasMeta("progress") ? bar.GetMeta("progress").AsSingle() : 0f;
         ((TextureRect)clip.GetChild(0)).Size = bar.Size;
         clip.Size = new Vector2(bar.Size.X * f, bar.Size.Y);
+    }
+
+    static void SetProgressTexture(UiNode bar, TextureRect rect, Texture2D? forward)
+    {
+        var tex = forward ?? ProgressTexture(bar);
+        if (tex == null)
+        {
+            rect.Texture = null;
+            return;
+        }
+        var (sw, sh) = ProgressSourceSize(bar, tex);
+        if (rect.Texture is AtlasTexture atlas && atlas.Atlas == tex
+            && atlas.Region == new Rect2(0, 0, sw, sh)) return;
+        rect.Texture = new AtlasTexture { Atlas = tex, Region = new Rect2(0, 0, sw, sh) };
+    }
+
+    /// <summary>The BackgroundSimpleScallingTexture's Size (the source region of its texture): Player1.dds is 512×64,
+    /// its 502×37 content is the bar's fill.</summary>
+    static (int W, int H) ProgressSourceSize(UiNode bar, Texture2D tex)
+    {
+        var fwd = (string?)bar.Window.RawShared?.Element("Forward")?.Attribute("href");
+        var from = bar.Window.SharedPath ?? bar.Window.SourcePath;
+        if (!string.IsNullOrEmpty(fwd) && !string.IsNullOrEmpty(from))
+        {
+            var bg = XdbRef.Parse(fwd, from).Path;
+            if (Game.Instance.Fs.Exists(bg) && Game.Instance.Xdb.Load(bg).Root?.Element("Size") is { } sz)
+            {
+                int w = sz.Int("x", 0), h = sz.Int("y", 0);
+                if (w > 0 && h > 0) return (w, h);
+            }
+        }
+        return (tex.GetWidth(), tex.GetHeight());
     }
 
     static Texture2D? ProgressTexture(UiNode bar)

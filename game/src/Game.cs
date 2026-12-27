@@ -310,6 +310,10 @@ public partial class Game : Node
         Image? image;
         using (Dev.LoadTrace.Time("texture decode")) image = LoadDds(bytes, path);
         if (image == null) return null;
+        // The mod's repaired RGBA textures have only the full resolution level. Without
+        // mipmaps the fine scale and hair patterns shimmer at combat camera distances.
+        if (!image.HasMipmaps() && !image.IsCompressed() && Render.CharacterBuilder.IsSanctuaryCreature(path))
+            image.GenerateMipmaps();
         ImageTexture tex;
         using (Dev.LoadTrace.Time("texture upload")) tex = ImageTexture.CreateFromImage(image);
         // The texture holds its own copy (on the GPU); free the decoded image now instead of whenever the GC

@@ -1577,12 +1577,6 @@ public partial class CombatScreen : Control
         // The strike core (exe 00a673c0) stores the strike's start in the fight event: ATTACK_START, RETALIATE_START for
         // the retaliation; once per strike.
         if (strike) _cine.Mark(retaliation ? CinematicCameras.Moment.RetaliateStart : CinematicCameras.Moment.AttackStart);
-        string kind = a.Kind switch
-        {
-            AttackKind.Ranged => "rangeattack",
-            AttackKind.Hero => "attack00",
-            _ => "attack00",
-        };
         if (attackerNode is UnitView diver && _diveLanding == diver.UnitId)
         {
             // Battle Dive finish (exe 008a9220 case 0x9b): the griffins dive down at the landing cell with specability2
@@ -1591,9 +1585,7 @@ public partial class CombatScreen : Control
         }
         else if (attackerNode is UnitView u)
         {
-            if (!u.Has(kind)) kind = u.Has("attack00") ? "attack00" : "attack";
-            if (a.Kind is AttackKind.Melee or AttackKind.Retaliation && u.Has("attack01") && (Session.Battle.State.TurnCounter + a.Target) % 2 == 1)
-                kind = "attack01";
+            string kind = u.AttackClip(a.Kind, Session.Battle.State.TurnCounter + a.Target);
             u.PlayAction(kind);
             float action = u.ActionTime(kind), length = u.Length(kind);
             // A double shot (exe 00a64980: ability 0x2c ELVES_DOUBLE_SHOT forces two missile records; 00a6fef0: record

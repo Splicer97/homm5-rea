@@ -82,6 +82,7 @@ public partial class AdvHud : Control
         if (!_ghostLook && _waitingLook == _screen.Session.IsHumanTurn) ApplyButtonStates();
         UpdateNextHero();
         UpdateMoveHero();
+        UpdateEnemyTurnProgress(delta);
     }
 
     /// <summary>Ghost Mode's part of 0058d9f0 (set by the ghost controller): whether the selected ghost has a route of one
@@ -396,24 +397,59 @@ public partial class AdvHud : Control
 
     // ---------------------------------------------------------------- enemy turn
 
+    /// <summary>Seconds the enemy-turn progress bar takes to fill from empty to full for one opponent.</summary>
+    const float EnemyTurnFillSeconds = 4f;
+    int _enemyTurnPlayer = -1;
+    float _enemyTurnProgress;
+    Texture2D? _enemyTurnTexture;
+
     public void ShowEnemyTurn(int playerIndex)
     {
         var box = Screen.Find("EnemyTurnBox");
         if (box == null) return;
-        box.Visible = playerIndex >= 0;
+        bool show = playerIndex >= 0;
+        box.Visible = show;
+        if (!show)
+        {
+            _enemyTurnPlayer = -1;
+            _enemyTurnProgress = 0f;
+            _enemyTurnTexture = null;
+            return;
+        }
         // Simultaneous turns: a human who ended its turn waits for the others (T_WAIT_FOR_PLAYERS).
         bool waiting = Ui.Net.LobbyService.Instance?.Adventure?.Replica.WaitingForPlayers == true;
         Screen.Find("EnemyTurnBox/Text")?.SetText(waiting ? UiResources.Instance.Text("UI/AdventureScreen/EnemyTurnBox/WaitForPlayers.txt") : null);
-        if (playerIndex >= 0 && !waiting)
+        var colour = _screen.Session.S.Players.Find(p => p.Index == playerIndex)?.Colour ?? "";
+        int ci = AdvColors.ColourModelIndex(colour);
+        if (!waiting)
         {
             // EnemyTurn.txt: "Player <value=PlayerID> turn", filled with the colour name from the
             // box's related texts color_1..color_8 (Red, Blue, … in ColourModels order).
-            var colour = _screen.Session.S.Players.Find(p => p.Index == playerIndex)?.Colour ?? "";
-            int ci = AdvColors.ColourModelIndex(colour);
             var name = UiResources.Instance.Text($"UI/AdventureScreen/EnemyTurnBox/color_{Math.Max(1, ci)}.txt") ?? $"{playerIndex + 1}";
             Screen.Find("EnemyTurnBox/Text")?.SetValue("PlayerID", UiResources.StripMarkup(name).Trim());
         }
+        if (_enemyTurnPlayer != playerIndex)
+        {
+            _enemyTurnPlayer = playerIndex;
+            _enemyTurnProgress = 0f;
+            // The stock progress bar takes its Forward texture from the enemy player's colour
+            // (EnemyTurn.(WindowRelatedTextures): Player1..Player8). Keep the data's default when absent.
+            string key = "Player" + Math.Clamp(ci, 1, 8);
+            _enemyTurnTexture = box.Window.RelatedTextures.TryGetValue(key, out var path)
+                ? UiResources.Instance.Texture(path) : null;
+            if (Screen.Find("EnemyTurnBox/Progress") is { } bar)
+                Hero.HeroScreen.SetProgress(bar, 0f, _enemyTurnTexture);
+        }
         CenterEnemyTurnText();
+    }
+
+    /// <summary>Fills the enemy-turn Progress bar while an opponent (or the simultaneous-turn wait) is shown.</summary>
+    void UpdateEnemyTurnProgress(double delta)
+    {
+        if (_enemyTurnPlayer < 0 || _enemyTurnProgress >= 1f) return;
+        _enemyTurnProgress = Math.Min(1f, _enemyTurnProgress + (float)(delta / EnemyTurnFillSeconds));
+        if (Screen.Find("EnemyTurnBox/Progress") is { } bar)
+            Hero.HeroScreen.SetProgress(bar, _enemyTurnProgress, _enemyTurnTexture);
     }
 
     /// <summary>

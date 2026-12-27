@@ -90,6 +90,16 @@ def main():
         'Text/Game/Creatures/Sanctuary/Water_Ghost/Water_Ghost_Desc.txt': 'Духи источника — это главные духи воды, связанные с чистейшими водами. Таким образом, их можно найти в источниках и водопадах, расположенных рядом с жилами или нексусами Водного Дракона. Часто вызываемые жречеством наг для участия в одном из обрядов очищения, они также охраняют воинов-наг на поле битвы, объединяясь с этими союзниками и обеспечивая им духовную и магическую защиту.',
         'Text/Game/Heroes/Specializations/Naga/Blade_Master/Description.txt': 'Духи источника, ледяные фантомы и кристальные призраки в армии героя получают +1 бонус к атаке и защите за каждые два уровня героя, начиная с уровня 1.',
         'Text/Game/Heroes/Specializations/Naga/Elven_Fury/Description.txt': 'Духи источника, каппы и мирмидоны в армии героя получают способность «Ярость».',
+        # Sanctuary town-hall line: the stock Russian names/descriptions of the other factions
+        # (Village Hall = Дом старейшин, Town Hall = Ратуша, City Hall = Магистрат, Capitol = Капитолий).
+        'Text/Game/TownBuildings/Naga/Town_Hall/Village_Hall_Name.txt': 'Дом старейшин',
+        'Text/Game/TownBuildings/Naga/Town_Hall/Town_Hall_Name.txt': 'Ратуша',
+        'Text/Game/TownBuildings/Naga/Town_Hall/City_Hall_Name.txt': 'Магистрат',
+        'Text/Game/TownBuildings/Naga/Town_Hall/Capitol_Name.txt': 'Капитолий',
+        'Text/Game/TownBuildings/Naga/Town_Hall/Village_Hall_Description.txt': 'Дом старейшин открывает новые возможности для строительства и ежедневно приносит в казну 500 золотых.',
+        'Text/Game/TownBuildings/Naga/Town_Hall/Town_Hall_Description.txt': '<color_default>Улучшение дома старейшин.<br>\r\n<color_bright>Ратуша открывает новые возможности для строительства и ежедневно приносит в казну 1000 золотых.',
+        'Text/Game/TownBuildings/Naga/Town_Hall/City_Hall_Description.txt': '<color_default>Улучшение ратуши.<br>\r\n<color_bright>Магистрат открывает новые возможности для строительства и ежедневно приносит в казну 2000 золотых.',
+        'Text/Game/TownBuildings/Naga/Town_Hall/Capitol_Description.txt': '<color_default>Улучшение магистрата.<br>\r\n<color_bright>Ежедневно капитолий приносит вашему королевству 4000 золотых.',
         **honor.texts(ru=True),
         **sanctuary.texts(ru=True),
     }

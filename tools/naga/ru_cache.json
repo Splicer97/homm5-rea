@@ -561,7 +561,7 @@
 ],
 "Text/Game/TownBuildings/Naga/Town_Hall/Capitol_Description.txt": [
 "<color_default>An upgrade of the City Hall.<br>\r\n\r\n<color_bright>The Capitol earns your kingdom 4000 gold per day.",
-"<color_default>Улучшение мэрии.<br>\r\n\r\n<color_bright>Капитолий приносит вашему королевству 4000 золотых в день."
+"<color_default>Улучшение магистрата.<br>\r\n<color_bright>Ежедневно капитолий приносит вашему королевству 4000 золотых."
 ],
 "Text/Game/TownBuildings/Naga/Town_Hall/Capitol_Name.txt": [
 "Capitol",
@@ -569,15 +569,15 @@
 ],
 "Text/Game/TownBuildings/Naga/Town_Hall/City_Hall_Description.txt": [
 "<color_default>An upgrade of the Town Hall.<br>\r\n\r\n<color_bright>The City Hall allows you to purchase town structures and earns your kingdom 2000 gold per day.",
-"<color_default>Улучшение Ратуши.<br>\r\n\r\n<color_bright>Ратуша позволяет вам покупать городские постройки и зарабатывать вашему королевству 2000 золотых в день."
+"<color_default>Улучшение ратуши.<br>\r\n<color_bright>Магистрат открывает новые возможности для строительства и ежедневно приносит в казну 2000 золотых."
 ],
 "Text/Game/TownBuildings/Naga/Town_Hall/City_Hall_Name.txt": [
 "City Hall",
-"ратуша"
+"Магистрат"
 ],
 "Text/Game/TownBuildings/Naga/Town_Hall/Town_Hall_Description.txt": [
 "<color_default>An upgrade of the Village Hall.<br>\r\n\r\n<color_bright>The Town Hall allows you to purchase town structures and earns your kingdom 1000 gold per day.",
-"<color_default>Улучшение деревенского совета.<br>\r\n\r\n<color_bright>Ратуша позволяет вам приобретать городские постройки и зарабатывать вашему королевству 1000 золотых в день."
+"<color_default>Улучшение дома старейшин.<br>\r\n<color_bright>Ратуша открывает новые возможности для строительства и ежедневно приносит в казну 1000 золотых."
 ],
 "Text/Game/TownBuildings/Naga/Town_Hall/Town_Hall_Name.txt": [
 "Town Hall",
@@ -585,11 +585,11 @@
 ],
 "Text/Game/TownBuildings/Naga/Town_Hall/Village_Hall_Description.txt": [
 "The Village Hall allows you to purchase town structures and earns your kingdom 500 gold per day.",
-"Деревенский Ратуша позволяет вам покупать городские постройки и зарабатывать вашему королевству 500 золотых в день."
+"Дом старейшин открывает новые возможности для строительства и ежедневно приносит в казну 500 золотых."
 ],
 "Text/Game/TownBuildings/Naga/Town_Hall/Village_Hall_Name.txt": [
 "Village Hall",
-"Деревенский Холл"
+"Дом старейшин"
 ],
 "Text/Game/Towns/Naga/Name.txt": [
 "Sanctuary City",

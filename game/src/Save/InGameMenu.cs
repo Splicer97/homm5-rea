@@ -1,4 +1,5 @@
 using Godot;
+using H5.Core.Ui;
 using H5Reborn.Adventure;
 using H5Reborn.Options;
 using H5Reborn.Ui;
@@ -12,10 +13,39 @@ namespace H5Reborn.Save;
 /// </summary>
 public static class InGameMenu
 {
+    internal static UiScreen Create()
+    {
+        var menu = new UiScreen("UI/EscMenu.(WindowScreen).xdb") { MouseFilter = Control.MouseFilterEnum.Stop };
+        if (menu.Find("EscPanel") is not { } panel || menu.Find("QuitToWindowsBtn") is not { } quit
+            || panel.Window.Background is not { Kind: UiDrawableKind.SimpleTexture } paper
+            || UiResources.Instance.Texture(paper.DdsPath) is not { } texture) return menu;
+
+        // The Russian caption embeds a smaller font. Let the button state supply its normal style.
+        quit.SetText(UiResources.StripMarkup(quit.OwnText));
+        int extra = Mathf.CeilToInt(quit.MeasureText(0).X) + 8 - quit.Window.Rect.W;
+        if (extra <= 0) return menu;
+
+        // Keep the right anchor and the rolled ends. Stretch only the plain middle of the parchment.
+        var rect = panel.Window.Rect;
+        panel.Window.Placement.Size = (new Int2(rect.W + extra, rect.H), true);
+        foreach (var button in panel.Window.Children.Where(w => w.Type == "WindowMSButton"))
+            button.Placement.Size = (new Int2(button.Rect.W + extra, button.Rect.H), true);
+        panel.Window.Background = null;
+        panel.AddChild(new NinePatchRect
+        {
+            Texture = texture, RegionRect = new Rect2(0, 0, rect.W, rect.H),
+            PatchMarginLeft = 104, PatchMarginRight = 80,
+            AnchorRight = 1, AnchorBottom = 1, ShowBehindParent = true,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        });
+        return menu;
+    }
+
     public static void Show(AdventureScreen screen, Action returnToMainMenu)
     {
         var layer = screen.DialogLayer;
-        var menu = new UiScreen("UI/EscMenu.(WindowScreen).xdb") { MouseFilter = Control.MouseFilterEnum.Stop, Name = "EscMenu" };
+        var menu = Create();
+        menu.Name = "EscMenu";
         if (menu.Find("SaveBtn") is { } save) save.Enabled = SaveManager.CannotSave(screen) == null;
         // 00759d90: Surrender shown, and RestartMissionBtn hidden, only in a hot-seat game (byte 1 of the world's game-mode
         // record, world vf 0x14).

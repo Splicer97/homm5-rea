@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="edge" x1="0" y1="0" x2=".55" y2="1">
+      <stop stop-color="#fff"/><stop offset=".47" stop-color="#ccc"/><stop offset="1" stop-color="#555"/>
+    </linearGradient>
+    <linearGradient id="bark" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#bcbcbc"/><stop offset=".6" stop-color="#aaa"/><stop offset="1" stop-color="#939393"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bark)" stroke="url(#edge)" stroke-width="5" stroke-linejoin="round" fill-rule="evenodd"
+    d="M128 14 C97 14 82 32 78 54 C76 64 72 69 61 72
+       C13 82 12 143 66 151 Q91 155 91 175 L91 199 Q91 216 55 223
+       L117 223 L128 241 L139 223 L201 223 Q165 216 165 199 L165 175
+       Q165 155 190 151 C244 143 243 82 195 72 Q180 69 178 54 C174 32 159 14 128 14Z
+       M128 126 C115 111 112 94 128 94 C144 94 141 111 128 126Z
+       M117 138 C94 136 89 117 100 116 Q112 114 117 138Z
+       M139 138 C162 136 167 117 156 116 Q144 114 139 138Z"/>
+</svg>

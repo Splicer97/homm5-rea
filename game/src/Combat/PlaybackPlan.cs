@@ -221,10 +221,7 @@ public partial class CombatScreen
                     if (attacker != null)
                     {
                         var u = attacker.View;
-                        string kind = a.Kind == AttackKind.Ranged ? "rangeattack" : "attack00";
-                        if (!u.Has(kind)) kind = u.Has("attack00") ? "attack00" : "attack";
-                        if (a.Kind is AttackKind.Melee or AttackKind.Retaliation && u.Has("attack01") && (Session.Battle.State.TurnCounter + a.Target) % 2 == 1)
-                            kind = "attack01";
+                        string kind = u.AttackClip(a.Kind, Session.Battle.State.TurnCounter + a.Target);
                         float action = u.ActionTime(kind), length = u.Length(kind);
                         string? shotXdb = a.Kind == AttackKind.Ranged && target != null ? CreatureModels.ShotFor(u.CreatureId) : null;
                         if (strike && shotXdb == null) Moment(hitMoment, t + action);

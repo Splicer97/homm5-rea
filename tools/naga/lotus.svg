@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2=".45" y2="1">
+      <stop stop-color="#ffffff"/><stop offset=".45" stop-color="#cccccc"/><stop offset="1" stop-color="#444444"/>
+    </linearGradient>
+    <linearGradient id="petal" x1="0" y1="0" x2=".9" y2=".6">
+      <stop stop-color="#dcdcdc"/><stop offset=".5" stop-color="#ababab"/><stop offset="1" stop-color="#898989"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#rim)" stroke-width="5" stroke-linejoin="round" fill="url(#petal)" fill-rule="evenodd">
+    <path d="M128 19 C95 65 93 109 128 153 C163 109 161 65 128 19Z M128 65 Q113 90 128 116 Q143 90 128 65Z"/>
+    <path d="M38 61 C79 73 91 96 111 153 C70 142 47 118 38 61Z"/>
+    <path d="M218 61 C177 73 165 96 145 153 C186 142 209 118 218 61Z"/>
+    <path d="M12 120 C57 122 67 159 113 169 C73 193 35 167 12 120Z"/>
+    <path d="M244 120 C199 122 189 159 143 169 C183 193 221 167 244 120Z"/>
+    <path d="M128 166 Q160 196 218 185 Q195 215 145 207 L128 237 L111 207 Q61 215 38 185 Q96 196 128 166Z"/>
+  </g>
+</svg>

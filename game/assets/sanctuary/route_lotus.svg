@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="-128 -128 256 256">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#999"/>
+      <stop offset="1" stop-color="#000"/>
+    </radialGradient>
+  </defs>
+  <circle r="128" fill="url(#halo)"/>
+  <circle r="103" fill="none" stroke="#aaa" stroke-width="5"/>
+  <g fill="#ddd">
+    <path d="M0 -120 Q-42 -68 0 -29 Q42 -68 0 -120Z"/>
+    <path d="M120 0 Q68 -42 29 0 Q68 42 120 0Z"/>
+    <path d="M0 120 Q42 68 0 29 Q-42 68 0 120Z"/>
+    <path d="M-120 0 Q-68 42 -29 0 Q-68 -42 -120 0Z"/>
+  </g>
+  <path fill="#666" d="M0 -91 Q-17 -69 0 -47 Q17 -69 0 -91Z M91 0 Q69 -17 47 0 Q69 17 91 0Z M0 91 Q17 69 0 47 Q-17 69 0 91Z M-91 0 Q-69 17 -47 0 Q-69 -17 -91 0Z"/>
+  <path fill="#bbb" d="M-64 -64 Q-31 -62 -22 -22 Q-62 -31 -64 -64Z M64 -64 Q31 -62 22 -22 Q62 -31 64 -64Z M64 64 Q31 62 22 22 Q62 31 64 64Z M-64 64 Q-31 62 -22 22 Q-62 31 -64 64Z"/>
+  <circle r="19" fill="white"/>
+</svg>
