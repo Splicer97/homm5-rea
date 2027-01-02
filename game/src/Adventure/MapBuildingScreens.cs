@@ -367,6 +367,7 @@ public static class SeerHutBox
     {
         var game = adv.Session.Game;
         var o = adv.Session.Map.Objects[hut];
+        if (!H5.Adventure.Engine.Adventure.SeerHutHasQuest(o)) return;
         var q = o.Quest!;
         int human = adv.Session.Human.Index;
         if (game.SeerHutAlternateBox(human, hut))

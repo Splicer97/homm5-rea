@@ -225,13 +225,13 @@ public sealed partial class Adventure
                 // offer objective's state (hut −0x38 vf 0x10): 3 / 4 (handed in / failed) → the description is
                 // messagesFileRef[3] (00ce14d0(3) → 006e34b0: empty when the list is shorter); any state but 1 (not
                 // taken) → the objective's own text (vf 0x28 = 00c5f980: objective +0x48, the record's third text).
-                if (o.Quest == null || p == null) return t;
+                if (!SeerHutHasQuest(o) || p == null) return t;
                 if (os.QuestDoneBy.Contains(viewer) || os.QuestFailedBy.Contains(viewer))
                     t.DescRef = sh.Messages.Count > 3 ? sh.Messages[3] : null;
                 else if (os.QuestTakenBy.Contains(viewer))
                 {
                     t.DescRef = null;
-                    t.DescText = o.Quest.Objective.Description ?? "";
+                    t.DescText = o.Quest!.Objective.Description ?? "";
                 }
                 return t;
             }

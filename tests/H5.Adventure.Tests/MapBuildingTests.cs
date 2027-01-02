@@ -674,7 +674,7 @@ public class SeerHutTests(Fixture f)
         var saved = hut.Quest;
         bool Met(string kind, params string[] prm)
         {
-            hut.Quest = new Map.SeerQuest { Objective = new Map.MapObjective { Kind = kind, Parameters = prm.ToList() } };
+            hut.Quest = new Map.SeerQuest { Objective = new Map.MapObjective { Kind = kind, Parameters = prm.ToList() }, AwardType = "AWARD_EXPERIENCE", Experience = 1 };
             return g.SeerQuestMet(h, hut.Index);
         }
         try

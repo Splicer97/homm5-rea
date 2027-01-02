@@ -14,6 +14,15 @@ public sealed record AcceptSeerQuestCmd(int HeroId, int Hut) : AdvCommand;
 public sealed partial class Adventure
 {
     /// <summary>
+    /// Whether a Seer Hut is a real quest: the object constructor 004f2b50 builds the offer / quest objectives only
+    /// when the award type (+0xa4) is set. Without an award only the interactive object exists (WorldIds "Seer hut
+    /// 004f2b50"): A2C2M4's h1..h3, A2S1's butar_hut and A2S3's hut are disabled script triggers (OBJECT_TOUCH), not
+    /// quests, and visiting one opens no Seer Hut box.
+    /// </summary>
+    public static bool SeerHutHasQuest(MapObject o) =>
+        o.Quest is { } q && q.AwardType is not (null or "" or "AWARD_NONE");
+
+    /// <summary>
     /// What the quest asks for, resolved from its parameters: OBTAIN_ARTIFACT [artifact], ASSEMBLE_ARMY
     /// [creature, count], COLLECT_RESOURCES [resource, amount], ADVANCE_HEROES [count, level, hero name],
     /// DEFEAT_NEUTRALS [monster object name]. MANUAL quests are driven by the map script.
@@ -114,7 +123,8 @@ public sealed partial class Adventure
     {
         var o = Map.Objects.ElementAtOrDefault(hut);
         var os = S.Obj(hut);
-        if (o?.Quest is not { } q || os.QuestDoneBy.Contains(h.Owner)) return false;
+        if (o == null || !SeerHutHasQuest(o) || os.QuestDoneBy.Contains(h.Owner)) return false;
+        var q = o.Quest!;
         if (os.QuestTakenBy.Contains(h.Owner) && (SeerQuestFailed(h.Owner, hut) || os.QuestMetBy.Contains(h.Owner))) return true;
         return SeerConditionMet(h, hut, q);
     }
@@ -203,7 +213,7 @@ public sealed partial class Adventure
     void VisitSeerHut(HeroState h, MapObject o)
     {
         var os = S.Obj(o.Index);
-        if (o.Quest == null) { Emit(new ObjectVisited(h.Id, o.Index, o.Shared.Type)); return; }
+        if (!SeerHutHasQuest(o)) { Emit(new ObjectVisited(h.Id, o.Index, o.Shared.Type)); return; }
         PlayerByIndex(h.Owner)?.VisitedObjects.Add(o.Index);
         Emit(new ObjectVisited(h.Id, o.Index, os.QuestDoneBy.Contains(h.Owner) ? "seerhut:done" : os.QuestTakenBy.Contains(h.Owner) ? "seerhut" : "seerhut:offer"));
     }
@@ -213,7 +223,8 @@ public sealed partial class Adventure
     /// objective's recorded player (+0x16c, 00afb170) is another player — at the take (004f2560 checks with flags 3) or when
     /// the listener 00afb410 re-checks the players still active (flags 1). State 4 is final.
     /// </summary>
-    public bool SeerQuestFailed(int player, int hut) => S.Obj(hut).QuestFailedBy.Contains(player);
+    public bool SeerQuestFailed(int player, int hut) =>
+        Map.Objects.ElementAtOrDefault(hut) is { } o && SeerHutHasQuest(o) && S.Obj(hut).QuestFailedBy.Contains(player);
 
     /// <summary>
     /// Whether the visit opens the hut's alternate window (005a5d90 case 0x1d: hut vf 0x1c = 004f2660, the player's hidden
@@ -222,7 +233,8 @@ public sealed partial class Adventure
     /// result (vf 0x3c = 006ef1b0, which the box's confirm 00675e60 calls) is the hut callback of the box mode: mode 1
     /// accept (callback vf 0), modes 2 / 3 Complete (vf 4) — for a failed quest the hand-in that ends it without the award.
     /// </summary>
-    public bool SeerHutAlternateBox(int player, int hut) => SeerQuestFailed(player, hut) && !S.Obj(hut).QuestDoneBy.Contains(player);
+    public bool SeerHutAlternateBox(int player, int hut) =>
+        Map.Objects.ElementAtOrDefault(hut) is { } o && SeerHutHasQuest(o) && SeerQuestFailed(player, hut) && !S.Obj(hut).QuestDoneBy.Contains(player);
 
     /// <summary>
     /// The common objective's state listener (00afb410) for a player's quest objective entering state 2 (taken) with
@@ -259,7 +271,8 @@ public sealed partial class Adventure
     void SeerQuestCheck(int pl, HeroState? h, int hut, int flags = 3)
     {
         var os = S.Obj(hut);
-        if (Map.Objects.ElementAtOrDefault(hut)?.Quest is not { } q) return;
+        if (Map.Objects.ElementAtOrDefault(hut) is not { } o || !SeerHutHasQuest(o)) return;
+        var q = o.Quest!;
         if (!os.QuestTakenBy.Contains(pl) || os.QuestDoneBy.Contains(pl) || os.QuestFailedBy.Contains(pl)) return;
         if (os.QuestMetBy.Contains(pl))
         {
@@ -279,7 +292,7 @@ public sealed partial class Adventure
     /// </summary>
     void PurseChanged(PlayerState p)
     {
-        _questHuts ??= Map.Objects.Where(o => o.Quest != null).Select(o => o.Index).ToArray();
+        _questHuts ??= Map.Objects.Where(SeerHutHasQuest).Select(o => o.Index).ToArray();
         foreach (int hut in _questHuts)
             if (Map.Objects[hut].Quest!.Objective.Kind == "OBJECTIVE_KIND_COLLECT_RESOURCES") SeerQuestCheck(p.Index, null, hut);
         ObjEventResources(p.Index);   // the same slot checks the map's COLLECT_RESOURCES objectives
@@ -292,7 +305,7 @@ public sealed partial class Adventure
         var p = Current;
         var h = S.Hero(c.HeroId);
         var o = Map.Objects.ElementAtOrDefault(c.Hut);
-        if (o?.Quest == null) return "not a seer hut";
+        if (o == null || !SeerHutHasQuest(o)) return "not a seer hut";
         if (h == null || !h.Alive || h.Owner != p.Index || !HeroAt(h, o)) return "hero must visit the seer hut";
         var os = S.Obj(c.Hut);
         if (os.QuestDoneBy.Contains(p.Index) || !os.QuestTakenBy.Add(p.Index)) return "quest already taken";
@@ -302,7 +315,7 @@ public sealed partial class Adventure
         if (os.QuestBanPlayer >= 0 && os.QuestBanPlayer != p.Index) os.QuestFailedBy.Add(p.Index);
         // The KILL_CREATURES baseline (condition vf 8 = 00b427f0): the objective's state setter 00c5fec0 calls the condition's
         // vf 8(world, player) when the objective enters state 2, which the take (004f2560, vf 0x58(…, 2, 0)) does.
-        if (QuestRequirement(o.Quest) is ("kill", { } cr, _, _)) os.QuestKillBaseline[p.Index] = KilledCount(p.Index, cr);
+        if (QuestRequirement(o.Quest!) is ("kill", { } cr, _, _)) os.QuestKillBaseline[p.Index] = KilledCount(p.Index, cr);
         // 004f2560 then checks the quest objective with the taking hero (vf 0x60(world, player, 3, hero)).
         SeerQuestCheck(h, c.Hut);
         return null;
@@ -313,7 +326,8 @@ public sealed partial class Adventure
         var p = Current;
         var h = S.Hero(c.HeroId);
         var o = Map.Objects.ElementAtOrDefault(c.Hut);
-        if (o?.Quest is not { } q) return "not a seer hut";
+        if (o == null || !SeerHutHasQuest(o)) return "not a seer hut";
+        var q = o.Quest!;
         if (h == null || !h.Alive || h.Owner != p.Index || !HeroAt(h, o)) return "hero must visit the seer hut";
         if (!S.Obj(c.Hut).QuestTakenBy.Contains(p.Index)) return "quest not taken";
         var os = S.Obj(c.Hut);

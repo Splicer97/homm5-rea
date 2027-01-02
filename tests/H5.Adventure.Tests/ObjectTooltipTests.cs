@@ -294,7 +294,7 @@ public class ObjectTooltipTests(Fixture f)
         var (g, h) = Setup(f);
         var o = Obj(ObjectKind.SeerHut, "SEER_HUT", 900004, "n.txt", "d.txt", "first.txt", "second.txt", "extra.txt");
         Assert.Equal("d.txt", g.ObjectTooltip(h.Owner, h, o)!.DescRef);   // no quest
-        o.Quest = new SeerQuest { Objective = new MapObjective { Description = "Bring me a sword" } };
+        o.Quest = new SeerQuest { Objective = new MapObjective { Description = "Bring me a sword" }, AwardType = "AWARD_EXPERIENCE", Experience = 1 };
         var os = g.S.Obj(o.Index);
         var t = g.ObjectTooltip(h.Owner, h, o)!;
         Assert.Equal("d.txt", t.DescRef);

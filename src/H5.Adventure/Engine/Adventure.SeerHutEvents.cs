@@ -29,7 +29,7 @@ public sealed partial class Adventure
     /// <summary>Any hut quest of a hero-event kind taken and still open (else nothing is tracked).</summary>
     bool HeroQuestEventsActive()
     {
-        _questHuts ??= Map.Objects.Where(o => o.Quest != null).Select(o => o.Index).ToArray();
+        _questHuts ??= Map.Objects.Where(SeerHutHasQuest).Select(o => o.Index).ToArray();
         foreach (int hut in _questHuts)
         {
             if (QuestRequirement(Map.Objects[hut].Quest!).Kind is not ("army" or "artifact" or "level" or "kill")) continue;

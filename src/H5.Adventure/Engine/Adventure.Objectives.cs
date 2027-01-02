@@ -300,7 +300,7 @@ public sealed partial class Adventure
     /// </summary>
     void ObjEventHeroJoined(HeroState h)
     {
-        _questHuts ??= Map.Objects.Where(o => o.Quest != null).Select(o => o.Index).ToArray();
+        _questHuts ??= Map.Objects.Where(SeerHutHasQuest).Select(o => o.Index).ToArray();
         foreach (var k in new[] { "army", "artifact", "level" }) HeroQuestEvent(h, k, 1);
     }
 
@@ -314,8 +314,8 @@ public sealed partial class Adventure
     /// </summary>
     void ObjEventNeutralsDefeated(HeroState? h)
     {
-        if (S.Objectives == null && !Map.Objects.Any(o => o.Quest != null)) return;
-        _questHuts ??= Map.Objects.Where(o => o.Quest != null).Select(o => o.Index).ToArray();
+        if (S.Objectives == null && !Map.Objects.Any(SeerHutHasQuest)) return;
+        _questHuts ??= Map.Objects.Where(SeerHutHasQuest).Select(o => o.Index).ToArray();
         foreach (var p in S.Players.Where(p => p.Alive).OrderBy(p => p.Index).ToList())
         {
             if (S.Finished) return;
