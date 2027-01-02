@@ -383,18 +383,24 @@ public static class SeaSurface
                     // Not drawn into its own reflection: the mirrored camera is the one below the clip height (the sea
                     // is also on SeaLayer, which that camera leaves out; town water shares meshes with other parts).
                     if (CAMERA_POSITION_WORLD.y < h5_reflect_clip) discard;
+                    float lod = lake ? 1.75 : 0.0;
                     vec4 w = has_water_tex ? texture(water_tex, UV) : vec4(0.0, 0.0, 0.0, 1.0); // tex t3
+                    vec3 n = texture(bump, UV, lod).rgb * 2.0 - 1.0;  // tex t0, _bx2
+                    // Cross-fade the next atlas frame so the 16-frame water animation flows instead of popping at
+                    // each frame step (the lake code below already relied on the same pair of samples).
+                    if (frame_weight > 0.0) {
+                        if (has_water_tex) w = mix(w, texture(water_tex, next_uv), frame_weight);
+                        n = mix(n, texture(bump, next_uv, lod).rgb * 2.0 - 1.0, frame_weight);
+                    }
                     vec3 c = w.rgb;
                     if (has_reflection) {
-                        vec3 n = texture(bump, UV, lake ? 1.75 : 0.0).rgb * 2.0 - 1.0;  // tex t0, _bx2
                         // texm3x2pad / texm3x2tex: (u, v) = (sx·(0.1 nx + nz), sy·(0.1 ny + nz)), D3D screen 0..1, y up.
                         float sx = SCREEN_UV.x, sy = 1.0 - SCREEN_UV.y;
                         vec2 r = vec2(sx,sy) * (0.055 * n.xy + n.z);
                         if (lake) {
                             // The lake has no diffuse layer. Use the animated slopes
                             // alone, keeping the view stable between atlas frames.
-                            vec2 slope = mix(n.xy, texture(bump,next_uv,1.75).rg*2.0-1.0, frame_weight);
-                            r = vec2(sx,sy) * (1.0 + 0.1 * slope);
+                            r = vec2(sx,sy) * (1.0 + 0.1 * n.xy);
                         }
                         // SeaReflection renders the mirror image flipped left-right (a proper camera); y down in Godot.
                         // The target's texels are sRGB-encoded in both renderers, i.e. the gamma-space colours the exe's holds.

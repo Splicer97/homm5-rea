@@ -55,14 +55,14 @@ public partial class AdvCamera : Camera3D
     public float Yaw => Mathf.RadToDeg(Cam.Current.Yaw);
     public float Distance => Cam.Current.Rod;
 
-    public override void _Ready() { Configure(); Apply(); }
+    public override void _Ready() { ProcessPriority = -100; Configure(); ApplyClamped(); }
 
     public void CenterOn(Tile t, bool instant = true)
     {
         Cam.Target.X = (t.X + 0.5f) * AdvWorld.Unit;
         Cam.Target.Y = (t.Y + 0.5f) * AdvWorld.Unit;
         if (instant) { Cam.Current.X = Cam.Target.X; Cam.Current.Y = Cam.Target.Y; }
-        Apply();
+        ApplyClamped();
     }
 
     /// <summary>
@@ -84,7 +84,7 @@ public partial class AdvCamera : Camera3D
     public void SetYaw(float degrees)
     {
         Cam.Target.Yaw = Cam.Current.Yaw = Mathf.DegToRad(degrees);
-        Apply();
+        ApplyClamped();
     }
 
     /// <summary>Dev: sets the pitch (degrees, clamped to the current hard limits) at once.</summary>
@@ -107,7 +107,7 @@ public partial class AdvCamera : Camera3D
     public void ResetView()
     {
         Cam.ResetToDefault();
-        Apply();
+        ApplyClamped();
     }
 
     /// <summary>
@@ -130,6 +130,61 @@ public partial class AdvCamera : Camera3D
         bool ext = ExtendedZoom;
         Cam.Hard = ext ? MissionCamera.ExtendedHard : MissionCamera.StockHard;
         Cam.Soft = ext ? MissionCamera.ExtendedSoft : MissionCamera.StockSoft;
+    }
+
+    /// <summary>
+    /// Applies the current pose, then shifts the anchor back so the four screen corners' ground footprint stays inside
+    /// the map. Without it the stock pan rectangle (0..2W) lets half the screen look past the terrain edge, showing the
+    /// bottom of the sky dome and the map's cut edge; keeping the view over the map matches the always-filled frame the
+    /// user expects from the original.
+    /// </summary>
+    void ApplyClamped()
+    {
+        Apply();
+        for (int pass = 0; pass < 2; pass++)
+        {
+            if (!ViewShift(out var shift) || shift.LengthSquared() < 1e-6f) break;
+            Cam.Target.X += shift.X; Cam.Target.Y += shift.Y;
+            Cam.Current.X += shift.X; Cam.Current.Y += shift.Y;
+            Apply();
+        }
+    }
+
+    /// <summary>
+    /// How far (in map world units, exe axes) the anchor must move so no screen corner ray reaches the ground outside
+    /// the map rectangle. A corner above the horizon cannot be fixed by panning; that pass is skipped.
+    /// </summary>
+    bool ViewShift(out Vector2 shift)
+    {
+        shift = Vector2.Zero;
+        var vp = GetViewport();
+        if (vp == null) return false;
+        var size = vp.GetVisibleRect().Size;
+        if (size.X <= 1 || size.Y <= 1) return false;
+        float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+        foreach (var corner in new[] { Vector2.Zero, new(size.X, 0), new(0, size.Y), size })
+        {
+            var o = ProjectRayOrigin(corner);
+            var d = ProjectRayNormal(corner);
+            if (d.Y >= -1e-4f) return false;
+            float t = -o.Y / d.Y;
+            if (t <= 0) return false;
+            var hit = o + d * t;
+            float mx = hit.X, my = -hit.Z;
+            minX = MathF.Min(minX, mx); maxX = MathF.Max(maxX, mx);
+            minY = MathF.Min(minY, my); maxY = MathF.Max(maxY, my);
+        }
+        var p = Cam.Current;
+        float lowX = -(minX - p.X), highX = Cam.MapWidth - (maxX - p.X);
+        float lowY = -(minY - p.Y), highY = Cam.MapHeight - (maxY - p.Y);
+        float nx = lowX <= highX ? Math.Clamp(p.X, lowX, highX)
+            : Cam.MapWidth * 0.5f - (minX + maxX - 2 * p.X) * 0.5f;
+        float ny = lowY <= highY ? Math.Clamp(p.Y, lowY, highY)
+            : Cam.MapHeight * 0.5f - (minY + maxY - 2 * p.Y) * 0.5f;
+        nx = Math.Clamp(nx, 0, Cam.MapWidth);
+        ny = Math.Clamp(ny, 0, Cam.MapHeight);
+        shift = new Vector2(nx - p.X, ny - p.Y);
+        return true;
     }
 
     void Apply()
@@ -221,7 +276,7 @@ public partial class AdvCamera : Camera3D
         }
         Cam.EdgeScroll(dt, edge.X, edge.Y);
         Cam.Step(dt, rotateIn, pitchIn, fwdIn, strafeIn, zoomIn);
-        Apply();
+        ApplyClamped();
     }
 
     /// <summary>Cursor at the screen edge (window focused): x −1 left / +1 right, y +1 top (forward) / −1 bottom.</summary>

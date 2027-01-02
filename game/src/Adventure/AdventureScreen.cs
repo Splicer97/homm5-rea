@@ -1933,6 +1933,15 @@ public partial class AdventureScreen : Control
         return list;
     }
 
+    /// <summary>
+    /// A teleport (monolith, subterranean gate, whirlpool, Town Portal, Dimension Door, script placement) emits
+    /// HeroMoved with just the entrance and exit tiles. Walking that pair like a normal route would slide the hero
+    /// across the whole map; the exe's movable vf 0x70 (008e1320, the "teleported" event) places him at once.
+    /// </summary>
+    static bool IsTeleport(HeroMoved m) =>
+        m.Path.Count == 2 && (m.Path[0].Floor != m.Path[1].Floor
+            || Math.Abs(m.Path[0].X - m.Path[1].X) > 1 || Math.Abs(m.Path[0].Y - m.Path[1].Y) > 1);
+
     async Task AnimateMove(HeroMoved m, int player)
     {
         var hero = World.HeroNode(m.HeroId);
@@ -1940,6 +1949,15 @@ public partial class AdventureScreen : Control
         bool visible = m.Path.Any(World.IsExplored) || HumanCaused(player);
         if (!visible) return;
         var h = Session.S.Hero(m.HeroId);
+        if (IsTeleport(m) && h != null)
+        {
+            if (HumanCaused(player) && h.Pos.Floor != World.Floor) World.SetFloor(h.Pos.Floor);
+            World.SyncHero(h);
+            if (HumanCaused(player)) World.Camera.CenterOn(h.Pos);
+            Hud.SetHeroMovePoints(m.HeroId, m.MovePointsLeft);
+            if (hero.Has("idle00")) hero.Play("idle00", loop: true);
+            return;
+        }
         // The state already holds the move's final movement points; drain the HUD bar from what it showed before
         // the move to that value while the hero walks (otherwise it only jumped once the walk had finished).
         double fromMp = Hud.DisplayedMovePoints(m.HeroId, h?.MovePoints ?? m.MovePointsLeft);

@@ -69,6 +69,9 @@ public partial class SeaReflection : Node3D
 
     public override void _Ready()
     {
+        // Move after the adventure camera and the sky dome (AdvCamera priority -100, AdvWorld 0): the mirror then
+        // follows this frame's view, not the previous one, while the cursor pans across the map.
+        ProcessPriority = 100;
         _vp = new SubViewport
         {
             Name = "Target", RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, Msaa3D = Viewport.Msaa.Disabled,
@@ -119,7 +122,9 @@ public partial class SeaReflection : Node3D
     {
         if (_vp == null || _cam == null) return;
         var main = GetViewport()?.GetCamera3D();
-        bool on = main != null && IsVisibleInTree() && (_vis?.IsOnScreen() ?? true);
+        // Keep the target rendered while the map floor is visible: toggling the update mode as the view scrolls let
+        // the stale target flash black between frames on the Metal backend.
+        bool on = main != null && IsVisibleInTree();
         _vp.RenderTargetUpdateMode = on ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
         if (!on) return;
         var size = GetViewport().GetVisibleRect().Size;
