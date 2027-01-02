@@ -369,7 +369,53 @@ public sealed partial class AdventureDb
         db.LoadRiddles(x);
         db.LoadRumours(x);
         db.LoadMonsterGroups(x);
+        db.LoadObjectiveInfo(x);
         return db;
+    }
+
+    // GameMechanics/RefTables/ObjectivesInfo.xdb: ObjectiveKind ID → the ProgressCommentsFileRefs format
+    // texts (Text/Game/Objectives/Progress/*.txt). The objective box shows one line per active objective with
+    // the format chosen by the condition (see Adventure.ObjectiveProgressLines).
+    readonly Dictionary<string, List<string>> _objectiveProgressFormats = new(StringComparer.Ordinal);
+
+    /// <summary>The progress comment formats of an objective kind (ID like OBJECTIVE_KIND_COLLECT_RESOURCES), in table order.</summary>
+    public IReadOnlyList<string> ObjectiveProgressFormats(string kindId) =>
+        _objectiveProgressFormats.TryGetValue(kindId, out var list) ? list : Array.Empty<string>();
+
+    void LoadObjectiveInfo(XdbLoader x)
+    {
+        const string table = "GameMechanics/RefTables/ObjectivesInfo.xdb";
+        if (!x.FileSystem.Exists(table)) return;
+        foreach (var item in x.Load(table).Root?.Element("objects")?.Elements("Item") ?? Enumerable.Empty<XElement>())
+        {
+            var id = item.Str("ID");
+            if (id.Length == 0) continue;
+            var list = new List<string>();
+            foreach (var f in item.Element("obj")?.Element("ProgressCommentsFileRefs")?.Elements("Item") ?? Enumerable.Empty<XElement>())
+            {
+                var text = x.ReadText((string?)f.Attribute("href"), table)?.Trim() ?? "";
+                if (text.Length > 0) list.Add(text);
+            }
+            _objectiveProgressFormats[id] = list;
+        }
+    }
+
+    readonly List<string>? _resourceInfoNames = new();
+
+    /// <summary>ResourcesInfo row NameFileRef (00ad5aa0): the resource name a condition progress line or menu uses.</summary>
+    public string ResourceInfoName(int index)
+    {
+        const string table = "GameMechanics/RefTables/ResourcesInfo.xdb";
+        if (_xdb == null) return "";
+        lock (_resourceInfoNames!)
+        {
+            if (_resourceInfoNames.Count == 0 && _xdb.FileSystem.Exists(table))
+            {
+                foreach (var item in _xdb.Load(table).Root?.Element("objects")?.Elements("Item") ?? Enumerable.Empty<XElement>())
+                    _resourceInfoNames.Add(_xdb.ReadText(item.Element("obj")?.Href("NameFileRef"), table)?.Trim() ?? "");
+            }
+            return index >= 0 && index < _resourceInfoNames.Count ? _resourceInfoNames[index] : "";
+        }
     }
 
     /// <summary>The common rumours (exe path string 00e0d0f0: GameMechanics/Rumours/CommonGameRumours, SGameRumoursSet).</summary>

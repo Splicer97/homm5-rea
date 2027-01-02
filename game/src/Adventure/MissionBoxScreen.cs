@@ -246,7 +246,7 @@ public sealed partial class MissionBoxScreen : Control
     // ---------------------------------------------------------------- objectives
 
     /// <summary>The entries of ScrollContaner1 (box +0xc: window, objective), filled by 005b5b30 (005bd090 / 0055af30).</summary>
-    readonly List<(UiNode Window, string Caption, string Description)> _questEntries = new();
+    readonly List<(UiNode Window, string Caption, string Description, ObjectiveRt? Objective)> _questEntries = new();
 
     /// <summary>The entry whose text ScrollContaner2 shows (−1: none; the box opens with it empty, 005bbd40 fills only
     /// ScrollContaner1). Kept across our tab refreshes as the exe keeps the container's items while the box is open.</summary>
@@ -263,7 +263,7 @@ public sealed partial class MissionBoxScreen : Control
     {
         var map = _adv.Session.Map;
         var mine = (_adv.Session.S.Objectives ?? new()).Where(o => o.Player == Me.Index && o.Visible && o.Kind != 0).ToList();
-        (string Name, string Text, int Marker) Entry(H5.Adventure.State.ObjectiveRt o)
+        (string Name, string Text, int Marker, H5.Adventure.State.ObjectiveRt? Objective) Entry(H5.Adventure.State.ObjectiveRt o)
         {
             var d = o.Def >= 0 && o.Def < map.Objectives.Count ? map.Objectives[o.Def] : null;
             string caption = d == null
@@ -274,11 +274,11 @@ public sealed partial class MissionBoxScreen : Control
             string text = o.State == 1 ? ""
                 : d == null ? (o.Name.EndsWith("_NAME") ? AdvTexts.Rpg(o.Name[..^5] + "_DESC") : "")
                 : d.Description ?? "";
-            return (caption, text, o.State switch { 0 => -1, 1 => 3, 2 => 0, 3 => 1, _ => 2 });
+            return (caption, text, o.State switch { 0 => -1, 1 => 3, 2 => 0, 3 => 1, _ => 2 }, o);
         }
-        var entries = new List<(string Header, List<(string Name, string Text, int Marker)> Items)>
+        var entries = new List<(string Header, List<(string Name, string Text, int Marker, H5.Adventure.State.ObjectiveRt? Objective)> Items)>
         {
-            ("UI/MissionObjectives/scenarioinfo.(windowstatictext).xdb", new() { (map.Name, map.Description, -1) }),
+            ("UI/MissionObjectives/scenarioinfo.(windowstatictext).xdb", new() { (map.Name, map.Description, -1, (H5.Adventure.State.ObjectiveRt?)null) }),
             ("UI/MissionObjectives/MainQuests.(WindowStaticText).xdb", mine.Where(o => !o.Secondary).Select(Entry).ToList()),
             ("UI/MissionObjectives/SideQuests.(WindowStaticText).xdb", mine.Where(o => o.Secondary).Select(Entry).ToList()),
         };
@@ -293,7 +293,7 @@ public sealed partial class MissionBoxScreen : Control
             var h = _ui.Instantiate(UiResources.Instance.LoadWindow(header), _left.Window, new Int2(0, 0));
             _views.Add(h);
             _left.AddItem(h);
-            foreach (var (name, text, markerState) in items)
+            foreach (var (name, text, markerState, objective) in items)
             {
                 var q = _ui.Instantiate(questTemplate, _left.Window, new Int2(0, 0));
                 F(q, "QuestDesc")?.SetText($"<body>{name}");
@@ -302,7 +302,7 @@ public sealed partial class MissionBoxScreen : Control
                     marker.Visible = markerState >= 0;
                     if (markerState >= 0) marker.SetState(markerState);
                 }
-                _questEntries.Add((q, name, text));
+                _questEntries.Add((q, name, text, objective));
                 _views.Add(q);
                 _left.AddItem(q);
             }
@@ -340,10 +340,9 @@ public sealed partial class MissionBoxScreen : Control
     /// 005b4e30's fill of ScrollContaner2 (cleared by vf 0x2c): an ID_SCENARIO_INFO clone (scenarioinfo) whose text
     /// (+0xf8, 007c5c60) is the caption (objective vf 0x20), a CDBID_OBJECTIVE_SEPARATOR (Separator) and a
     /// CDBID_WINDOWSTATICTEXT_BIO (Bio) with the description (vf 0x28), added in that order (vf 8). Then, for an
-    /// active objective (vf 0x30 = 00c5fc30: +0xb0 in state 2, else none), one separator and a Bio per progress line —
-    /// not ported (AUDIT_ADVENTURE "Objectives: the clicked entry's text").
+    /// active objective (vf 0x30 = 00c5fc30: +0xb0 in state 2, else none), one separator and a Bio per progress line.
     /// </summary>
-    void FillQuestText((UiNode Window, string Caption, string Description) e)
+    void FillQuestText((UiNode Window, string Caption, string Description, H5.Adventure.State.ObjectiveRt? Objective) e)
     {
         if (_right == null) return;
         var title = _ui.Instantiate(UiResources.Instance.LoadWindow("UI/MissionObjectives/scenarioinfo.(windowstatictext).xdb"), _right.Window, new Int2(0, 0));
@@ -355,6 +354,18 @@ public sealed partial class MissionBoxScreen : Control
         {
             _views.Add(w);
             _right.AddItem(w);
+        }
+        if (e.Objective == null) return;
+        foreach (var line in _adv.Session.Game.ObjectiveProgressLines(e.Objective))
+        {
+            var sep = _ui.Instantiate(UiResources.Instance.LoadWindow("UI/MissionObjectives/Separator.(WindowSimple).xdb"), _right.Window, new Int2(0, 0));
+            var text = _ui.Instantiate(UiResources.Instance.LoadWindow("UI/MissionObjectives/Bio.(WindowStaticText).xdb"), _right.Window, new Int2(0, 0));
+            text.SetText($"<body_bright>{line}");
+            foreach (var w in new[] { sep, text })
+            {
+                _views.Add(w);
+                _right.AddItem(w);
+            }
         }
     }
 
