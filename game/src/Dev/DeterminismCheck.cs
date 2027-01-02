@@ -45,7 +45,7 @@ public partial class DeterminismCheck : Node
 
     public override void _Ready()
     {
-        _target = Game.Instance.Install.IsMmh55 ? "mmh55" : "stock";
+        _target = DeterminismSuite.TargetOf(Adventure.AdventureSession.SharedDb, Game.Instance.Install.IsMmh55);
         _todo.Enqueue("math");
         foreach (var c in DeterminismSuite.Cases) if (Wanted(c.Name)) _todo.Enqueue(c);
         foreach (var c in DeterminismSuite.AdvCases) if (Wanted(c.Name)) _todo.Enqueue(c);

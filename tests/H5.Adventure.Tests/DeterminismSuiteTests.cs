@@ -11,7 +11,7 @@ namespace H5.Adventure.Tests;
 [Collection("adv")]
 public class DeterminismSuiteTests(Fixture f)
 {
-    static string Target => DataFixture.Mmh55 ? "mmh55" : "stock";
+    string Target => DeterminismSuite.TargetOf(f.Db, DataFixture.Mmh55);
 
     public static IEnumerable<object[]> Battles() => DeterminismSuite.Cases.Select(c => new object[] { c.Name });
     public static IEnumerable<object[]> Adventures() => DeterminismSuite.AdvCases.Select(c => new object[] { c.Name });

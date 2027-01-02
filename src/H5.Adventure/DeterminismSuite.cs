@@ -40,7 +40,19 @@ public static class DeterminismSuite
         new("adv-A2M1-7d-s1", "A2M1", 7, 1),
     };
 
-    /// <summary>Results per data target ("stock" = TotE 3.1, "mmh55" = the MMH55 5.5 install), recorded on desktop x64.</summary>
+    /// <summary>
+    /// The data target of a test / game run: "stock" (TotE 3.1, English texts), "stock-ru" (the Russian GOG
+    /// localisation of the same 3.1 data — serialized hero / map names differ, so its hashes do too) or "mmh55"
+    /// (the MMH55 5.5 install).
+    /// </summary>
+    public static string TargetOf(AdventureDb db, bool mmh55)
+    {
+        if (mmh55) return "mmh55";
+        var name = db.ReadText("Text/Game/Treasures/Wood/Name.txt") ?? "";
+        return name.Any(ch => ch is >= '\u0400' and <= '\u04FF') ? "stock-ru" : "stock";
+    }
+
+    /// <summary>Results per data target ("stock" = TotE 3.1, "stock-ru" = its Russian localisation, "mmh55" = the MMH 5.5 install), recorded on desktop x64.</summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Expected =
         new Dictionary<string, IReadOnlyDictionary<string, string>>
         {
@@ -55,6 +67,18 @@ public static class DeterminismSuite
                 ["mapheroes-1v2-s5-original"] = "81bf5d20a37a9401",
                 ["mapheroes-6v10-s7-original"] = "b37e3df49009fb32",
                 ["adv-A2M1-7d-s1"] = "bd154e9426bccaa2",
+            },
+            ["stock-ru"] = new Dictionary<string, string>
+            {
+                ["duel-1v2-s5-original"] = "0a8ad2890abedf97",
+                ["duel-0v3-s42-original"] = "9c6c45ce65111be9",
+                ["duel-9v12-s99-original"] = "6c56e4b91c601e6b",
+                ["duel-4v7-s3-original"] = "cdaa8f72e108f180",
+                ["duel-1v2-s5-greedy"] = "1d729c3c21d39f78",
+                ["duel-5v6-s11-greedy"] = "b6f492a2370dada7",
+                ["mapheroes-1v2-s5-original"] = "fb00fca39fcad119",
+                ["mapheroes-6v10-s7-original"] = "35e20a9a3140d0a1",
+                ["adv-A2M1-7d-s1"] = "d52be9cb05e89b94",
             },
             ["mmh55"] = new Dictionary<string, string>
             {
