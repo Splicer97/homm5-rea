@@ -134,8 +134,54 @@ public static class SaveManager
 
     public static void QuickSave(AdventureScreen screen)
     {
-        if (Save(screen, QuickName, CaptureThumbnail(screen.GetViewport())) is { } error)
-            screen.Message(Text("UI/SaveLoad/SaveErrorTitle.txt", "Cannot create a save"), error);
+        var thumbnail = CaptureThumbnail(screen.GetViewport());
+        SaveWithProgress(screen, QuickName, thumbnail, error =>
+        {
+            if (error != null && GodotObject.IsInstanceValid(screen))
+                screen.Message(Text("UI/SaveLoad/SaveErrorTitle.txt", "Cannot create a save"), error);
+        });
+    }
+
+    /// <summary>
+    /// A player-requested save with the exe's progress notice: 007f85f0 shows ID_SAVE_IN_PROGRESS ("Saving…") while the
+    /// save job writes, then 007f84a0 replaces it with ID_SAVE_COMPLETE for save_ok_time. Our save is synchronous, so one
+    /// short timer lets the wait box be drawn before the write. <paramref name="done"/> gets the error or null.
+    /// </summary>
+    public static void SaveWithProgress(AdventureScreen screen, string name, byte[]? thumbnail, Action<string?>? done = null)
+    {
+        if (!GodotObject.IsInstanceValid(screen) || !screen.IsInsideTree())
+        {
+            done?.Invoke(null);
+            return;
+        }
+        // Network saves are ordered and acknowledged asynchronously by the host (no local write here).
+        if (screen.Session.Remote != null)
+        {
+            done?.Invoke(Save(screen, name, thumbnail));
+            return;
+        }
+        if (CannotSave(screen) is { } reason)
+        {
+            done?.Invoke(reason);
+            return;
+        }
+        var wait = ShowNotice(screen, Text("UI/ID_SAVE_IN_PROGRESS.txt", "Saving…"), fixedMs: 0, persistent: true);
+        var tree = screen.GetTree();
+        void Finish()
+        {
+            if (wait != null && GodotObject.IsInstanceValid(wait)) wait.QueueFree();
+            if (!GodotObject.IsInstanceValid(screen) || !screen.IsInsideTree())
+            {
+                done?.Invoke(null);
+                return;
+            }
+            // Save() performs the write; the progress box was already on screen for the timer's frame.
+            var error = Save(screen, name, thumbnail, notify: false);
+            if (error == null) ShowSaveComplete(screen);
+            done?.Invoke(error);
+        }
+        if (tree != null) tree.CreateTimer(0.05).Timeout += Finish;
+        else Finish();
     }
 
     /// <summary>
@@ -199,9 +245,9 @@ public static class SaveManager
     /// (UI/CommonBoxes/wait, a screen over the current one) with the text in its "text" view; without an owner object
     /// (+0x108 = 0) its "cancel" button is hidden (vf 0x44(0)). It is closed after the delay.
     /// </summary>
-    static void ShowNotice(AdventureScreen screen, string text, float? fixedMs)
+    static Control? ShowNotice(AdventureScreen screen, string text, float? fixedMs, bool persistent = false)
     {
-        if (!screen.IsInsideTree()) return;
+        if (!screen.IsInsideTree()) return null;
         var label = new Control { Name = "WaitBox", AnchorRight = 1, AnchorBottom = 1, MouseFilter = Control.MouseFilterEnum.Stop };
         var box = new Ui.UiScreen("UI/CommonBoxes/wait.(WindowSimple).xdb");
         var size = new Vector2(box.Root.Rect.W, box.Root.Rect.H);
@@ -224,8 +270,12 @@ public static class SaveManager
         label.Resized += Center;
         Callable.From(Center).CallDeferred();
         screen.AddChild(label);
-        float ms = fixedMs ?? (float.TryParse(OptionsStore.Get("save_ok_time", "1000"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 1000);
-        screen.GetTree().CreateTimer(Math.Max(0.1, ms / 1000.0)).Timeout += () => { if (GodotObject.IsInstanceValid(label)) label.QueueFree(); };
+        if (!persistent)
+        {
+            float ms = fixedMs ?? (float.TryParse(OptionsStore.Get("save_ok_time", "1000"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 1000);
+            screen.GetTree().CreateTimer(Math.Max(0.1, ms / 1000.0)).Timeout += () => { if (GodotObject.IsInstanceValid(label)) label.QueueFree(); };
+        }
+        return label;
     }
 
     /// <summary>A generated map is reopened by regenerating it from the generator options (deterministic, seeded).</summary>

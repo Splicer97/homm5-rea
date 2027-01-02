@@ -260,13 +260,17 @@ public partial class SaveLoadScreen : UiScreen
 
     void Write(string name)
     {
-        if (SaveManager.Save(_game!, name, _thumbnail) is { } error)
+        SaveManager.SaveWithProgress(_game!, name, _thumbnail, error =>
         {
-            // 007f6af0: the save error box is 00679150(0, 1) — a warning (ID_WARNING_ICO).
-            MessageBoxes.Message(this, SaveManager.Text("UI/SaveLoad/SaveErrorTitle.txt", "Cannot create a save"), error, warning: true);
-            return;
-        }
-        _close();
+            if (!GodotObject.IsInstanceValid(this)) return;
+            if (error != null)
+            {
+                // 007f6af0: the save error box is 00679150(0, 1) — a warning (ID_WARNING_ICO).
+                MessageBoxes.Message(this, SaveManager.Text("UI/SaveLoad/SaveErrorTitle.txt", "Cannot create a save"), error, warning: true);
+                return;
+            }
+            _close();
+        });
     }
 
     void DoLoad()
