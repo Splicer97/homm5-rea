@@ -9,7 +9,7 @@ namespace H5.Adventure.Engine;
 /// Answer the riddle a Sphinx posed (UI/Sphinx: the answer position 0..2 on the Riddle page and the reward
 /// picked on the ChooseReward page: 0 gold, 1 artifact, 2 experience — exe 006ebe20).
 /// </summary>
-public sealed record AnswerSphinxCmd(int HeroId, int Sphinx, int Answer, int Reward) : AdvCommand;
+public sealed record AnswerSphinxCmd(int HeroId, int Sphinx, int Answer, int Reward, bool MarkUsed = false) : AdvCommand;
 
 /// <summary>A Sphinx poses a riddle: the question and the three answers in the order shown.</summary>
 public sealed record SphinxRiddlePosed(int HeroId, int Object, string Question, string[] Answers) : AdvEvent;
@@ -126,6 +126,9 @@ public sealed partial class Adventure
             case 1: if (r.Artifact != null) GiveArtifact(h, r.Artifact, announce: true); break; // CGiveArtefactCmd
             case 2: GainExperience(h, r.Experience); break;                      // CGiveHeroExperienceCmd
         }
+        // The AI's dialog handler 004e6d30 calls the guarded vf 0xc itself after the reward command (an AI-answered
+        // Sphinx is used); the human screen's right-answer handler 006ebe20 does not.
+        if (c.MarkUsed) os.SphinxUsed = true;
         Emit(new ObjectVisited(h.Id, c.Sphinx, "sphinx:rewarded"));
         return null;
     }

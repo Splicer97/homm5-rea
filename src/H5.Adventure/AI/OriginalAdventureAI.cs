@@ -220,6 +220,7 @@ public sealed partial class OriginalAdventureAI
             while (h.Alive && !g.S.Finished)
             {
                 foreach (var p in ResolvePendingSteps(g, c.Seed + (ulong)c.Actions)) yield return p;
+                AnswerSphinx(g, st, h);
                 LevelUps(g, h, st);
                 TakeScriptTarget(h);
                 ForgetReachedTarget(h);
@@ -252,6 +253,8 @@ public sealed partial class OriginalAdventureAI
                 // before the next call. Ours executed it in Send: a pause point (Within) here and after the battles.
                 yield return AiPhase.Within;
                 if (r is not { Ok: true }) break;
+                // A visit of a Sphinx (004e6d30): the computer answers its own riddle at once.
+                AnswerSphinx(g, st, h);
                 if (whole) c.Claimed.Add(target.Value.Object);
                 if (walk == null)
                 {
