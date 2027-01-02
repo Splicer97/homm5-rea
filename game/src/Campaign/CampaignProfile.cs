@@ -20,7 +20,7 @@ public sealed class CampaignProfile
     public Dictionary<string, List<CampaignHeroRecord>> CarriedHeroes = new();
     /// <summary>
     /// "&lt;campaign&gt;:&lt;mission&gt;" → the extra heroes (HeroesPool Count beyond its entries) stored by the mission won before
-    /// it (0045f460 → record +0x18, handed on by 0045f080). Kept for the map's placeholder heroes; not consumed yet (GAP).
+    /// it (0045f460 → record +0x18, handed on by 0045f080). Handed to the next mission's start info by CampaignFlow.LoadMission.
     /// </summary>
     public Dictionary<string, List<CampaignHeroRecord>> CarriedExtras = new();
     /// <summary>

@@ -108,8 +108,13 @@ public sealed class AdventureSession
     public ulong BattleSeq => _battleSeq;
 
     /// <summary>Rebuilds a session around a game restored from a save (game/src/Save).</summary>
-    public static AdventureSession Restore(MapFiles files, H5.Adventure.Engine.Adventure game, ulong seed, ulong battleSeq, H5.AdvNet.RmgSettings? generator = null) =>
-        new(SharedDb, game.Map, game, Array.Empty<AdvEvent>(), seed) { Files = files, _battleSeq = battleSeq, Generator = generator };
+    public static AdventureSession Restore(MapFiles files, H5.Adventure.Engine.Adventure game, ulong seed, ulong battleSeq,
+        H5.AdvNet.RmgSettings? generator = null, GameSetup? startSetup = null) =>
+        new(SharedDb, game.Map, game, Array.Empty<AdvEvent>(), seed)
+        {
+            Files = files, _battleSeq = battleSeq, Generator = generator,
+            StartSetup = startSetup == null ? null : Copy(startSetup, seed),
+        };
 
     /// <summary>Loads a map (catalogue id, short name or .h5m path) and starts a game with one human player.</summary>
     /// <param name="campaign">a campaign mission: 006948c0 sets the setup model's campaign flag +0x1c (vf 0x5c).</param>
@@ -207,8 +212,8 @@ public sealed class AdventureSession
 
     /// <summary>
     /// The start info this game began from (the exe's game info, game +0x624: the setup model with every slot's state,
-    /// colour, race, hero and bonus, the difficulty and flags); Restart Mission starts again from it. Null for games
-    /// loaded from a save.
+    /// colour, race, hero and bonus, the difficulty and flags); Restart Mission starts again from it. Saved in the
+    /// client part (H5.Save.StartInfo) and restored for loaded games too; null only for network sessions and old saves.
     /// </summary>
     public GameSetup? StartSetup { get; private init; }
 

@@ -95,6 +95,9 @@ public static class SaveManager
                 // 009a2950); the turn start +0x104 is not saved.
                 ["timeLimit"] = session.TimeLimitMinutes,
             };
+            // The game info Restart Mission starts from (0059fbc0): every slot's state, race, hero and bonus,
+            // difficulty and flags. Older saves have no startSetup and still load.
+            if (H5.Save.StartInfo.ToJson(session.StartSetup) is { } startInfo) client["startSetup"] = startInfo;
             string? campaignJson = campaign == null ? null : new JsonObject
             {
                 ["campaign"] = campaign.Campaign.InternalName,
@@ -286,7 +289,8 @@ public static class SaveManager
             var client = JsonNode.Parse(save.GetText(AdventureSave.ClientPart) ?? "{}")!;
             ulong seed = ulong.TryParse((string?)client["seed"], out var sd) ? sd : 1;
             ulong battleSeq = ulong.TryParse((string?)client["battleSeq"], out var bs) ? bs : 0;
-            var session = AdventureSession.Restore(files, game, seed, battleSeq, generator);
+            var startSetup = H5.Save.StartInfo.FromJson(client["startSetup"]);
+            var session = AdventureSession.Restore(files, game, seed, battleSeq, generator, startSetup);
             session.TimeLimitMinutes = (int?)client["timeLimit"] ?? 0;
             if (save.GetText(AdventureSave.ScriptsPart) is { } scripts) _pendingScripts.AddOrUpdate(session, scripts);
 
@@ -328,7 +332,7 @@ public static class SaveManager
             AdventureScreen.Open(again);
             return;
         }
-        // A game loaded from a save: its start info is not kept (GAP); the map with the same human and difficulty.
+        // A save from before the start info was written: the map with the same human and difficulty.
         var source = session.Map.Source;
         var fresh = AdventureSession.Start(source, (ulong)Time.GetTicksUsec(), session.Human.Index, session.S.Difficulty);
         AdventureScreen.Open(fresh);
